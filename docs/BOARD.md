@@ -40,6 +40,12 @@ one measure of the convention across a range from right to wrong, every standard
 standard copies are drawn at every run again. Answers on them give, per measure, where reviewers stop accepting
 (`node tools/agent_boundaries.js`).
 
+Note (agent side, 2026-11-28, decision 76): phase 1 of the boundary panel is answered (both passes); for drawings,
+reviewers accept a letter up to 0.25 L (page 0.35 L), a second line from half the bond (page 0.3), a spacing from 0.085
+L. A separate drawing check page (one reviewer) refines these and asks whether proposed reading rules agree with the
+reviewer; agreed rules will come to the people side as proposals for `src/recognize.js`, to be measured on people's
+drawings first. Results in `docs/AGENT_TESTER.md`.
+
 Note (agent side, 2026-11-27, decision 75): the first phase 1 panel is answered by both reviewers; a second pass
 (`2026-11-27_panel1b`: values half a band lower, other structures) replaces it on the review page. Thresholds of the
 first pass in `docs/AGENT_TESTER.md` "Boundary panel"; phase 2 waits for the second pass.

@@ -10,6 +10,12 @@
 // per measure (STRUCTURES2; the end of a new bond keeps the step ALDOL, the only one with such an arrow), so that the
 // thresholds are located twice as finely and checked on other structures. tools/agent_boundaries.js adds the passes
 // of a measure together. Writing it closes the first pass in the index (its answers are kept).
+// Drawing check (0.4.0, user 2026-11-28; copies only): --check writes <out>/check.json for a separate page, one
+// reviewer, two parts. (1) More drawings where the answers of phase 1 change and the signal is weak (fewer than 10
+// judgements per value or no 80 % / 20 % step): the same values as phase 1, 6 drawings each on the four structures of
+// both passes, set "panel", added to phase 1 by tools/agent_boundaries.js (run panel { phase: 1, pass: 3 }). (2) Proposed
+// reading rules drawn from phase 1 (CHECK.rules), on structures not used before: each drawing shows the reading the rule
+// gives and asks whether the reviewer agrees (set "rules"; answers in expected, asked "rule").
 // Phase 2 (0.2.0; decision 71, phase 2): --phase 2 reads the panel runs and the reviewers' answers (export as in
 // docs/INTERFACES.md I4c) and writes the next round: for each threshold to refine, 4 values half a band (of phase 1)
 // apart around it (the two around the threshold and their neighbours, kept inside the range), 6 drawings per value
@@ -21,6 +27,7 @@
 // phase 2: 10 per value), unless --force. Writing a round closes every other open panel in the index.
 // Run: node tools/agent_panel.js --out <dir> [--date YYYY-MM-DD] [--index <runs/index.json of the live page>] [--seeds 10]
 //      node tools/agent_panel.js --pass 2 --out <dir> [--date] [--index <file>]   (second pass of phase 1)
+//      node tools/agent_panel.js --check --out <dir> [--date]   (drawing check page: check.json)
 //      node tools/agent_panel.js --phase 2 --runs <dir> --answers <dir> --out <dir> [--index <file>] [--date] [--force]
 //      node tools/agent_panel.js --close <runId> --index <runs/index.json> --out <dir>   (marks the panel closed)
 // Writes <dir>/runs/<runId>.json and <dir>/runs/index.json (the given index plus the panel line), and prints the
@@ -35,7 +42,7 @@ const Arrows = require('../src/arrows.js');
 const Readings = require('../src/readings.js');
 const Recognize = require('../src/recognize.js');
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const repo = path.join(__dirname, '..');
 const arg = (name, def) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : def; };
 const BOX = { x: 0, y: 0, w: 16, h: 9 };
@@ -273,7 +280,57 @@ function addToIndex(index, run, file) {
   index.push(indexLine(run, file));
 }
 
-module.exports = { build, buildRound, plan2, targetValues, STRUCTURES, STRUCTURES2, valuesOf, VERSION };
+// ---------- drawing check (copies only) ----------
+const CHECK = {
+  refine: { letterGap: [0.2, 0.25, 0.3, 0.35], secondLineLength: [0.37, 0.44, 0.51, 0.58], secondLineSpacing: [0.05, 0.085, 0.12] },
+  rules: [
+    { id: 'rule-letter', measure: 'letterGap', limit: 0.25, accept: 'max', values: [0.1, 0.2, 0.3, 0.4],
+      structures: [['2026-11-22', 'd20261122-c1'], ['2026-11-14', 'd20261114-c4']],
+      text: 'A handwritten letter belongs to a bond when the gap between the end of the bond and the letter is at most a quarter of a bond length.',
+      reading: (ok, el) => (ok ? 'The ' + el + ' is attached to the marked bond.' : 'The ' + el + ' is not attached to the marked bond: the bond ends without an atom.') },
+    { id: 'rule-length', measure: 'secondLineLength', limit: 0.5, accept: 'min', values: [0.35, 0.45, 0.55, 0.7],
+      structures: [['2026-11-17', 'd20261117-c1'], ['2026-11-18', 'd20261118-c1']],
+      text: 'A line drawn beside a bond makes it a double bond when it is at least half as long as the bond.',
+      reading: (ok) => (ok ? 'The marked bond is a double bond.' : 'The marked bond is a single bond: the short line is not counted.') },
+    { id: 'rule-spacing', measure: 'secondLineSpacing', limit: 0.07, accept: 'min', values: [0.04, 0.06, 0.1, 0.2],
+      structures: [['2026-11-17', 'd20261117-c1'], ['2026-11-18', 'd20261118-c1']],
+      text: 'Two lines make a double bond when they are at least 0.07 of a bond length apart.',
+      reading: (ok) => (ok ? 'The marked bond is a double bond.' : 'The marked bond is a single bond: the two lines are too close to count as two.') },
+  ],
+};
+function buildCheck(R, date, seeds) {
+  const runId = date + '_drawcheck1';
+  // (1) finer data: the four structures of both passes, 6 drawings per value
+  const parts = Object.entries(CHECK.refine).map(([m, values]) => {
+    const ps = STRUCTURES[m].concat(STRUCTURES2[m]).map((x) => prepare(R, m, x));
+    return taskRun(R, m, ps, m, values, [[0, 21], [0, 22], [1, 21], [2, 21], [2, 22], [3, 21]], seeds);
+  });
+  const run = runDoc(runId, date, { phase: 1, pass: 3, check: true }, parts);
+  // (2) proposed rules: 2 structures x 2 drawings per value, mixed order per rule
+  run.ruleTasks = [];
+  for (const rule of CHECK.rules) {
+    const ps = rule.structures.map((x) => prepare(R, rule.measure, x));
+    const list = [];
+    for (const v of rule.values) for (const [k, seed] of [[0, 31], [0, 32], [1, 31], [1, 32]]) {
+      const p = ps[k], dr = draw(R, rule.measure, p, v, seed);
+      const ok = rule.accept === 'max' ? v <= rule.limit : v >= rule.limit;
+      const el = p.panel.atom ? p.scene.atoms.find((a) => a.id === p.panel.atom).el : null;
+      list.push({ p, v, seed, dr, ok, el, key: rule.id + '|' + v + '|' + k + '|' + seed });
+    }
+    list.sort((x, y) => hash(x.key) - hash(y.key) || x.key.localeCompare(y.key));
+    list.forEach((x, i) => run.attempts.push({
+      set: 'rules', task: rule.id, type: 'T2', attempt: i + 1, listed: true, panel: true, structure: x.p.set + '/' + x.p.id, seed: x.seed,
+      boundary: Object.assign({}, x.dr.boundary), mark: x.dr.mark, rule: { id: rule.id, limit: rule.limit, verdict: x.ok },
+      reading: rule.reading(x.ok, x.el), question: 'Do you agree with this reading?',
+      ink: x.dr.strokes.map((st) => st.map((q) => [r3(q.x), r3(q.y)])), typed: (x.dr.typed || []).map((t) => ({ el: t.el, q: t.q || 0, x: r3(t.x), y: r3(t.y) })),
+      read: readOffline(R, x.p, x.dr), outcome: 'rule',
+    }));
+    run.ruleTasks.push({ set: 'rules', id: rule.id, measure: rule.measure, text: rule.text, limit: rule.limit, accept: rule.accept, values: rule.values, structures: ps.map((p) => p.set + '/' + p.id) });
+  }
+  return run;
+}
+
+module.exports = { build, buildRound, buildCheck, plan2, targetValues, STRUCTURES, STRUCTURES2, CHECK, valuesOf, VERSION };
 
 if (require.main === module) {
   const out = arg('--out');
@@ -291,6 +348,16 @@ if (require.main === module) {
     process.exit(0);
   }
   const date = arg('--date', Tasks.todayNY());
+  if (process.argv.includes('--check')) {
+    require('@rdkit/rdkit')({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rdkit')), f) }).then((R) => {
+      const run = buildCheck(R, date, Number(arg('--seeds', 10)));
+      fs.writeFileSync(path.join(out, 'check.json'), JSON.stringify(run));
+      for (const t of run.tasks) { const o = run.offline[t.id]; console.log('refine ' + t.id.padEnd(18) + ' values ' + t.values.join(', ') + ' | read offline ' + o.read.map((k, i) => k + '/' + o.n[i]).join(', ')); }
+      for (const t of run.ruleTasks) { const own = run.attempts.filter((a) => a.task === t.id); console.log('rule   ' + t.id.padEnd(18) + ' limit ' + t.limit + ' values ' + t.values.join(', ') + ' | drawings ' + own.length + ', read by the page now ' + own.filter((a) => a.read).length); }
+      console.log('drawings ' + run.attempts.length + '; file to publish with the page: check.json: ' + path.join(out, 'check.json'));
+    });
+    return;
+  }
   let plan = null;
   if (arg('--phase') === '2') {
     const runs = arg('--runs'), answers = arg('--answers');

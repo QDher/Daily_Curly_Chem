@@ -618,6 +618,37 @@ test('panel, second pass of phase 1: values half a band lower on other structure
   fs.rmSync(out, { recursive: true, force: true });
 });
 
+test('drawing check: finer drawings at the values of phase 1 (6 per value, four structures), proposed rules with the reading they give; agreement table', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'check-'));
+  execFileSync('node', [path.join(__dirname, '..', 'tools', 'agent_panel.js'), '--check', '--out', out, '--date', '2026-01-07', '--seeds', '1'], { stdio: 'pipe' });
+  const run = JSON.parse(fs.readFileSync(path.join(out, 'check.json'), 'utf8'));
+  const P = require('../tools/agent_panel.js');
+  ok(run.panel.phase === 1 && run.panel.pass === 3 && run.tasks.length === 3 && run.ruleTasks.length === 3, 'parts');
+  for (const t of run.tasks) {
+    const phase1 = P.valuesOf(t.id, 1).concat(P.valuesOf(t.id, 2));
+    ok(t.values.every((v) => phase1.includes(v)), t.id + ' values of phase 1');
+    ok(t.structures.length === 4, t.id + ' four structures');
+    for (const v of t.values) ok(run.attempts.filter((a) => a.task === t.id && a.boundary.value === v).length === 6, t.id + ' 6 drawings at ' + v);
+  }
+  for (const r of run.ruleTasks) {
+    const list = run.attempts.filter((a) => a.set === 'rules' && a.task === r.id);
+    ok(list.length === 16 && list.every((a) => a.reading && a.question && a.mark && typeof a.rule.verdict === 'boolean'), r.id + ' drawings');
+    ok(list.every((a) => a.rule.verdict === (r.accept === 'max' ? a.boundary.value <= r.limit : a.boundary.value >= r.limit)), r.id + ' verdict follows the limit');
+    ok(list.some((a) => a.rule.verdict) && list.some((a) => !a.rule.verdict), r.id + ' both sides of the limit');
+    const used = Object.values(P.STRUCTURES).concat(Object.values(P.STRUCTURES2)).flat().map((x) => x[1]);
+    ok(r.structures.every((x) => !used.includes(x.split('/')[1])), r.id + ' structures not used before');
+  }
+  // one reviewer agreeing with every rule reading
+  const d = path.join(out, 'answers', 'reviews', 'r1', 'answers');
+  fs.mkdirSync(d, { recursive: true });
+  for (const a of run.attempts.filter((x) => x.set === 'rules')) fs.writeFileSync(path.join(d, [run.runId, a.set, a.task, a.attempt].join('__') + '.json'), JSON.stringify({ runId: run.runId, set: 'rules', task: a.task, attempt: a.attempt, expected: 'yes', asked: 'rule' }));
+  fs.mkdirSync(path.join(out, 'runs'), { recursive: true });
+  fs.copyFileSync(path.join(out, 'check.json'), path.join(out, 'runs', 'check.json'));
+  const rows = require('../tools/agent_boundaries.js').rulesTable(path.join(out, 'runs'), path.join(out, 'answers'));
+  ok(rows.length === 3 && rows.every((r) => r.n === 16 && r.agree === 16), 'agreement table');
+  fs.rmSync(out, { recursive: true, force: true });
+});
+
 fs.rmSync(dir6, { recursive: true, force: true });
 fs.rmSync(dir, { recursive: true, force: true });
 console.log(pass + '/' + total + ' passed');

@@ -306,6 +306,34 @@ Thresholds of what reviewers accept come from a panel in which a drawing varies 
   than the letter gap; the letter gap is not read at 0.45 L (0 of 20) and is read below it. So any "no" of the
   reviewers at a value the page reads points to a reading too permissive there.
 
+### Phase 1, both passes, and the drawing check (2026-11-28)
+
+Both passes answered (reviewer A 270 of 270, reviewer B 265; 45 unsure left out). Drawings (copies), the scope the user
+set for what follows ("only drawings should be evaluated here"): reviewers accept a letter up to 0.25 L from the bond
+(one reviewer up to 0.15 to 0.2 L), the page attaches it up to 0.35 L, people draw gaps up to 0.31 L (p90); a second
+line from about half the bond (the page reads it from 0.3, people draw 0.57 and more); a spacing from 0.085 L (0.05
+rejected; the page reads both). Arrows, for the record: the page reads every value drawn while reviewers reject part
+of each range; for the end of a new bond they reject the middle that decision 55 allows (1 yes in 30 below 0.73 of the
+way); the lone-pair angle, bond start and lone-pair distance limits depend on the structure.
+
+Drawing check (`tools/agent_panel.js` 0.4.0 `--check`, page https://claude.ai/artifact/PDxCgqWZHpmpmFsFdpxEeL, source
+`tools/drawing_check_page.html`, data file `check.json` published with it, run `2026-11-28_drawcheck1`; private to the
+user until shared), for one reviewer, copies only, 114 drawings:
+1. Where the signal was weak (fewer than 10 judgements per value, no 80 % / 20 % step): 6 more drawings at each value
+   where answers change, the same values as phase 1 on the four structures of both passes (letter gap 0.2 to 0.35 L,
+   second line length 0.37 to 0.58, spacing 0.05 to 0.12 L); `tools/agent_boundaries.js --panel` adds them to phase 1
+   (`panel: { phase: 1, pass: 3 }`), so most values reach 10 judgements.
+2. Proposed reading rules, on structures not used before, each drawing with the reading the rule gives and the
+   question "Do you agree with this reading?": a letter belongs to a bond up to 0.25 L (values 0.1, 0.2, 0.3, 0.4 on
+   `d20261122-c1`, `d20261114-c4`); a second line counts from half the bond (0.35, 0.45, 0.55, 0.7) and from 0.07 L of
+   spacing (0.04, 0.06, 0.1, 0.2), on `d20261117-c1`, `d20261118-c1`. `node tools/agent_boundaries.js --rules --runs <dir>
+   --answers <dir>` gives the share of answers that agree, per rule and value. Showing the rule's reading may lead the
+   reviewer toward it; part 1 asks without it.
+Answers of the check are in that page's own database (`reviews/<id>/answers/<runId>__<set>__<task>__<attempt>`, `asked`
+"panel" or "rule"); export them with the ArtifactData tool on its url. A rule the reviewer agrees with goes to the people
+side as a proposal for `src/recognize.js` (letter reach, second line length and spacing), to be checked with
+`node tools/measure.js` on people's drawings before any change.
+
 ## One run
 
 1. Clone `main`, `npm ci`, `npm run setup` (in the scheduled session).

@@ -1,0 +1,246 @@
+<title>Drawing Rules Check</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!-- Drawing check (docs/AGENT_TESTER.md, "Boundary panel"; tools/agent_panel.js --check writes check.json, published
+     with this page). Copies only: (1) more drawings where the answers of phase 1 change, (2) proposed reading rules,
+     each drawing with the reading the rule gives. Answers: reviews/<reviewer id>/answers/<runId>__<set>__<task>__<attempt>
+     in this page's database (expected yes / no / unsure; asked "panel" or "rule"); each reviewer sees only their own. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: an intro, then two parts; each part has groups of drawing cards in a grid. */
+:root {
+  --bg: #f4f6f7; --card: #ffffff; --fg: #1b2328; --muted: #5d6a72; --line: #d5dde1; --soft: #e9eef0;
+  --ink: #4d7c0f; --accent: #0e6b67; --accent-soft: #cfe8e5; --ok: #1e7a3c; --ok-soft: #e1f2e6; --warn: #9a5b00; --warn-soft: #fbefd9;
+  --f-display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12171a; --card: #1a2125; --fg: #e3e9ec; --muted: #98a6ae; --line: #2e383d; --soft: #222b30;
+  --ink: #9bd35a; --accent: #5cc4bd; --accent-soft: #1d4542; --ok: #6fd18f; --ok-soft: #173322; --warn: #f2b45c; --warn-soft: #382a12; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12171a; --card: #1a2125; --fg: #e3e9ec; --muted: #98a6ae; --line: #2e383d; --soft: #222b30;
+  --ink: #9bd35a; --accent: #5cc4bd; --accent-soft: #1d4542; --ok: #6fd18f; --ok-soft: #173322; --warn: #f2b45c; --warn-soft: #382a12; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 14px; line-height: 1.45; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; }
+h1 { font-size: 26px; font-weight: 600; }
+h2 { font-size: 18px; font-weight: 600; }
+h3 { font-size: 14px; font-weight: 600; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.intro { display: grid; gap: 6px; max-width: 78ch; }
+.status { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.part { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.group { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 10px; }
+.group > summary { cursor: pointer; font-weight: 600; }
+.group > summary small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.rule { font-size: 13.5px; background: var(--soft); border-radius: 8px; padding: 8px 10px; max-width: 78ch; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 10px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.card.done { border-color: var(--accent); }
+.drawing { background: var(--soft); border-radius: 8px; }
+.drawing svg { width: 100%; height: auto; display: block; }
+.reading { font-size: 13px; background: var(--warn-soft); color: var(--fg); border-radius: 6px; padding: 6px 8px; }
+.reading b { font-weight: 600; }
+.q { font-size: 12.5px; color: var(--muted); }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.opts button { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+.opts button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); }
+.opts button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+textarea { font: inherit; font-size: 13px; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 6px; padding: 6px; background: var(--card); color: var(--fg); resize: vertical; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.save { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--accent); background: var(--card); color: var(--accent); cursor: pointer; }
+.saved { font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>Drawing rules check</h1>
+    <p>Structures drawn by hand, in two parts. Each drawing varies one thing; the element the question is about is marked (a dashed circle round a letter, a band along a bond). Answer for each drawing on its own: the same structure comes back several times, in a mixed order. Your answers are saved under your account; other reviewers do not see them.</p>
+    <p class="status" id="status">Loading the drawings…</p>
+  </header>
+
+  <section class="part" id="part1" aria-labelledby="p1h">
+    <h2 id="p1h">1. More drawings where answers changed</h2>
+    <p class="muted">Values where the earlier answers were split. Answer the question under each drawing.</p>
+    <div id="refine"></div>
+  </section>
+
+  <section class="part" id="part2" aria-labelledby="p2h">
+    <h2 id="p2h">2. Proposed reading rules</h2>
+    <p class="muted">Each group states a rule the page could use. Under each drawing is the reading that rule gives: say whether you agree with it.</p>
+    <div id="rules"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs, kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === 'text') n.textContent = v; else if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of [].concat(kids || [])) if (c) n.appendChild(c);
+    return n;
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+  const sv = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+  const HEADING = {
+    letterGap: 'Is the letter attached to the marked bond?',
+    secondLineLength: 'Is the marked bond drawn as a double bond?',
+    secondLineSpacing: 'Is the marked bond drawn as a double bond?',
+  };
+
+  // ---------- state ----------
+  let run = null, db = null, me = null, canWrite = true;
+  const answers = new Map(); // key -> answer
+  const refreshers = new Map();
+  const keyOf = (a) => run.runId + '__' + a.set + '__' + a.task + '__' + a.attempt;
+
+  // ---------- drawing ----------
+  function bbox(points, pad) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of points) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    if (!isFinite(x0)) { x0 = 0; y0 = 0; x1 = 4; y1 = 3; }
+    return [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad];
+  }
+  function drawing(a) {
+    const m = a.mark || { atoms: [], bonds: [] };
+    const pts = [].concat(...(a.ink || [])).concat((a.typed || []).map((t) => [t.x, t.y]), ...(m.bonds || []), m.atoms || []);
+    const svg = sv('svg', { viewBox: bbox(pts, 0.7).join(' '), role: 'img', 'aria-label': 'structure drawn by hand, the element asked about marked' });
+    for (const [p, q] of m.bonds || []) svg.appendChild(sv('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: 'var(--accent-soft)', 'stroke-width': 0.42, 'stroke-linecap': 'round' }));
+    for (const p of m.atoms || []) svg.appendChild(sv('circle', { cx: p[0], cy: p[1], r: 0.5, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 0.05, 'stroke-dasharray': '0.12 0.08' }));
+    for (const st of a.ink || []) svg.appendChild(sv('polyline', { points: st.map((p) => p.join(',')).join(' '), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 0.06, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    for (const t of a.typed || []) {
+      const tx = sv('text', { x: t.x, y: t.y + 0.15, 'text-anchor': 'middle', 'font-size': 0.42, 'font-family': 'IBM Plex Sans, sans-serif', 'font-weight': 600, fill: 'var(--accent)' });
+      tx.textContent = t.el ? t.el + (t.q ? (t.q > 0 ? '+' : '−') : '') : (t.q > 0 ? '+' : '−');
+      svg.appendChild(tx);
+    }
+    return svg;
+  }
+
+  // ---------- one card ----------
+  const writable = () => !!db && !!me && canWrite;
+  function card(a) {
+    const k = keyOf(a);
+    const box = el('article', { class: 'card' });
+    box.appendChild(el('h3', { text: 'Drawing ' + a.attempt }));
+    box.appendChild(el('div', { class: 'drawing' }, drawing(a)));
+    if (a.reading) box.appendChild(el('p', { class: 'reading' }, [el('b', { text: 'Read under the rule: ' }), document.createTextNode(a.reading)]));
+    box.appendChild(el('p', { class: 'q', text: a.question }));
+    const opts = el('div', { class: 'opts' });
+    const buttons = [['yes', 'yes'], ['no', 'no'], ['unsure', 'unsure']].map(([v, t]) => {
+      const b = el('button', { type: 'button', 'aria-pressed': 'false', text: t });
+      b.onclick = () => save({ expected: (answers.get(k) || {}).expected === v ? null : v });
+      opts.appendChild(b);
+      return [v, b];
+    });
+    box.appendChild(opts);
+    const ta = el('textarea', { id: 'note-' + k, rows: '2', maxlength: '1000', placeholder: 'Note (optional)' });
+    const sb = el('button', { class: 'save', type: 'button', text: 'Save note' });
+    const st = el('span', { class: 'saved' });
+    sb.onclick = () => save({ note: ta.value.trim() });
+    box.appendChild(ta);
+    box.appendChild(el('div', { class: 'row' }, [sb, st]));
+    async function save(change) {
+      if (!writable()) return;
+      const cur = Object.assign({ expected: null, note: '' }, answers.get(k) || {});
+      const next = Object.assign({}, cur, change, { runId: run.runId, set: a.set, task: a.task, attempt: a.attempt, type: a.type, asked: a.set === 'rules' ? 'rule' : 'panel', reviewer: me, at: new Date().toISOString() });
+      st.textContent = 'Saving…';
+      try {
+        await ensureReviewer();
+        await db.doc('reviews/' + me + '/answers/' + k).set(next);
+        answers.set(k, next); refresh(); progress();
+        st.textContent = 'Saved';
+      } catch (e) {
+        if (e && e.code === 'invalid_argument') { canWrite = false; st.textContent = 'You can view this page but not save answers.'; refreshAll(); }
+        else st.textContent = 'Not saved: ' + ((e && e.message) || 'error') + '. Try again.';
+      }
+    }
+    function refresh() {
+      const r = answers.get(k) || {};
+      for (const [v, b] of buttons) { b.setAttribute('aria-pressed', String(r.expected === v)); b.disabled = !writable(); }
+      box.classList.toggle('done', !!r.expected);
+      if (document.activeElement !== ta) ta.value = r.note || '';
+      ta.disabled = !writable(); sb.disabled = !writable();
+    }
+    refreshers.set(k, refresh);
+    refresh();
+    return box;
+  }
+  const refreshAll = () => { for (const f of refreshers.values()) f(); progress(); };
+
+  // ---------- groups ----------
+  const groupsOf = new Map(); // details -> attempts
+  function group(parent, title, list, intro) {
+    const det = el('details', { class: 'group' });
+    det.appendChild(el('summary', {}, [document.createTextNode(title), el('small', {})]));
+    if (intro) det.appendChild(el('p', { class: 'rule', text: intro }));
+    const cards = el('div', { class: 'cards' });
+    for (const a of list) cards.appendChild(card(a));
+    det.appendChild(cards);
+    parent.appendChild(det);
+    groupsOf.set(det, list);
+  }
+  function progress() {
+    if (!run) return;
+    const all = run.attempts;
+    const done = all.filter((a) => (answers.get(keyOf(a)) || {}).expected).length;
+    let first = true;
+    for (const [det, list] of groupsOf) {
+      const n = list.filter((a) => (answers.get(keyOf(a)) || {}).expected).length;
+      det.querySelector('summary small').textContent = n + ' of ' + list.length + ' answered';
+      if (!det.dataset.touched) { det.open = n < list.length && first; if (n < list.length) first = false; }
+    }
+    const where = !db || !me ? ' Answers cannot be saved in this view (sign in to claude.ai to answer).' : !canWrite ? ' You can view this page but not save answers.' : '';
+    $('status').textContent = done + ' of ' + all.length + ' drawings answered.' + where;
+  }
+  function render() {
+    $('refine').textContent = ''; $('rules').textContent = ''; groupsOf.clear(); refreshers.clear();
+    (run.tasks || []).forEach((t, i) => group($('refine'), 'Set ' + 'ABC'[i] + ': ' + (HEADING[t.measure || t.id] || t.id), run.attempts.filter((a) => a.set === 'panel' && a.task === t.id).sort((x, y) => x.attempt - y.attempt)));
+    for (const t of run.ruleTasks || []) group($('rules'), 'Rule: ' + (t.measure === 'letterGap' ? 'letter attached to a bond' : t.measure === 'secondLineLength' ? 'length of a second line' : 'spacing of a second line'),
+      run.attempts.filter((a) => a.set === 'rules' && a.task === t.id).sort((x, y) => x.attempt - y.attempt), t.text);
+    // a group the reviewer opened or closed stays as they left it
+    for (const det of groupsOf.keys()) det.querySelector('summary').addEventListener('click', () => { det.dataset.touched = '1'; });
+    progress();
+  }
+
+  // ---------- data ----------
+  let reviewerSaved = false;
+  async function ensureReviewer() {
+    if (reviewerSaved || !me) return;
+    await db.doc('reviews/' + me).set({ reviewer: me, since: new Date().toISOString() });
+    reviewerSaved = true;
+  }
+  (async () => {
+    try {
+      const res = await fetch('check.json');
+      if (!res.ok) throw new Error('check.json answered ' + res.status);
+      run = await res.json();
+      render();
+    } catch (e) {
+      $('status').textContent = 'The drawings could not be read (' + ((e && e.message) || 'error') + ').';
+      return;
+    }
+    try {
+      db = window.claude && window.claude.use ? await window.claude.use('db') : null;
+      const user = window.claude && window.claude.use ? await window.claude.use('user') : null;
+      if (user) { try { me = await user.id(); } catch (e) { me = null; } try { if ((await user.can('data.write')) === false) canWrite = false; } catch (e) { /* not told */ } }
+    } catch (e) { db = null; }
+    if (!db || !me) { refreshAll(); return; }
+    const timer = setTimeout(() => { $('status').textContent += ' Saved answers cannot be reached yet.'; }, 10000);
+    db.collection('reviews/' + me + '/answers').onSnapshot((snap) => {
+      if (!snap.metadata.fromCache) clearTimeout(timer);
+      answers.clear();
+      for (const d of snap.docs) if (d.id.startsWith(run.runId + '__')) answers.set(d.id, d.data());
+      if (snap.docs.some((d) => d.id.startsWith(run.runId + '__'))) reviewerSaved = true;
+      refreshAll();
+    }, () => { clearTimeout(timer); canWrite = false; refreshAll(); });
+    refreshAll();
+  })();
+})();
+</script>
