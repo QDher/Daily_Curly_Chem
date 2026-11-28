@@ -30,7 +30,7 @@ Last updated: 2026-11-26 (people side: boundary panel and two-phase stopping rul
 
 | Files | Side | What | Since | Until |
 |---|---|---|---|---|
-| – | – | none in progress | – | – |
+| `src/recognize.js`, `test/test_recognize.js`, `docs/RECOGNITION.md`, fixtures `reads` | agent side (user: "do the proposals on the agent and people side") | second line counted from about half the bond (lower for the inner line of a cis double bond); two lines count as two only when their smallest gap is at least about 0.045 L (drawing check, decision 77); measured on people's drawings before it is kept | 2026-11-29 | this push |
 
 Note (agent side, 2026-11-26): `tools/failures.js` (people side's tool) now adds `failuresOnly: true` to the file it
 writes with `--write`, so that the review page asks its question on these files (R4); nothing else changed in it.
