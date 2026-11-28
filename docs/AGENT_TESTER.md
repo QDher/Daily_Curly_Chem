@@ -334,6 +334,22 @@ Answers of the check are in that page's own database (`reviews/<id>/answers/<run
 side as a proposal for `src/recognize.js` (letter reach, second line length and spacing), to be checked with
 `node tools/measure.js` on people's drawings before any change.
 
+Results (2026-11-29; reviewer B, the stricter one in phase 1, answered all 114 drawings, 12 unsure; added to phase 1):
+- Letter attached: yes 9/9 at 0.2 L, 5/9 at 0.25, 2/9 at 0.3, 2/12 at 0.35 (both reviewers, all passes). 50 % point
+  0.26 L; reviewer B 0.24, reviewer A 0.36, more than a band apart. Rule "attached up to 0.25 L": reviewer B agreed with
+  16 of 16 readings. On two structures (`t2-bromoketone`, `d20261116-c4`) reviewer B already rejected 0.25 L.
+- Second line length: yes 3/12 at 0.37, 2/7 at 0.44, 9/9 at 0.51, 12/12 at 0.58. 50 % point 0.46; reviewer B 0.47,
+  reviewer A 0.34. Rule "from half the bond": agreed 12 of 13 (3 unsure at 0.45). Reviewer B noted, on four drawings,
+  that a short line on the inner side of a cis-substituted double bond looks longer than it is, and suggested a lower
+  limit there.
+- Second line spacing: yes 1/10 at 0.05 L, 9/12 at 0.085, 11/12 at 0.12. 50 % point 0.072 (reviewers 0.070 and 0.076,
+  in agreement). Rule "from 0.07 L": agreed 12 of 15; at 0.1 L two drawings were judged single bonds because the two
+  lines touch where their slight bows meet (reviewer's note): the mean spacing is not what a reader sees; the smallest
+  gap between the lines is.
+- No measure meets the 80 % / 20 % step with 10 judgements per value yet; the transitions are 0.2 to 0.3 L (letter),
+  0.44 to 0.51 (length) and 0.05 to 0.085 L (spacing). The page reads every one of these drawings as attached or
+  double, so it is more lenient than the reviewers below these limits.
+
 ## One run
 
 1. Clone `main`, `npm ci`, `npm run setup` (in the scheduled session).

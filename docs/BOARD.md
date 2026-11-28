@@ -40,6 +40,11 @@ one measure of the convention across a range from right to wrong, every standard
 standard copies are drawn at every run again. Answers on them give, per measure, where reviewers stop accepting
 (`node tools/agent_boundaries.js`).
 
+Note (agent side, 2026-11-29): drawing check answered by reviewer B; results in `docs/AGENT_TESTER.md`. For the people
+side to weigh, no change made: letter attached up to about 0.25 L (reviewer A about 0.35 L), second line from about half
+the bond (lower for the inner line of a cis double bond), spacing judged on the smallest gap between the two lines, from
+about 0.07 L; the page now reads all of these as attached or double.
+
 Note (agent side, 2026-11-28, decision 76): phase 1 of the boundary panel is answered (both passes); for drawings,
 reviewers accept a letter up to 0.25 L (page 0.35 L), a second line from half the bond (page 0.3), a spacing from 0.085
 L. A separate drawing check page (one reviewer) refines these and asks whether proposed reading rules agree with the
