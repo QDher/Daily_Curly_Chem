@@ -25,12 +25,15 @@
 // when the values where they differ span more than a band.
 // 0.6.0: --rules gives, for the proposed reading rules of a drawing check (tools/agent_panel.js --check), the share of
 // answers that agree with the reading the rule gives, per rule and value (unsure left out).
+// 0.7.0: runs marked `panel.separate` (drawing check 2, tools/agent_panel.js --check2) are not added to phase 1;
+// --check gives, per task and variant (inner, outer side), yes / judged and the share the page reads per value, the
+// 50 % point, the 80 % / 20 % step with 10 judgements per value (phase 2 rule) and the recognizer's limit.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { BOUNDARY, ARROW_BOUNDARY } = require('./agent_ink.js');
 
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 const RANGES = Object.assign({}, Object.fromEntries(['letterGap', 'secondLineLength', 'secondLineSpacing'].map((k) => [k, BOUNDARY[k]])),
@@ -80,7 +83,7 @@ function panelTable(runsDir, answersDir) {
   const p1 = {}; // phase 1: measure -> { runIds, range, cells: value -> { all, per, read, readN } }
   for (const f of walk(runsDir).filter((x) => x.endsWith('.json') && !x.endsWith('index.json'))) {
     let run; try { run = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { continue; }
-    if (!run.panel || !run.tasks) continue;
+    if (!run.panel || !run.tasks || run.panel.separate) continue;
     const phase = (run.panel && run.panel.phase) || 1;
     for (const t of run.tasks) {
       const values = t.values;
@@ -231,7 +234,58 @@ function rulesTable(runsDir, answersDir) {
   return out;
 }
 
-module.exports = { rulesTable, table, panelTable, thresholds, cuts, phase2Rule, VERSION, RANGES };
+// drawing check 2: one row per task and variant
+function checkTable(runsDir, answersDir) {
+  const byKey = new Map();
+  for (const f of walk(answersDir).filter((x) => x.endsWith('.json') && !path.basename(x).startsWith('.'))) {
+    let a; try { a = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { continue; }
+    a = a && a.data && a.data.set ? a.data : a;
+    if (!a || a.set !== 'panel' || !a.expected || a.expected === 'unsure') continue;
+    const reviewer = a.reviewer || path.basename(path.dirname(path.dirname(f)));
+    const k = [a.runId, a.set, a.task, a.attempt].join('__');
+    (byKey.get(k) || byKey.set(k, []).get(k)).push({ reviewer, yes: a.expected === 'yes' });
+  }
+  const out = [];
+  for (const f of walk(runsDir).filter((x) => x.endsWith('.json') && !x.endsWith('index.json'))) {
+    let run; try { run = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { continue; }
+    if (!run.panel || !run.panel.separate || !run.tasks) continue;
+    for (const t of run.tasks) {
+      for (const v of t.variants || [null]) {
+        const own = run.attempts.filter((a) => a.task === t.id && (!v || a.variant === v));
+        const all = t.values.map(() => ({ yes: 0, n: 0 })), read = t.values.map(() => ({ yes: 0, n: 0 })), per = {};
+        for (const a of own) {
+          const i = t.values.indexOf(a.boundary.value);
+          read[i].n += 1; read[i].yes += a.read ? 1 : 0;
+          for (const j of byKey.get([run.runId, 'panel', a.task, a.attempt].join('__')) || []) {
+            all[i].n += 1; all[i].yes += j.yes ? 1 : 0;
+            const r = (per[j.reviewer] = per[j.reviewer] || t.values.map(() => ({ yes: 0, n: 0 })));
+            r[i].n += 1; r[i].yes += j.yes ? 1 : 0;
+          }
+        }
+        const step = Math.min(...t.values.slice(1).map((x, i) => x - t.values[i]));
+        const rule = phase2Rule(t.values, all, per, { accepted: t.accepted === 'lo' ? 'lo' : 'hi', band: 2 * step, round: 1 });
+        const limit = t.limit && typeof t.limit === 'object' ? t.limit[v] : t.limit;
+        out.push(Object.assign({ runId: run.runId, task: t.id, measure: t.measure, variant: v, values: t.values, all, read, limit, judged: all.reduce((m, c) => m + c.n, 0) }, rule));
+      }
+    }
+  }
+  return out;
+}
+
+module.exports = { rulesTable, table, panelTable, checkTable, thresholds, cuts, phase2Rule, VERSION, RANGES };
+
+if (require.main === module && process.argv.includes('--check')) {
+  const runs = arg('--runs'), answers = arg('--answers');
+  if (!runs || !answers) { console.log('usage: node tools/agent_boundaries.js --check --runs <dir> --answers <dir>'); process.exit(2); }
+  const pct = (c) => (c.n ? c.yes + '/' + c.n : '–');
+  console.log('| Check | Task | Side | Values | Yes / judged per value | Page reads per value | 50 % point | 80 % / 20 % step | Recognizer limit |');
+  console.log('|---|---|---|---|---|---|---|---|---|');
+  for (const r of checkTable(runs, answers)) {
+    console.log('| ' + r.runId + ' | ' + r.task + ' | ' + (r.variant || '–') + ' | ' + r.values.join(', ') + ' | ' + r.all.map(pct).join(', ') + ' | ' + r.read.map(pct).join(', ') + ' | '
+      + (r.judged && r.fifty !== null ? r.fifty.toFixed(3) : '–') + ' | ' + (r.determined ? 'between ' + r.determined.lo + ' and ' + r.determined.hi : r.judged ? 'not reached' : 'not judged') + ' | ' + (r.limit === undefined ? '–' : r.limit) + ' |');
+  }
+  process.exit(0);
+}
 
 if (require.main === module && process.argv.includes('--rules')) {
   const runs = arg('--runs'), answers = arg('--answers');

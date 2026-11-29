@@ -16,6 +16,13 @@
 // both passes, set "panel", added to phase 1 by tools/agent_boundaries.js (run panel { phase: 1, pass: 3 }). (2) Proposed
 // reading rules drawn from phase 1 (CHECK.rules), on structures not used before: each drawing shows the reading the rule
 // gives and asks whether the reviewer agrees (set "rules"; answers in expected, asked "rule").
+// Drawing check 2 (0.5.0, user 2026-11-29; copies only, one reviewer): --check2 writes <out>/check.json for the same
+// page, checking the two limits of recognizer 0.6.0 that rest on few judgements: (1) the smallest gap between the two
+// lines of a double bond (ink 0.10.0 draws it exactly; 0.03 to 0.08 L; recognizer limit 0.045 L), (2) the length of a
+// second line on the inner side (the side of the neighbours, ring or cis) and on the outer side of the same bonds,
+// mixed in one group (0.25 to 0.55 of the bond; recognizer limits 0.25 inner, 0.46 outer). 10 structures not used in
+// earlier panels, 10 drawings per value (and side), no reading shown. The run is `separate` (not added to phase 1);
+// node tools/agent_boundaries.js --check gives the threshold per task and side.
 // Phase 2 (0.2.0; decision 71, phase 2): --phase 2 reads the panel runs and the reviewers' answers (export as in
 // docs/INTERFACES.md I4c) and writes the next round: for each threshold to refine, 4 values half a band (of phase 1)
 // apart around it (the two around the threshold and their neighbours, kept inside the range), 6 drawings per value
@@ -28,6 +35,7 @@
 // Run: node tools/agent_panel.js --out <dir> [--date YYYY-MM-DD] [--index <runs/index.json of the live page>] [--seeds 10]
 //      node tools/agent_panel.js --pass 2 --out <dir> [--date] [--index <file>]   (second pass of phase 1)
 //      node tools/agent_panel.js --check --out <dir> [--date]   (drawing check page: check.json)
+//      node tools/agent_panel.js --check2 --out <dir> [--date]  (drawing check 2: check.json)
 //      node tools/agent_panel.js --phase 2 --runs <dir> --answers <dir> --out <dir> [--index <file>] [--date] [--force]
 //      node tools/agent_panel.js --close <runId> --index <runs/index.json> --out <dir>   (marks the panel closed)
 // Writes <dir>/runs/<runId>.json and <dir>/runs/index.json (the given index plus the panel line), and prints the
@@ -42,7 +50,7 @@ const Arrows = require('../src/arrows.js');
 const Readings = require('../src/readings.js');
 const Recognize = require('../src/recognize.js');
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const repo = path.join(__dirname, '..');
 const arg = (name, def) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : def; };
 const BOX = { x: 0, y: 0, w: 16, h: 9 };
@@ -196,6 +204,7 @@ function taskRun(R, m, ps, taskId, values, pairs, seeds, extra) {
       read: readOffline(R, x.p, x.dr), outcome: 'panel',
     };
     if (x.p.type === 'T1') a.scene = x.p.scene;
+    if (x.p.variant) a.variant = x.p.variant;
     return a;
   });
   // offline reading of the same values on more drawings (both structures, seeds 101 to 100 + seeds)
@@ -333,7 +342,53 @@ function buildCheck(R, date, seeds) {
   return run;
 }
 
-module.exports = { build, buildRound, buildCheck, plan2, targetValues, STRUCTURES, STRUCTURES2, CHECK, valuesOf, VERSION };
+// ---------- drawing check 2 (copies only, one reviewer) ----------
+const CHECK2 = {
+  gap: { values: [0.03, 0.04, 0.05, 0.06, 0.07, 0.08], limit: 0.045,
+    structures: [['2026-11-15', 'd20261115-c4'], ['2026-11-19', 'd20261119-c5'], ['2026-11-20', 'd20261120-c4'], ['2026-11-14', 'd20261114-c5'], ['2026-11-27', 'd20261127-c2']] },
+  length: { values: [0.25, 0.35, 0.45, 0.55], limit: { inner: 0.25, outer: 0.46 },
+    structures: [['2026-11-26', 'd20261126-c4'], ['2026-11-21', 'd20261121-c1'], ['2026-11-17', 'd20261117-c4'], ['2026-11-13', 'd20261113-c9'], ['2026-11-22', 'd20261122-c3']] },
+};
+// a double bond whose two ends have neighbours on one side only (a ring or a cis bond); a C=C first
+function oneSidedBond(scene) {
+  const at = new Map(scene.atoms.map((a) => [a.id, a]));
+  const found = [];
+  for (const b of scene.bonds.filter((x) => x.order === 2)) {
+    const A = at.get(b.a), B = at.get(b.b), ux = B.x - A.x, uy = B.y - A.y;
+    const sidesAt = (id) => scene.bonds.filter((o) => o !== b && (o.a === id || o.b === id)).map((o) => { const p = at.get(o.a === id ? o.b : o.a), c = at.get(id); return Math.sign(ux * (p.y - c.y) - uy * (p.x - c.x)); });
+    const sa = sidesAt(b.a), sb = sidesAt(b.b);
+    if ([1, -1].some((v) => sa.includes(v) && sb.includes(v) && !sa.includes(-v) && !sb.includes(-v))) found.push(b);
+  }
+  return found.find((b) => at.get(b.a).el === 'C' && at.get(b.b).el === 'C') || found[0] || null;
+}
+function prepareCheck2(R, m, s, side) {
+  const p = prepare(R, m, s);
+  const b = oneSidedBond(p.scene);
+  if (!b) throw new Error('no double bond with neighbours on one side in ' + s[1]);
+  p.panel = { bond: [b.a, b.b], side };
+  p.variant = side;
+  return p;
+}
+function buildCheck2(R, date, seeds) {
+  const C = CHECK2;
+  const gapPs = C.gap.structures.map((x) => prepareCheck2(R, 'secondLineSpacing', x, 'inner'));
+  const gap = taskRun(R, 'secondLineSpacing', gapPs, 'secondLineGap', C.gap.values, [].concat(...gapPs.map((p, k) => [[k, 41], [k, 42]])), seeds,
+    { measure: 'secondLineGap', heading: 'Is the marked bond drawn as a double bond? (lines at different distances)', range: [0.03, 0.08], limit: C.gap.limit, accepted: 'hi',
+      text: 'smallest gap between the two lines (ends left out), bond lengths' });
+  const lenPs = C.length.structures.map((x) => prepareCheck2(R, 'secondLineLength', x, 'inner')).concat(C.length.structures.map((x) => prepareCheck2(R, 'secondLineLength', x, 'outer')));
+  const n = C.length.structures.length;
+  const len = taskRun(R, 'secondLineLength', lenPs, 'secondLineSide', C.length.values, [].concat(...lenPs.map((p, k) => (k < n ? [[k, 41], [k, 42]] : [[k, 43], [k, 44]]))), seeds,
+    { measure: 'secondLineSide', heading: 'Is the marked bond drawn as a double bond? (second lines of different lengths)', range: [0.25, 0.55], limit: C.length.limit, accepted: 'hi',
+      variants: ['inner', 'outer'], text: 'length of the second line as a share of the bond, on the side of the neighbours (inner) or the other side (outer)' });
+  const run = runDoc(date + '_drawcheck2', date, { check: 2, separate: true }, [gap, len]);
+  run.page = {
+    title: 'Second line check', intro: 'Structures drawn by hand, one double bond marked in each (a band along the bond). Each drawing varies how close or how long the second line is. Answer for each drawing on its own: the same structure comes back several times, in a mixed order. Your answers are saved under your account; other reviewers do not see them.',
+    part1: { title: 'Is the marked bond a double bond?', text: 'Two sets. Answer the question under each drawing; no reading is shown.' },
+  };
+  return run;
+}
+
+module.exports = { build, buildRound, buildCheck, buildCheck2, oneSidedBond, plan2, targetValues, STRUCTURES, STRUCTURES2, CHECK, CHECK2, valuesOf, VERSION };
 
 if (require.main === module) {
   const out = arg('--out');
@@ -351,6 +406,21 @@ if (require.main === module) {
     process.exit(0);
   }
   const date = arg('--date', Tasks.todayNY());
+  if (process.argv.includes('--check2')) {
+    require('@rdkit/rdkit')({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rdkit')), f) }).then((R) => {
+      const run = buildCheck2(R, date, Number(arg('--seeds', 10)));
+      fs.writeFileSync(path.join(out, 'check.json'), JSON.stringify(run));
+      for (const t of run.tasks) {
+        const own = run.attempts.filter((a) => a.task === t.id);
+        for (const v of t.variants || [null]) {
+          const mine = own.filter((a) => !v || a.variant === v);
+          console.log(t.id.padEnd(14) + (v ? ' ' + v.padEnd(6) : '       ') + ' per value: ' + t.values.map((x) => x + ' read ' + mine.filter((a) => a.boundary.value === x && a.read).length + '/' + mine.filter((a) => a.boundary.value === x).length).join(', '));
+        }
+      }
+      console.log('drawings ' + run.attempts.length + '; file to publish with the page: check.json: ' + path.join(out, 'check.json'));
+    });
+    return;
+  }
   if (process.argv.includes('--check')) {
     require('@rdkit/rdkit')({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rdkit')), f) }).then((R) => {
       const run = buildCheck(R, date, Number(arg('--seeds', 10)));

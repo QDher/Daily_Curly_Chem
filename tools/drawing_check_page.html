@@ -3,7 +3,9 @@
 <!-- Drawing check (docs/AGENT_TESTER.md, "Boundary panel"; tools/agent_panel.js --check writes check.json, published
      with this page). Copies only: (1) more drawings where the answers of phase 1 change, (2) proposed reading rules,
      each drawing with the reading the rule gives. Answers: reviews/<reviewer id>/answers/<runId>__<set>__<task>__<attempt>
-     in this page's database (expected yes / no / unsure; asked "panel" or "rule"); each reviewer sees only their own. -->
+     in this page's database (expected yes / no / unsure; asked "panel" or "rule"); each reviewer sees only their own.
+     Drawing check 2 (tools/agent_panel.js --check2) uses the same page: titles and texts from check.json (`page`,
+     `tasks[].heading`); part 2 is hidden when there is no rule. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&family=Space+Grotesk:wght@500;600&display=swap">
 <style>
@@ -53,19 +55,20 @@ textarea { font: inherit; font-size: 13px; width: 100%; box-sizing: border-box; 
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .save { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--accent); background: var(--card); color: var(--accent); cursor: pointer; }
 .saved { font-size: 12px; color: var(--muted); }
+[hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
 
 <div class="wrap">
   <header class="intro">
-    <h1>Drawing rules check</h1>
-    <p>Structures drawn by hand, in two parts. Each drawing varies one thing; the element the question is about is marked (a dashed circle round a letter, a band along a bond). Answer for each drawing on its own: the same structure comes back several times, in a mixed order. Your answers are saved under your account; other reviewers do not see them.</p>
+    <h1 id="title">Drawing rules check</h1>
+    <p id="intro">Structures drawn by hand, in two parts. Each drawing varies one thing; the element the question is about is marked (a dashed circle round a letter, a band along a bond). Answer for each drawing on its own: the same structure comes back several times, in a mixed order. Your answers are saved under your account; other reviewers do not see them.</p>
     <p class="status" id="status">Loading the drawings…</p>
   </header>
 
   <section class="part" id="part1" aria-labelledby="p1h">
     <h2 id="p1h">1. More drawings where answers changed</h2>
-    <p class="muted">Values where the earlier answers were split. Answer the question under each drawing.</p>
+    <p class="muted" id="p1t">Values where the earlier answers were split. Answer the question under each drawing.</p>
     <div id="refine"></div>
   </section>
 
@@ -116,7 +119,9 @@ textarea { font: inherit; font-size: 13px; width: 100%; box-sizing: border-box; 
     for (const p of m.atoms || []) svg.appendChild(sv('circle', { cx: p[0], cy: p[1], r: 0.5, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 0.05, 'stroke-dasharray': '0.12 0.08' }));
     for (const st of a.ink || []) svg.appendChild(sv('polyline', { points: st.map((p) => p.join(',')).join(' '), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 0.06, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
     for (const t of a.typed || []) {
-      const tx = sv('text', { x: t.x, y: t.y + 0.15, 'text-anchor': 'middle', 'font-size': 0.42, 'font-family': 'IBM Plex Sans, sans-serif', 'font-weight': 600, fill: 'var(--accent)' });
+      // a charge typed at the place of a typed letter is written beside it, up and to the right
+      const onLetter = !t.el && (a.typed || []).some((o) => o.el && Math.hypot(o.x - t.x, o.y - t.y) < 0.05);
+      const tx = sv('text', { x: t.x + (onLetter ? 0.3 : 0), y: t.y + 0.15 - (onLetter ? 0.25 : 0), 'text-anchor': 'middle', 'font-size': 0.42, 'font-family': 'IBM Plex Sans, sans-serif', 'font-weight': 600, fill: 'var(--accent)' });
       tx.textContent = t.el ? t.el + (t.q ? (t.q > 0 ? '+' : '−') : '') : (t.q > 0 ? '+' : '−');
       svg.appendChild(tx);
     }
@@ -201,7 +206,12 @@ textarea { font: inherit; font-size: 13px; width: 100%; box-sizing: border-box; 
   }
   function render() {
     $('refine').textContent = ''; $('rules').textContent = ''; groupsOf.clear(); refreshers.clear();
-    (run.tasks || []).forEach((t, i) => group($('refine'), 'Set ' + 'ABC'[i] + ': ' + (HEADING[t.measure || t.id] || t.id), run.attempts.filter((a) => a.set === 'panel' && a.task === t.id).sort((x, y) => x.attempt - y.attempt)));
+    const pg = run.page || {};
+    if (pg.title) { $('title').textContent = pg.title; document.title = pg.title; }
+    if (pg.intro) $('intro').textContent = pg.intro;
+    if (pg.part1) { $('p1h').textContent = pg.part1.title; $('p1t').textContent = pg.part1.text; }
+    $('part2').hidden = !(run.ruleTasks || []).length;
+    (run.tasks || []).forEach((t, i) => group($('refine'), 'Set ' + 'ABCDEF'[i] + ': ' + (t.heading || HEADING[t.measure || t.id] || t.id), run.attempts.filter((a) => a.set === 'panel' && a.task === t.id).sort((x, y) => x.attempt - y.attempt)));
     for (const t of run.ruleTasks || []) group($('rules'), 'Rule: ' + (t.measure === 'letterGap' ? 'letter attached to a bond' : t.measure === 'secondLineLength' ? 'length of a second line' : 'spacing of a second line'),
       run.attempts.filter((a) => a.set === 'rules' && a.task === t.id).sort((x, y) => x.attempt - y.attempt), t.text);
     // a group the reviewer opened or closed stays as they left it

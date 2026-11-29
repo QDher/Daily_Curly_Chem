@@ -35,12 +35,13 @@
 // returns the values it used (measures: letter gap per bond end at a handwritten letter, length and spacing per second
 // line), so that review data can list the drawings near a threshold. Ink 0.10.0 (decision 78): second lines follow the
 // drawn bond (followBond), so that the gap between the two lines is the spacing up to half the line's own bow; in panel
-// drawings the spacing value is the smallest gap between the two lines (ends left out, as recognizer 0.6.0).
+// drawings the spacing value is the smallest gap between the two lines (ends left out, as recognizer 0.6.0). Ink 0.10.1:
+// panel option side 'outer' (second line of the panel bond away from its neighbours; drawing check 2).
 // Not a model of real handwriting. All randomness comes from seeds: the same writer, task and seed give the
 // same ink. Coordinates are in scene units (bond length of rendered structures 1.5).
 'use strict';
 
-const VERSION = '0.10.0';
+const VERSION = '0.10.1';
 
 // Named testers (john0002, john0003, ...): traits and seed of each, and the daily rotation.
 const TESTERS = require('./agent_testers.json');
@@ -1037,7 +1038,8 @@ function panelArrows(scene, reference, panel, seed) {
   return out;
 }
 // panel: { name (letterGap, secondLineLength, secondLineSpacing), value, atom (letter gap: id of the atom written by
-// hand; its first bond is the one asked about), bond ([a, b], second line measures: the double bond) }.
+// hand; its first bond is the one asked about), bond ([a, b], second line measures: the double bond), side ('inner',
+// the default: the side of the neighbours; 'outer': the other side, ink 0.10.1) }.
 function panelCopy(scene0, box, panel, seed) {
   const d = panelDrawing(seed);
   const scene = withHydrogens(scene0);
@@ -1107,7 +1109,9 @@ function panelCopy(scene0, box, panel, seed) {
     const inner = side === 0 ? 1 : Math.sign(side);
     const value = (m) => (isPanelBond(b) || m !== panel.name ? pv(m) : quantileOf(PANEL_POINTER, m, 0.5));
     const l = len(sub(q, p));
-    for (const o of b.order === 2 ? [inner] : [1, -1]) {
+    // ink 0.10.1: panel.side 'outer' draws the second line of the panel bond on the side away from its neighbours
+    const lineSide = isPanelBond(b) && panel.side === 'outer' ? -inner : inner;
+    for (const o of b.order === 2 ? [lineSide] : [1, -1]) {
       const half = (Math.min(1, value('secondLineLength')) * l) / 2;
       const m0 = add(add(between(p, q, 0.5), mul(u, value('secondLineShift') * l)), mul(nrm, o * value('secondLineSpacing') * L));
       // ink 0.10.0: the line follows the drawn bond and is then moved so that its smallest gap to the bond is the

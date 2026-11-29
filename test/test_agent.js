@@ -656,6 +656,43 @@ test('drawing check: finer drawings at the values of phase 1 (6 per value, four 
   fs.rmSync(out, { recursive: true, force: true });
 });
 
+test('drawing check 2: smallest gap and second line on the inner or outer side, 10 drawings per value and side, structures not used before; outer side drawn away from the neighbours; check table', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'check2-'));
+  execFileSync('node', [path.join(__dirname, '..', 'tools', 'agent_panel.js'), '--check2', '--out', out, '--date', '2026-01-08', '--seeds', '1'], { stdio: 'pipe' });
+  const run = JSON.parse(fs.readFileSync(path.join(out, 'check.json'), 'utf8'));
+  const P = require('../tools/agent_panel.js');
+  ok(run.panel.separate && run.runId === '2026-01-08_drawcheck2' && run.tasks.length === 2 && !run.ruleTasks && run.page && run.page.title, 'run');
+  const gap = run.tasks.find((t) => t.id === 'secondLineGap'), side = run.tasks.find((t) => t.id === 'secondLineSide');
+  for (const v of gap.values) ok(run.attempts.filter((a) => a.task === gap.id && a.boundary.value === v).length === 10, 'gap: 10 drawings at ' + v);
+  for (const v of side.values) for (const s of ['inner', 'outer']) ok(run.attempts.filter((a) => a.task === side.id && a.variant === s && a.boundary.value === v).length === 10, 'side ' + s + ': 10 drawings at ' + v);
+  ok(run.attempts.length === 140, 'drawings ' + run.attempts.length);
+  const used = Object.values(P.STRUCTURES).concat(Object.values(P.STRUCTURES2)).flat().map((x) => x[1]).concat(P.CHECK.rules.flatMap((r) => r.structures.map((x) => x[1])));
+  for (const t of run.tasks) ok(t.structures.every((x) => !used.includes(x.split('/')[1])), t.id + ' structures not used before');
+  // the outer line lies on the other side of the bond than the inner one (same structure, same value)
+  const sc = { atoms: [{ id: 'a', el: 'C', x: 0, y: 0 }, { id: 'b', el: 'C', x: 1.5, y: 0 }, { id: 'c', el: 'C', x: -0.75, y: 1.3 }, { id: 'd', el: 'C', x: 2.25, y: 1.3 }].map((x) => Object.assign({ q: 0, h: 0 }, x)),
+    bonds: [{ a: 'a', b: 'b', order: 2 }, { a: 'a', b: 'c', order: 1 }, { a: 'b', b: 'd', order: 1 }] };
+  const mid = (st) => st.reduce((m, p) => m + p.y, 0) / st.length;
+  const inner = Ink.panelCopy(sc, box, { name: 'secondLineLength', value: 0.5, bond: ['a', 'b'] }, 1), outer = Ink.panelCopy(sc, box, { name: 'secondLineLength', value: 0.5, bond: ['a', 'b'], side: 'outer' }, 1);
+  const yBond = mid(inner.strokes[0]);
+  ok(Math.sign(mid(inner.strokes[3]) - yBond) === Math.sign(mid(inner.strokes[1]) - yBond) && Math.sign(mid(outer.strokes[3]) - yBond) === -Math.sign(mid(inner.strokes[1]) - yBond), 'inner toward the neighbours, outer away');
+  // check table: simulated answers yes from the recognizer's limit
+  const d = path.join(out, 'answers', 'reviews', 'r1', 'answers');
+  fs.mkdirSync(d, { recursive: true });
+  for (const a of run.attempts) {
+    const t = run.tasks.find((x) => x.id === a.task), lim = typeof t.limit === 'object' ? t.limit[a.variant] : t.limit;
+    fs.writeFileSync(path.join(d, [run.runId, a.set, a.task, a.attempt].join('__') + '.json'), JSON.stringify({ runId: run.runId, set: 'panel', task: a.task, attempt: a.attempt, expected: a.boundary.value >= lim ? 'yes' : 'no', asked: 'panel' }));
+  }
+  fs.mkdirSync(path.join(out, 'runs'), { recursive: true });
+  fs.copyFileSync(path.join(out, 'check.json'), path.join(out, 'runs', 'check.json'));
+  const B = require('../tools/agent_boundaries.js');
+  const rows = B.checkTable(path.join(out, 'runs'), path.join(out, 'answers'));
+  ok(rows.length === 3 && rows.every((r) => r.judged === r.values.length * 10), 'rows: ' + rows.length);
+  ok(rows.find((r) => r.task === 'secondLineGap').determined.lo === 0.04, 'gap step between 0.04 and 0.05');
+  ok(rows.find((r) => r.variant === 'outer').determined.lo === 0.45, 'outer step between 0.45 and 0.55');
+  ok(!B.panelTable(path.join(out, 'runs'), path.join(out, 'answers')).length, 'not added to phase 1');
+  fs.rmSync(out, { recursive: true, force: true });
+});
+
 test('ink 0.9.0: copies record the values they used; boundary attempts stay in the uncertain zones; review data lists copies near a threshold or not confirmed, and a share of the others', () => {
   const D = require('../tools/agent_review_data.js');
   const TH = require('../tools/review_thresholds.json').copies;
