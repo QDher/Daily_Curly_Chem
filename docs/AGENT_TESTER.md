@@ -411,6 +411,24 @@ outer drawings of set B were all ring bonds drawn outside, so the outer row desc
 (an outer limit should be measured on bonds outside rings: cis C=C, C=O). These are proposals for the recognizer
 (people side, step d); nothing was changed in it.
 
+### Drawing check 3: finer values around the three limits (2026-11-29, decision 82)
+
+Page https://claude.ai/artifact/4nvmHsJcgxgyfuvWYDYHPZ (same source page, title "Second Line Refine"; data from
+`node tools/agent_panel.js --check3 --out <dir>`, run `2026-11-29_drawcheck3`; private to the user until shared), for
+the reviewer of check 2. Check 2 placed each transition between two neighbouring values but left 7 to 9 judgements
+there (unsure answers), short of the 10 the phase 2 rule needs. Check 3 is a phase 2 round on these limits (decision
+74: 4 values half a band apart around the 50 % point), with 14 or 15 drawings per value so that unsure answers still
+leave 10; no reading shown; structures not used in an earlier panel or check:
+1. Set A, smallest gap: 0.0475, 0.0525, 0.0575, 0.0625 L (around 0.055), ring C=C with the line inside, 7 structures
+   × 2 seeds.
+2. Set B, second line inside a ring: 0.325, 0.375, 0.425, 0.475 of the bond (around 0.40), 7 structures × 2 seeds.
+3. Set C, second line of a C=C outside rings (no letter): 0.425, 0.475, 0.525, 0.575 (around 0.50), 5 structures × 3
+   seeds. It replaces the outer row of check 2 (ring bonds drawn outside, which people do not draw).
+172 drawings. Page reads offline (recognizer 0.6.0): set A 14/14 at every value; set B 12, 12, 12, 14 of 14; set C 6,
+15, 15, 15 of 15. Results with `node tools/agent_boundaries.js --check` (one row per set): the 80 % / 20 % step between
+two neighbouring values with 10 judgements each, else the 50 % point and, after this round, the width between the
+last value at 80 % or more and the first at 20 % or less.
+
 ## Ink 0.11.0: second lines in rings, double bonds to a letter (2026-11-29, decision 81)
 
 Step a of `docs/PLAN_LETTERS.md` for double bonds, with the reviewer's note on rings. Measured with
