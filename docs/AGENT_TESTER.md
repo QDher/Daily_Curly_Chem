@@ -429,6 +429,35 @@ leave 10; no reading shown; structures not used in an earlier panel or check:
 two neighbouring values with 10 judgements each, else the 50 % point and, after this round, the width between the
 last value at 80 % or more and the first at 20 % or less.
 
+Results (2026-11-29; reviewer B, 172 of 172 answered, 9 unsure, no notes):
+
+| Set | Values | Yes / no / unsure | Check 3 alone: 50 % point | Checks 2 and 3: 50 % point, 20 % to 80 % |
+|---|---|---|---|---|
+| A, smallest gap (L) | 0.0475, 0.0525, 0.0575, 0.0625 | 0/14/0, 1/12/1, 6/8/0, 9/5/0 | 0.059 | 0.058; 0.0525 to 0.07 |
+| B, inside a ring | 0.325, 0.375, 0.425, 0.475 | 0/14/0, 5/7/2, 12/2/0, 14/0/0 | 0.384 | 0.384; 0.35 to 0.425 |
+| C, C=C outside rings | 0.425, 0.475, 0.525, 0.575 | 9/1/5, 14/0/1, 15/0/0, 15/0/0 | below 0.425 | every value accepted |
+
+No set meets the 80 % / 20 % step between neighbouring values. The gap changes gradually over about 0.0175 L (0.0525
+to 0.07); the inner length changes between 0.35 and 0.425 (0.375 at 42 %); outside rings the reviewer accepts C=C
+second lines from 0.425 up (90 % at 0.425, with 5 of the 9 unsure answers there), so that limit lies lower than any
+value drawn and lower than recognizer 0.6.0 (0.46), and needs a round below 0.425. `node tools/agent_boundaries.js
+--check` prints "0.375" as the 50 % point of set C: when every value is above one half, the rule places the point one
+step beyond the values drawn, which is not a measured value. People's lines below the 50 % points (drawings read
+exactly): gap 0.8 % of 250, inner 3.6 % of 110, outside rings 0 % of 93 below 0.425.
+
+Unsure answers (all tools): they count as neither yes nor no. The share of a value is yes / (yes + no) and its number of
+judgements is yes + no, so an unsure answer lowers the count the 80 % / 20 % rule needs (10 per value); `tools/measure.js`
+takes only "yes" as "should be read". The unsure answers gather where the reviewer hesitates (check 3: 5 of 9 at the
+lowest value of set C, 2 at 0.375 of set B).
+
+Graphs of all rounds against people's values: dashboard https://claude.ai/artifact/HyBNhEcdwP3UthGsqypia7 ("Second Line
+Rules", private to the user until shared): per measure, the share of "double bond" answers per value and round (phase 1
+panels with both reviewers, check 1 with its rule drawings, checks 2 and 3), the recognizer limit, the reviewer's 50 %
+point and transition (checks 2 and 3), and the distribution of the same measure in people's drawings. Data: the
+answers exported from the three review pages (504 yes, no or unsure answers), people's values from the fixtures read
+exactly (gap from the recognizer's accepted second lines; length as the shorter line over the longer one along the
+bond), the limits of `src/recognize.js` 0.6.0.
+
 ## Ink 0.11.0: second lines in rings, double bonds to a letter (2026-11-29, decision 81)
 
 Step a of `docs/PLAN_LETTERS.md` for double bonds, with the reviewer's note on rings. Measured with
