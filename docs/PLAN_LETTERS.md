@@ -97,6 +97,12 @@ Improvement, in the steps of the procedure:
   measured from the end of either line; drawing 2026-11-20 #19 (lines of a double bond ending apart at a typed atom,
   `docs/RECOGNITION.md`) is a case of this form.
 
+Status (2026-11-29, decision 81): step a done for double bonds in agent ink 0.11.0, with the second lines of rings
+drawn inside the ring (note of the reviewer: in rings, above all conjugated ones, people put every second line
+inside). The measure is `tools/double_bonds.js`; `tools/compare_ink.js` shows it per writer and `tools/ink_stats.js`
+0.2.0 writes `doubleCentring` and `ringInside` to `data/ink_profile.json`. Centring measured (median): people pen 0.13,
+mouse 0.34; agents 0.11 to 0.26 (ink 0.10: 0.39 to 0.52). Triple bonds to a letter and steps b to d are open.
+
 ## Data needed from the people side
 
 - Letter samples of people for every element (now in `data/letter_samples.json`: O 134, N 35, H 5, Si 2 and "−";

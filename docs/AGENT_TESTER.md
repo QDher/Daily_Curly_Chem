@@ -393,6 +393,49 @@ not added to phase 1. Results: `node tools/agent_boundaries.js --check --runs <d
 yes / judged and page reads per value, 50 % point, the 80 % / 20 % step with 10 judgements per value, recognizer
 limit). Answers are exported with the ArtifactData tool on the page's url, as for the first check.
 
+Results (2026-11-29; reviewer B, the reviewer of the first check, 139 of 140 answered, 9 unsure, no notes):
+
+| Set | Values | Yes / judged | Page reads | 50 % point | Recognizer 0.6.0 |
+|---|---|---|---|---|---|
+| A, smallest gap (L) | 0.03, 0.04, 0.05, 0.06, 0.07, 0.08 | 0/10, 0/10, 2/9, 7/9, 8/10, 9/9 | 0, 4, 8, 8, 9, 10 of 10 | 0.055 | 0.045 |
+| B, inner side (share of the bond) | 0.25, 0.35, 0.45, 0.55 | 0/10, 0/7, 10/10, 10/10 | 2, 10, 10, 10 of 10 | 0.40 | 0.25 |
+| B, outer side | 0.25, 0.35, 0.45, 0.55 | 0/10, 0/9, 1/7, 7/10 | 0, 0, 0, 10 of 10 | 0.51 | 0.46 |
+
+The 80 % / 20 % step with 10 judgements per value is not met (unsure answers leave 7 to 9 at the values where the
+answers change), but each transition lies between two neighbouring values: gap 0.05 to 0.06 L, inner 0.35 to 0.45,
+outer 0.45 to 0.55. The reviewer is stricter than recognizer 0.6.0 on all three. For inner lines the reviewer is also
+stricter than people's practice: people's inner lines read right start at 0.28 of the bond (median 0.42), which the
+reviewer did not accept at 0.35. Note of the reviewer, passed on by the user: on cyclic structures, above all with
+conjugated double bonds, people draw the second lines all inside the ring, never some inside and some outside; the
+outer drawings of set B were all ring bonds drawn outside, so the outer row describes drawings people do not make
+(an outer limit should be measured on bonds outside rings: cis C=C, C=O). These are proposals for the recognizer
+(people side, step d); nothing was changed in it.
+
+## Ink 0.11.0: second lines in rings, double bonds to a letter (2026-11-29, decision 81)
+
+Step a of `docs/PLAN_LETTERS.md` for double bonds, with the reviewer's note on rings. Measured with
+`tools/double_bonds.js` on drawings read exactly (people: the three fixtures; agents: copies of the structures people
+copied, 2 seeds, `node tools/compare_ink.js`, which now has both columns; `tools/ink_stats.js` 0.2.0 writes
+`doubleCentring` and `ringInside` to `data/ink_profile.json`):
+
+| Writer | Ring second lines inside | Double bond to a letter: centring (median) |
+|---|---|---|
+| People, pen and touch | 83/83 (100 %) | 0.13 (62 bonds) |
+| People, mouse | 10/11 (91 %) | 0.34 (10) |
+| Ink 0.10.1, john0006 to john0009 | 29 to 73 % (mixed in most drawings) | 0.39 to 0.52 |
+| Ink 0.11.0, john0006 / 0007 / 0008 / 0009 | 100 / 91 / 98 / 88 % | 0.20 / 0.20 / 0.11 / 0.26 |
+
+- In a ring the second line is drawn inside the smallest ring (always). The ink does this for every ring line; the
+  remaining "outside" counts of the imprecise testers come from the measure, which cannot always tell the bond from
+  its second line when both are about as long (large joint gaps, long shifted second lines).
+- A double bond to a letter outside a ring is drawn as a stroke of its own and the pair is placed around the axis to
+  the letter: centring drawn from people's `doubleCentring` of the tester's pointer type (new habit `doubleCentring`,
+  added after the others so that the habits of the testers are unchanged), at half scale (`CENTRING_SCALE` 0.5): the
+  rest of the ink adds about as much again to the measured centring (pen testers 0.18 even when drawn at 0.1 of the
+  value). Panel drawings use people's median. Triple bonds are unchanged.
+- Read exactly (same table): john0006 55/86, john0007 33/86, john0008 51/86, john0009 39/86 (ink 0.10: 54, 32, 47,
+  39).
+
 ## One run
 
 1. Clone `main`, `npm ci`, `npm run setup` (in the scheduled session).
