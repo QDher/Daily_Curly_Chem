@@ -656,6 +656,42 @@ test('drawing check: finer drawings at the values of phase 1 (6 per value, four 
   fs.rmSync(out, { recursive: true, force: true });
 });
 
+test('ink 0.11.0: ring second lines inside the ring; a double bond to a letter drawn as a pair around the axis to the letter (measured as people are, tools/double_bonds.js)', () => {
+  const DB = require('../tools/double_bonds.js');
+  const Rec = require('../src/recognize.js');
+  // benzaldehyde laid out with bond length 1.5 (Kekule ring)
+  const atoms = [];
+  for (let i = 0; i < 6; i++) atoms.push({ id: 'a' + i, el: 'C', q: 0, h: i ? 1 : 0, x: 1.5 * Math.cos((i * Math.PI) / 3), y: 1.5 * Math.sin((i * Math.PI) / 3) });
+  atoms.push({ id: 'c', el: 'C', q: 0, h: 1, x: 3, y: 0 }, { id: 'o', el: 'O', q: 0, h: 0, x: 3.75, y: 1.3 });
+  const bonds = [];
+  for (let i = 0; i < 6; i++) bonds.push({ a: 'a' + i, b: 'a' + ((i + 1) % 6), order: i % 2 ? 1 : 2 });
+  bonds.push({ a: 'a0', b: 'c', order: 1 }, { a: 'c', b: 'o', order: 2 });
+  const sc = { atoms, bonds };
+  const ring = [], centring = [];
+  for (const name of ['john0006', 'john0008']) for (let seed = 1; seed <= 12; seed++) {
+    const dr = Ink.drawing(Ink.writer(name), Ink.seedOf(name, 'benzaldehyde', seed));
+    dr.forceBoundary = null;
+    const s = Ink.structure(dr, sc, box, {});
+    const strokes = s.strokes.map((st) => st.map((p) => (Array.isArray(p) ? { x: p[0], y: p[1] } : p)));
+    const r = Rec.recognize(strokes, { nominal: 1.5, labels: s.typed });
+    // drawings read with the same atoms and the four double bonds only
+    if (r.scene.atoms.length !== 8 || r.scene.bonds.filter((b) => b.order === 2).length !== 4) continue;
+    for (const x of DB.sides(r, strokes, false)) (x.kind === 'ring' ? ring : centring).push(x.kind === 'ring' ? x.inside : x.c);
+  }
+  // the ink puts every ring line inside; the measure cannot always tell the bond from its second line when both are
+  // about as long (touch: large joint gaps), so 95 %
+  ok(ring.length >= 30 && ring.filter(Boolean).length >= 0.95 * ring.length, 'ring second lines inside: ' + ring.filter(Boolean).length + '/' + ring.length);
+  centring.sort((a, b) => a - b);
+  ok(centring.length >= 10 && centring[Math.floor(centring.length / 2)] < 0.3, 'centring median ' + (centring[Math.floor(centring.length / 2)] || 0).toFixed(2) + ' of ' + centring.length);
+  // the measure on a hand-made pair: lines at +0.1 and -0.1 L of the axis, and at 0 and 0.2 L
+  const pair = (o1, o2) => {
+    const strokes = [[{ x: 0, y: 0 }, { x: 1.5, y: 0 }].map((p) => ({ x: p.x, y: p.y + o1 * 1.5 })), [{ x: 0.1, y: 0 }, { x: 1.4, y: 0 }].map((p) => ({ x: p.x, y: p.y + o2 * 1.5 }))].map((st) => [0, 0.25, 0.5, 0.75, 1].map((t) => ({ x: st[0].x + t * (st[1].x - st[0].x), y: st[0].y + t * (st[1].y - st[0].y) })));
+    const res = { L: 1.5, bondInk: [true, true], scene: { atoms: [{ id: 'c', el: 'C', x: 0, y: 0 }, { id: 'o', el: 'O', x: 1.5, y: 0 }], bonds: [{ a: 'c', b: 'o', order: 2 }] } };
+    return DB.sides(res, strokes, false)[0].c;
+  };
+  ok(Math.abs(pair(0.1, -0.1)) < 1e-9 && Math.abs(pair(0, 0.2) - 0.5) < 1e-9, 'centring 0 and 0.5');
+});
+
 test('drawing check 2: smallest gap and second line on the inner or outer side, 10 drawings per value and side, structures not used before; outer side drawn away from the neighbours; check table', () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'check2-'));
   execFileSync('node', [path.join(__dirname, '..', 'tools', 'agent_panel.js'), '--check2', '--out', out, '--date', '2026-01-08', '--seeds', '1'], { stdio: 'pipe' });

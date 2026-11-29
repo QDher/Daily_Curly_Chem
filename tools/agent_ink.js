@@ -36,12 +36,17 @@
 // line), so that review data can list the drawings near a threshold. Ink 0.10.0 (decision 78): second lines follow the
 // drawn bond (followBond), so that the gap between the two lines is the spacing up to half the line's own bow; in panel
 // drawings the spacing value is the smallest gap between the two lines (ends left out, as recognizer 0.6.0). Ink 0.10.1:
-// panel option side 'outer' (second line of the panel bond away from its neighbours; drawing check 2).
+// panel option side 'outer' (second line of the panel bond away from its neighbours; drawing check 2). Ink 0.11.0
+// (decision 81, step a of docs/PLAN_LETTERS.md for double bonds): the second line of a double bond in a ring is drawn
+// inside the smallest ring (people: 97 % inside; testers with ink 0.10 between 29 and 73 %, mixed in most drawings); a
+// double bond to a letter outside a ring is drawn as its own stroke and the pair of lines is placed around the axis to
+// the letter, by the centring of people (doubleCentring of data/ink_profile.json; 0 = the two lines on either side of
+// the axis, 0.5 = the bond on the axis and the second line beside it, as before).
 // Not a model of real handwriting. All randomness comes from seeds: the same writer, task and seed give the
 // same ink. Coordinates are in scene units (bond length of rendered structures 1.5).
 'use strict';
 
-const VERSION = '0.10.1';
+const VERSION = '0.11.0';
 
 // Named testers (john0002, john0003, ...): traits and seed of each, and the daily rotation.
 const TESTERS = require('./agent_testers.json');
@@ -182,7 +187,7 @@ const PROFILE = require('../data/ink_profile.json');
 const SAMPLES = require('../data/letter_samples.json').samples;
 // side of each measure where the ink is cleaner: low (gaps, wobble), high (length of a second line) or the middle of
 // the distribution of people
-const SIDE = { jointGap: 'low', wobble: 'low', secondLineLength: 'high', secondLineShift: 'mid', secondLineSpacing: 'mid', letterHeight: 'mid', letterGap: 'mid' };
+const SIDE = { jointGap: 'low', wobble: 'low', secondLineLength: 'high', secondLineShift: 'mid', secondLineSpacing: 'mid', letterHeight: 'mid', letterGap: 'mid', doubleCentring: 'mid' };
 // quantile ranges per precision (request R4: precise p25 to p50, imprecise p50 to p90, on the side of the measure that
 // is worse; whole middle for the measures without a better side)
 const QRANGE = { high: { low: [0.25, 0.5], high: [0.5, 0.75], mid: [0.25, 0.75] }, low: { low: [0.5, 0.9], high: [0.1, 0.5], mid: [0.1, 0.9] } };
@@ -252,6 +257,10 @@ function line(d, p, q, L, wob) {
 // up to the second line's own bow (OWN_BOW of its wobble). Before, the two lines bowed independently and came closer
 // than people's lines (smallest gap below 0.045 bond length: people 1.1 %, testers 2.5 to 8.1 %).
 const OWN_BOW = 0.5;
+// ink 0.11.0: the centring drawn is half the value taken from people's distribution: the rest of the ink (place of a
+// typed letter, ends of the lines) adds about as much again to the centring measured (pen testers 0.20 measured
+// against people's 0.13 at this scale, 0.24 to 0.29 at full scale, 0.18 at 0.2; mouse 0.26 against 0.34, 10 bonds)
+const CENTRING_SCALE = 0.5;
 function followBond(pts, bond, p, q) {
   if (!bond || bond.length < 2) return pts;
   const u = unit(sub(q, p)), nrm = { x: -u.y, y: u.x };
@@ -291,6 +300,26 @@ const dirOf = (t) => ({ x: Math.cos(t), y: Math.sin(t) });
 const angleOf = (v) => Math.atan2(v.y, v.x);
 const between = (p, q, f) => add(p, mul(sub(q, p), f));
 const bondKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+const { ringOf } = require('./double_bonds.js');
+// side of a bond (along nrm) where its neighbours lie: sum of their projections
+function neighbourSide(scene, at, b, nrm) {
+  let side = 0;
+  for (const o of scene.bonds) {
+    if (o === b) continue;
+    const shared = o.a === b.a || o.a === b.b ? o.a : o.b === b.a || o.b === b.b ? o.b : null;
+    if (!shared) continue;
+    const other = at.get(o.a === shared ? o.b : o.a);
+    side += (other.x - at.get(shared).x) * nrm.x + (other.y - at.get(shared).y) * nrm.y;
+  }
+  return side;
+}
+// ink 0.11.0: side (along nrm) of the centre of the smallest ring through a bond, 0 when the bond is in no ring
+function ringSide(scene, at, b, nrm) {
+  const ring = ringOf(scene, b);
+  if (!ring) return 0;
+  const c = ring.reduce((m, id) => add(m, mul(at.get(id), 1 / ring.length)), { x: 0, y: 0 });
+  return Math.sign((c.x - at.get(b.a).x) * nrm.x + (c.y - at.get(b.a).y) * nrm.y) || 1;
+}
 const normalOf = (p, q) => { const u = unit(sub(q, p)); return { x: -u.y, y: u.x }; };
 const pickU = (r, lo, hi) => lo + (hi - lo) * r.u();
 
@@ -912,18 +941,37 @@ function structureProfile(d, scene0, box, opt = {}) {
     const phi = (d.r.u() - 0.5) * (Math.PI / 1.8);
     return add(p, mul({ x: u.x * Math.cos(phi) - u.y * Math.sin(phi), y: u.x * Math.sin(phi) + u.y * Math.cos(phi) }, g));
   };
+  // ink 0.11.0: a double bond to a letter outside a ring is drawn as a stroke of its own; side, spacing and centring of
+  // its pair of lines are set first
+  const solo = new Map();
+  for (const b of scene.bonds) {
+    if (b.order !== 2 || !(labelled.has(b.a) || labelled.has(b.b)) || ringOf(scene, b)) continue;
+    const u = unit(sub(at.get(b.b), at.get(b.a))), nrm = { x: -u.y, y: u.x };
+    const side = neighbourSide(scene, at, b, nrm);
+    const inner = side === 0 ? (d.r.u() < 0.5 ? 1 : -1) : Math.sign(side);
+    const o = d.r.u() < s.doubleInner ? inner : -inner;
+    const g = keep('secondLineSpacing', pv('secondLineSpacing'));
+    solo.set(b, { o, g, shift: mul(nrm, o * g * L * (Math.min(0.5, CENTRING_SCALE * pv('doubleCentring')) - 0.5)) });
+  }
   const strokes = [];
   const drawn = new Map();
   const [t0, t1] = TRAIL[P.pointer] || TRAIL.pen;
   const trailP = t0 + ((t1 - t0) * (s.trail - HABITS.trail[0])) / (HABITS.trail[1] - HABITS.trail[0]);
   const unused = new Set(scene.bonds.map((b, i) => i));
-  const bondsOf = (id) => scene.bonds.map((b, i) => [b, i]).filter(([b, i]) => unused.has(i) && (b.a === id || b.b === id));
+  const bondsOf = (id) => scene.bonds.map((b, i) => [b, i]).filter(([b, i]) => unused.has(i) && !solo.has(b) && (b.a === id || b.b === id));
   const order = scene.bonds.map((b, i) => i).sort((i, j) => Math.min(at.get(scene.bonds[i].a).x, at.get(scene.bonds[i].b).x) - Math.min(at.get(scene.bonds[j].a).x, at.get(scene.bonds[j].b).x));
   for (const i0 of order) {
     if (!unused.has(i0)) continue;
     unused.delete(i0);
     const b0 = scene.bonds[i0];
     const trail = at.get(b0.a).x <= at.get(b0.b).x ? [b0.a, b0.b] : [b0.b, b0.a];
+    if (solo.has(b0)) {
+      const sh = solo.get(b0).shift;
+      const seg = line(d, add(cornerEnd(trail[0], trail[1]), sh), add(cornerEnd(trail[1], trail[0]), sh), L, pv('wobble'));
+      drawn.set(bondKey(b0.a, b0.b), seg);
+      strokes.push((seg[seg.length - 1].x >= seg[0].x) !== d.r.u() < s.leftToRight ? seg.slice().reverse() : seg);
+      continue;
+    }
     while (!labelled.has(trail[trail.length - 1]) && d.r.u() < trailP) {
       const next = bondsOf(trail[trail.length - 1])[0];
       if (!next) break;
@@ -947,19 +995,20 @@ function structureProfile(d, scene0, box, opt = {}) {
     const p = endAt(b.a, b.b), q = endAt(b.b, b.a);
     const u = unit(sub(q, p));
     const nrm = { x: -u.y, y: u.x };
-    let side = 0;
-    for (const o of scene.bonds) {
-      if (o === b) continue;
-      const shared = o.a === b.a || o.a === b.b ? o.a : o.b === b.a || o.b === b.b ? o.b : null;
-      if (!shared) continue;
-      const other = at.get(o.a === shared ? o.b : o.a);
-      side += (other.x - at.get(shared).x) * nrm.x + (other.y - at.get(shared).y) * nrm.y;
+    const pre = solo.get(b);
+    let offs;
+    if (pre) offs = [pre.o];
+    else {
+      const side = neighbourSide(scene, at, b, nrm);
+      const inner = side === 0 ? (d.r.u() < 0.5 ? 1 : -1) : Math.sign(side);
+      const choice = d.r.u() < s.doubleInner ? inner : -inner;
+      // ink 0.11.0: in a ring, inside the smallest ring
+      const ring = b.order === 2 ? ringSide(scene, at, b, nrm) : 0;
+      offs = b.order === 2 ? [ring || choice] : [1, -1];
     }
-    const inner = side === 0 ? (d.r.u() < 0.5 ? 1 : -1) : Math.sign(side);
-    const offs = b.order === 2 ? [d.r.u() < s.doubleInner ? inner : -inner] : [1, -1];
     const l = len(sub(q, p));
     for (const o of offs) {
-      const g = o * keep('secondLineSpacing', pv('secondLineSpacing')) * L;
+      const g = o * (pre ? pre.g : keep('secondLineSpacing', pv('secondLineSpacing'))) * L;
       const half = (keep('secondLineLength', Math.min(1, pv('secondLineLength'))) * l) / 2;
       const mid = add(add(between(p, q, 0.5), mul(u, pv('secondLineShift') * l)), mul(nrm, g));
       let pts = followBond(line(d, sub(mid, mul(u, half)), add(mid, mul(u, half)), L, OWN_BOW * pv('wobble')), drawn.get(bondKey(b.a, b.b)), p, q);
@@ -1086,32 +1135,36 @@ function panelCopy(scene0, box, panel, seed) {
   const dOf = (key) => ({ r: rng(seedOf(seed, 'panel line', key)), noise: d.noise });
   const strokes = [];
   const drawn = new Map();
+  const isPanelBond = (b) => panel.bond && ((b.a === panel.bond[0] && b.b === panel.bond[1]) || (b.a === panel.bond[1] && b.b === panel.bond[0]));
+  const value = (b, m) => (isPanelBond(b) || m !== panel.name ? pv(m) : quantileOf(PANEL_POINTER, m, 0.5));
+  // side of the second line: in a ring inside the smallest ring (ink 0.11.0), else the side of the neighbours;
+  // panel.side 'outer' (ink 0.10.1) puts the line of the panel bond on the other side
+  const lineSideOf = (b) => {
+    const u = unit(sub(at.get(b.b), at.get(b.a))), nrm = { x: -u.y, y: u.x };
+    const side = neighbourSide(scene, at, b, nrm);
+    const inner = ringSide(scene, at, b, nrm) || (side === 0 ? 1 : Math.sign(side));
+    return isPanelBond(b) && panel.side === 'outer' ? -inner : inner;
+  };
   for (const b of scene.bonds) {
     const [x, y] = at.get(b.a).x <= at.get(b.b).x ? [b.a, b.b] : [b.b, b.a];
-    const pts = line(dOf(b.a + '-' + b.b), endAt(x, y), endAt(y, x), L, pv('wobble'));
+    // ink 0.11.0: a double bond to a letter outside a ring: the pair of lines around the axis (people's median centring)
+    let sh = { x: 0, y: 0 };
+    if (b.order === 2 && (labelled.has(b.a) || labelled.has(b.b)) && !ringOf(scene, b)) {
+      const u = unit(sub(at.get(b.b), at.get(b.a))), nrm = { x: -u.y, y: u.x };
+      sh = mul(nrm, lineSideOf(b) * value(b, 'secondLineSpacing') * L * (Math.min(0.5, CENTRING_SCALE * value(b, 'doubleCentring')) - 0.5));
+    }
+    const pts = line(dOf(b.a + '-' + b.b), add(endAt(x, y), sh), add(endAt(y, x), sh), L, pv('wobble'));
     drawn.set(bondKey(b.a, b.b), pts);
     strokes.push(pts);
   }
-  // second lines on the side of the neighbours (inner side), median length, spacing and shift
-  const isPanelBond = (b) => panel.bond && ((b.a === panel.bond[0] && b.b === panel.bond[1]) || (b.a === panel.bond[1] && b.b === panel.bond[0]));
+  // second lines, median length, spacing and shift
   for (const b of scene.bonds) {
     if (b.order < 2) continue;
     const p = endAt(b.a, b.b), q = endAt(b.b, b.a);
     const u = unit(sub(q, p)), nrm = { x: -u.y, y: u.x };
-    let side = 0;
-    for (const o of scene.bonds) {
-      if (o === b) continue;
-      const shared = o.a === b.a || o.a === b.b ? o.a : o.b === b.a || o.b === b.b ? o.b : null;
-      if (!shared) continue;
-      const other = at.get(o.a === shared ? o.b : o.a);
-      side += (other.x - at.get(shared).x) * nrm.x + (other.y - at.get(shared).y) * nrm.y;
-    }
-    const inner = side === 0 ? 1 : Math.sign(side);
     const value = (m) => (isPanelBond(b) || m !== panel.name ? pv(m) : quantileOf(PANEL_POINTER, m, 0.5));
     const l = len(sub(q, p));
-    // ink 0.10.1: panel.side 'outer' draws the second line of the panel bond on the side away from its neighbours
-    const lineSide = isPanelBond(b) && panel.side === 'outer' ? -inner : inner;
-    for (const o of b.order === 2 ? [lineSide] : [1, -1]) {
+    for (const o of b.order === 2 ? [lineSideOf(b)] : [1, -1]) {
       const half = (Math.min(1, value('secondLineLength')) * l) / 2;
       const m0 = add(add(between(p, q, 0.5), mul(u, value('secondLineShift') * l)), mul(nrm, o * value('secondLineSpacing') * L));
       // ink 0.10.0: the line follows the drawn bond and is then moved so that its smallest gap to the bond is the

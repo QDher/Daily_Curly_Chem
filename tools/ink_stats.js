@@ -4,14 +4,18 @@
 //   data/letter_samples.json handwritten letters and charge signs as stroke points, centred, height 1.
 // A letter is labelled by the reading when the drawing was read exactly, else by the structure asked when only
 // one element is left for the handwritten letters (source "target": these are the letters the recognizer misreads).
+// 0.2.0 (decision 81): double bonds of drawings read exactly (tools/double_bonds.js): doubleCentring (a double bond
+// to a letter outside a ring: 0 = its two lines on either side of the axis to the letter, 0.5 = one line on the axis)
+// and ringInside (share of the second lines of ring double bonds drawn inside the ring; { n, share }).
 // Run: node tools/ink_stats.js [--write]. Without --write only the counts are printed.
 const fs = require('fs');
 const path = require('path');
 const initRDKit = require('@rdkit/rdkit');
 const Scene = require('../src/scene.js');
 const Recognize = require('../src/recognize.js');
+const DoubleBonds = require('./double_bonds.js');
 
-const VERSION = '0.1.1';
+const VERSION = '0.2.0';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const pathLen = (s) => s.slice(1).reduce((t, p, i) => t + dist(s[i], p), 0);
@@ -33,6 +37,7 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
   const stats = {}; // pointer -> measure -> values
   const put = (ptr, key, v) => { if (Number.isFinite(v)) (((stats[ptr] = stats[ptr] || {})[key] = stats[ptr][key] || [])).push(v); };
   const samples = [];
+  const shares = {}; // pointer -> ringInside -> [0 | 1]
   let drawings = 0;
   for (const name of fs.readdirSync(dir).filter((f) => /^drawings_.*\.json$/.test(f)).sort()) {
     for (const d of JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')).drawings) {
@@ -43,6 +48,12 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
       if (!L || !r.bondInk) continue;
       drawings += 1;
       const exact = smi(r.scene) === d.asked;
+      if (exact) {
+        for (const x of DoubleBonds.sides(r, strokes, !!d.base)) {
+          if (x.kind === 'letter') put(ptr, 'doubleCentring', x.c);
+          else (((shares[ptr] = shares[ptr] || {}).ringInside = shares[ptr].ringInside || [])).push(x.inside ? 1 : 0);
+        }
+      }
       const bonds = strokes.filter((s, i) => r.bondInk[i] && s.length > 1);
       const straight = bonds.filter((s) => chord(s) > 0.4 * L && pathLen(s) < 1.15 * chord(s));
       for (const s of straight) { put(ptr, 'bondLength', chord(s) / L); put(ptr, 'wobble', deviation(s) / chord(s)); }
@@ -100,8 +111,9 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     }
   }
   const profile = { version: VERSION, recognizer: Recognize.VERSION, made: new Date().toISOString().slice(0, 10), drawings,
-    note: 'Distributions of the ink of people per pointer type, in bond lengths of the drawing (wobble: largest deviation over the chord; secondLineLength: shorter line over longer; secondLineShift: centre of the second line along the first, 0 = centred). From test/fixtures/drawings_*.json with tools/ink_stats.js. Few testers: one pen and touch, one mouse.',
-    pointers: Object.fromEntries(Object.keys(stats).sort().map((p) => [p, Object.fromEntries(Object.keys(stats[p]).sort().map((k) => [k, quantiles(stats[p][k])]))])) };
+    note: 'Distributions of the ink of people per pointer type, in bond lengths of the drawing (wobble: largest deviation over the chord; secondLineLength: shorter line over longer; secondLineShift: centre of the second line along the first, 0 = centred; doubleCentring: double bond to a letter outside a ring, 0 = its two lines on either side of the axis to the letter, 0.5 = one line on the axis; ringInside: share of ring second lines drawn inside the ring, drawings read exactly). From test/fixtures/drawings_*.json with tools/ink_stats.js. Few testers: one pen and touch, one mouse.',
+    pointers: Object.fromEntries(Object.keys(stats).sort().map((p) => [p, Object.assign(Object.fromEntries(Object.keys(stats[p]).sort().map((k) => [k, quantiles(stats[p][k])])),
+      shares[p] && shares[p].ringInside ? { ringInside: { n: shares[p].ringInside.length, share: r3(shares[p].ringInside.reduce((a, b) => a + b, 0) / shares[p].ringInside.length) } } : {})])) };
   const byLabel = {};
   for (const s of samples) { const b = byLabel[s.label] || (byLabel[s.label] = { reading: 0, target: 0, misread: 0 }); b[s.source] += 1; if (s.read !== s.label) b.misread += 1; }
   const letters = { version: VERSION, recognizer: Recognize.VERSION, made: profile.made, counts: byLabel,
