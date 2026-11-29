@@ -921,7 +921,8 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     pages.push(page);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(url + '#t=' + CODE);
+    // ?ahead=1: the newest set may be dated Saturday or Sunday, which the page lists from Monday only
+    await page.goto(url + '?ahead=1#t=' + CODE);
     await page.waitForSelector('body[data-ready="1"]', { timeout: 30000 });
     if (!(await page.textContent('#daily-info')).includes(daily.date)) throw new Error('date not shown');
     await page.click('#start-daily');
