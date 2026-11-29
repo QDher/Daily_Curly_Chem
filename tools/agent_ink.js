@@ -33,13 +33,14 @@
 // Ink 0.9.0 (decision 77): boundary attempts of copies are drawn inside the uncertain zones of tools/review_thresholds.json
 // (where reviewers stop accepting), no longer across the whole range; every copy of a tester with a pointer type
 // returns the values it used (measures: letter gap per bond end at a handwritten letter, length and spacing per second
-// line), so that
-// review data can list the drawings near a threshold.
+// line), so that review data can list the drawings near a threshold. Ink 0.10.0 (decision 78): second lines follow the
+// drawn bond (followBond), so that the gap between the two lines is the spacing up to half the line's own bow; in panel
+// drawings the spacing value is the smallest gap between the two lines (ends left out, as recognizer 0.6.0).
 // Not a model of real handwriting. All randomness comes from seeds: the same writer, task and seed give the
 // same ink. Coordinates are in scene units (bond length of rendered structures 1.5).
 'use strict';
 
-const VERSION = '0.9.0';
+const VERSION = '0.10.0';
 
 // Named testers (john0002, john0003, ...): traits and seed of each, and the daily rotation.
 const TESTERS = require('./agent_testers.json');
@@ -245,6 +246,34 @@ function line(d, p, q, L, wob) {
   return pts;
 }
 
+// Second lines follow the drawn bond (ink 0.10.0, decision 78): each point is moved across the bond by the deviation of
+// the bond's ink from the chord p-q at the same place along it, so that the gap between the two lines is the spacing
+// up to the second line's own bow (OWN_BOW of its wobble). Before, the two lines bowed independently and came closer
+// than people's lines (smallest gap below 0.045 bond length: people 1.1 %, testers 2.5 to 8.1 %).
+const OWN_BOW = 0.5;
+function followBond(pts, bond, p, q) {
+  if (!bond || bond.length < 2) return pts;
+  const u = unit(sub(q, p)), nrm = { x: -u.y, y: u.x };
+  const along = bond.map((b) => ({ s: (b.x - p.x) * u.x + (b.y - p.y) * u.y, d: (b.x - p.x) * nrm.x + (b.y - p.y) * nrm.y })).sort((a, b) => a.s - b.s);
+  const devAt = (s) => {
+    if (s <= along[0].s) return along[0].d;
+    for (let i = 1; i < along.length; i++) {
+      if (s > along[i].s) continue;
+      const a = along[i - 1], b = along[i];
+      return a.d + ((s - a.s) / (b.s - a.s || 1e-9)) * (b.d - a.d);
+    }
+    return along[along.length - 1].d;
+  };
+  return pts.map((m) => add(m, mul(nrm, devAt((m.x - p.x) * u.x + (m.y - p.y) * u.y))));
+}
+// smallest distance from the middle part of a line (its ends, 15 % each, left out; as recognizer 0.6.0) to a polyline
+function smallestGap(pts, poly) {
+  const n = pts.length, k = Math.floor(0.15 * (n - 1));
+  let g = Infinity;
+  for (const pt of pts.slice(k, n - k)) for (let i = 1; i < poly.length; i++) g = Math.min(g, segDist(pt, poly[i - 1], poly[i]));
+  return g;
+}
+
 function segDist(p, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1e-12;
   const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
@@ -260,6 +289,7 @@ const gapOf = (t, dirs) => dirs.reduce((m, u) => Math.min(m, angDiff(t, u)), Mat
 const dirOf = (t) => ({ x: Math.cos(t), y: Math.sin(t) });
 const angleOf = (v) => Math.atan2(v.y, v.x);
 const between = (p, q, f) => add(p, mul(sub(q, p), f));
+const bondKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
 const normalOf = (p, q) => { const u = unit(sub(q, p)); return { x: -u.y, y: u.x }; };
 const pickU = (r, lo, hi) => lo + (hi - lo) * r.u();
 
@@ -882,6 +912,7 @@ function structureProfile(d, scene0, box, opt = {}) {
     return add(p, mul({ x: u.x * Math.cos(phi) - u.y * Math.sin(phi), y: u.x * Math.sin(phi) + u.y * Math.cos(phi) }, g));
   };
   const strokes = [];
+  const drawn = new Map();
   const [t0, t1] = TRAIL[P.pointer] || TRAIL.pen;
   const trailP = t0 + ((t1 - t0) * (s.trail - HABITS.trail[0])) / (HABITS.trail[1] - HABITS.trail[0]);
   const unused = new Set(scene.bonds.map((b, i) => i));
@@ -903,6 +934,7 @@ function structureProfile(d, scene0, box, opt = {}) {
       const p = i === 1 ? cornerEnd(trail[0], trail[1]) : pts[pts.length - 1];
       const q = i === trail.length - 1 ? cornerEnd(trail[i], trail[i - 1]) : add(endAt(trail[i], trail[i - 1]), gauss(d, nz.end * L * 0.15));
       const seg = line(d, p, q, L, pv('wobble'));
+      drawn.set(bondKey(trail[i - 1], trail[i]), seg);
       pts = pts.concat(i === 1 ? seg : seg.slice(1));
     }
     if ((pts[pts.length - 1].x >= pts[0].x) !== d.r.u() < s.leftToRight) pts.reverse();
@@ -929,7 +961,7 @@ function structureProfile(d, scene0, box, opt = {}) {
       const g = o * keep('secondLineSpacing', pv('secondLineSpacing')) * L;
       const half = (keep('secondLineLength', Math.min(1, pv('secondLineLength'))) * l) / 2;
       const mid = add(add(between(p, q, 0.5), mul(u, pv('secondLineShift') * l)), mul(nrm, g));
-      let pts = line(d, sub(mid, mul(u, half)), add(mid, mul(u, half)), L, pv('wobble'));
+      let pts = followBond(line(d, sub(mid, mul(u, half)), add(mid, mul(u, half)), L, OWN_BOW * pv('wobble')), drawn.get(bondKey(b.a, b.b)), p, q);
       if ((pts[pts.length - 1].x >= pts[0].x) !== d.r.u() < s.leftToRight) pts = pts.reverse();
       strokes.push(pts);
     }
@@ -1051,9 +1083,12 @@ function panelCopy(scene0, box, panel, seed) {
   // each line has its own random stream, so that a change of the measure leaves the other lines as they were
   const dOf = (key) => ({ r: rng(seedOf(seed, 'panel line', key)), noise: d.noise });
   const strokes = [];
+  const drawn = new Map();
   for (const b of scene.bonds) {
     const [x, y] = at.get(b.a).x <= at.get(b.b).x ? [b.a, b.b] : [b.b, b.a];
-    strokes.push(line(dOf(b.a + '-' + b.b), endAt(x, y), endAt(y, x), L, pv('wobble')));
+    const pts = line(dOf(b.a + '-' + b.b), endAt(x, y), endAt(y, x), L, pv('wobble'));
+    drawn.set(bondKey(b.a, b.b), pts);
+    strokes.push(pts);
   }
   // second lines on the side of the neighbours (inner side), median length, spacing and shift
   const isPanelBond = (b) => panel.bond && ((b.a === panel.bond[0] && b.b === panel.bond[1]) || (b.a === panel.bond[1] && b.b === panel.bond[0]));
@@ -1075,7 +1110,16 @@ function panelCopy(scene0, box, panel, seed) {
     for (const o of b.order === 2 ? [inner] : [1, -1]) {
       const half = (Math.min(1, value('secondLineLength')) * l) / 2;
       const m0 = add(add(between(p, q, 0.5), mul(u, value('secondLineShift') * l)), mul(nrm, o * value('secondLineSpacing') * L));
-      strokes.push(line(dOf(b.a + '=' + b.b + o), sub(m0, mul(u, half)), add(m0, mul(u, half)), L, pv('wobble')));
+      // ink 0.10.0: the line follows the drawn bond and is then moved so that its smallest gap to the bond is the
+      // spacing value (the value of a spacing drawing is the smallest gap, decision 78)
+      const bond = drawn.get(bondKey(b.a, b.b));
+      let pts = followBond(line(dOf(b.a + '=' + b.b + o), sub(m0, mul(u, half)), add(m0, mul(u, half)), L, OWN_BOW * pv('wobble')), bond, p, q);
+      for (let k = 0; k < 6; k++) {
+        const shift = value('secondLineSpacing') * L - smallestGap(pts, bond);
+        if (Math.abs(shift) < 1e-9 * L) break;
+        pts = pts.map((m) => add(m, mul(nrm, o * shift)));
+      }
+      strokes.push(pts);
     }
   }
   for (const id of letters.keys()) for (const st of letters.get(id)) strokes.push(st);

@@ -496,6 +496,13 @@ test('panel copy: only the measure changes between values (same strokes elsewher
   ok(!c.hand.length && c.typed.some((t) => t.el === 'O'), 'second line measure: every atom typed');
   const chord = (st) => Math.hypot(st[st.length - 1].x - st[0].x, st[st.length - 1].y - st[0].y);
   ok(Math.abs(chord(c.strokes[3]) / chord(c.strokes[1]) - 0.5) < 0.03, 'second line length ' + (chord(c.strokes[3]) / chord(c.strokes[1])).toFixed(3));
+  // ink 0.10.0 (decision 78): the spacing value is the smallest gap between the second line (its ends left out) and its bond
+  const segD = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy))); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); };
+  const gapOf = (st, bond) => { const k = Math.floor(0.15 * (st.length - 1)); return Math.min(...st.slice(k, st.length - k).map((p) => Math.min(...bond.slice(1).map((q, i) => segD(p, bond[i], q))))); };
+  for (const v of [0.03, 0.05, 0.1]) {
+    const g = Ink.panelCopy(sc, box, { name: 'secondLineSpacing', value: v, bond: ['c2', 'o'] }, 1);
+    ok(Math.abs(gapOf(g.strokes[3], g.strokes[1]) / g.L - v) < 1e-6, 'smallest gap ' + (gapOf(g.strokes[3], g.strokes[1]) / g.L).toFixed(4) + ' for ' + v);
+  }
 });
 
 test('panel arrows: the measure, arrow and value given; the other arrows keep the convention; mark names the arrow', () => {
