@@ -1,5 +1,5 @@
 {
- "date": "2026-11-27",
+ "date": "2026-11-28",
  "note": "Daily set built by tools/make_daily.js.",
  "found": {
   "arrows": 5,
@@ -7,45 +7,33 @@
  },
  "versions": {
   "solver": "0.2.0",
-  "recognize": "0.5.0"
+  "recognize": "0.6.0"
  },
  "tasks": [
   {
-   "id": "d20261127-a1",
+   "id": "d20261128-a1",
    "type": "T1",
    "source": {
     "site": "onepot",
-    "problem": "jacs1946-huang-minlon-wolff-kishner-phenoxyphenylbutyric",
-    "date": "2026-11-26"
+    "problem": "rscadv2024-johnson-claisen-arylcyclohexenol-mesembranol",
+    "date": "2026-11-27"
    },
-   "conditions": "N₂H₄·H₂O (2 equiv), KOH (3 equiv); diethylene glycol, 100–130 °C, 1 h",
+   "conditions": "Triethyl orthoacetate (10 equiv), DIPEA (10 equiv), Anhydrous Na₂SO₄ (0.66 equiv); sealed tube, 152 °C (oil bath), 48 h; cooled to room temperature, 2 N HCl, 30 min; extraction with EtOAc",
    "start": [
-    "OC(=O)CCC(O)(NN)c1ccc(Oc2ccccc2)cc1",
-    "NN"
-   ],
-   "drawH": [
-    "s0a7"
+    "C=C(OCC)OC1CCCC(c2ccc(OC)c(OC)c2)=C1"
    ],
    "reference": [
     {
      "from": {
-      "lp": "s1a0"
-     },
-     "to": {
-      "atom": "h1"
-     }
-    },
-    {
-     "from": {
       "bond": [
-       "s0a7",
-       "h1"
+       "s0a0",
+       "s0a1"
       ]
      },
      "to": {
       "bond": [
-       "s0a5",
-       "s0a7"
+       "s0a1",
+       "s0a5"
       ]
      }
     },
@@ -57,98 +45,103 @@
       ]
      },
      "to": {
-      "atom": "s0a6"
-     }
-    }
-   ],
-   "expected": [
-    "OC(=O)CCC(=NN)c1ccc(Oc2ccccc2)cc1",
-    "NN=C(CCC(=O)O)c1ccc(Oc2ccccc2)cc1.N[NH3+].[OH-]"
-   ]
-  },
-  {
-   "id": "d20261127-c1",
-   "type": "T2",
-   "source": {
-    "site": "onepot",
-    "problem": "jacs1946-huang-minlon-wolff-kishner-phenoxyphenylbutyric",
-    "date": "2026-11-26"
-   },
-   "target": "O=C(O)CCC(=O)c1ccc(Oc2ccccc2)cc1"
-  },
-  {
-   "id": "d20261127-a2",
-   "type": "T1",
-   "source": {
-    "site": "namerxn",
-    "problem": "smn-bucherer-bergs-5-5-dimethylhydantoin",
-    "date": "2026-11-26"
-   },
-   "conditions": "(NH₄)₂CO₃ (ammonium carbonate), KCN (potassium cyanide)",
-   "start": [
-    "CC(C)=[NH2+]",
-    "[C-]#N"
-   ],
-   "reference": [
-    {
-     "from": {
-      "lp": "s1a0"
-     },
-     "to": {
-      "atom": "s0a1"
+      "bond": [
+       "s0a21",
+       "s0a6"
+      ]
      }
     },
     {
      "from": {
       "bond": [
-       "s0a1",
-       "s0a3"
+       "s0a10",
+       "s0a21"
       ]
      },
      "to": {
-      "atom": "s0a3"
+      "atom": "s0a0",
+      "via": "s0a10"
      }
     }
    ],
    "expected": [
-    "CC(C)(N)C#N",
-    "CC(C)([NH3+])C#N"
+    "CCOC(=O)CC1(c2ccc(OC)c(OC)c2)C=CCCC1"
    ]
   },
   {
-   "id": "d20261127-c2",
+   "id": "d20261128-c1",
    "type": "T2",
    "source": {
     "site": "onepot",
-    "problem": "jacs1946-huang-minlon-wolff-kishner-phenoxyphenylbutyric",
-    "date": "2026-11-26"
+    "problem": "rscadv2024-johnson-claisen-arylcyclohexenol-mesembranol",
+    "date": "2026-11-27"
    },
-   "target": "O=C(O)CCCc1ccc(Oc2ccccc2)cc1"
+   "target": "COc1ccc(C2=CC(O)CCC2)cc1OC"
   },
   {
-   "id": "d20261127-a3",
+   "id": "d20261128-a2",
    "type": "T1",
    "source": {
     "site": "onepot",
-    "problem": "jacs2026-ticl4-allenylsilane-annulation-arnicenone",
-    "date": "2026-11-25"
+    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
+    "date": "2026-11-27"
    },
-   "conditions": "TiCl₄ (2.0 equiv); CH₂Cl₂ (0.02 M), 40 °C, until the starting material is consumed",
+   "conditions": "NaH (60% dispersion, 4.0 equiv), Ethyl acetate (3.0 equiv, added after 10 min); THF, 0 °C, then room temperature, 19 h",
    "start": [
-    "CC1=C([O-])CCC12CCCC2(C)C([Si](C)(C)C)=[C+]C"
+    "CCOC([O-])(C)CC(=O)c1c(O)cc(OC)c(C)c1OC"
    ],
    "reference": [
     {
      "from": {
-      "lp": "s0a3"
+      "lp": "s0a4"
      },
      "to": {
+      "bond": [
+       "s0a3",
+       "s0a4"
+      ]
+     }
+    },
+    {
+     "from": {
       "bond": [
        "s0a2",
        "s0a3"
       ]
+     },
+     "to": {
+      "atom": "s0a2"
      }
-    },
+    }
+   ],
+   "expected": [
+    "CC(=O)CC(=O)c1c(O)cc(OC)c(C)c1OC",
+    "CC[O-].COc1cc(O)c(C(=O)CC(C)=O)c(OC)c1C"
+   ]
+  },
+  {
+   "id": "d20261128-c2",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
+    "date": "2026-11-27"
+   },
+   "target": "COc1cc(O)c(C(C)=O)c(OC)c1C"
+  },
+  {
+   "id": "d20261128-a3",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
+    "date": "2026-11-27"
+   },
+   "conditions": "Concentrated HCl (6 equiv); 0 °C, then room temperature, at least 6 h; poured into ice water, extracted with EtOAc",
+   "start": [
+    "CC(=O)CC(=O)c1c(O)cc(OC)c(C)c1OC"
+   ],
+   "reference": [
     {
      "from": {
       "bond": [
@@ -157,50 +150,21 @@
       ]
      },
      "to": {
-      "atom": "s0a17",
+      "atom": "s0a8",
       "via": "s0a1"
      }
-    }
-   ],
-   "expected": [
-    "CC12C(C)=C([Si](C)(C)C)C3(C)CCCC13CCC2=O",
-    "CC1=C([Si](C)(C)C)C2(C)CCCC23CCC(=O)C13C"
-   ]
-  },
-  {
-   "id": "d20261127-c3",
-   "type": "T2",
-   "source": {
-    "site": "namerxn",
-    "problem": "smn-bucherer-bergs-5-5-dimethylhydantoin",
-    "date": "2026-11-26"
-   },
-   "target": "CC1(C)NC(=O)NC1=O"
-  },
-  {
-   "id": "d20261127-a4",
-   "type": "T1",
-   "source": {
-    "site": "onepot",
-    "problem": "jacs2026-grignard-vinylogous-ester-acid-transposition-arnicenone",
-    "date": "2026-11-24"
-   },
-   "conditions": "6 N aqueous HCl (ice-cold, 15 equiv); 0 °C, 30 min; then ice-cold 6 N aqueous NaOH, extraction",
-   "start": [
-    "O=C1C=C(CCCC(C)(O)OCCO)CC1"
-   ],
-   "reference": [
+    },
     {
      "from": {
       "bond": [
-       "s0a10",
-       "s0a11"
+       "s0a7",
+       "s0a8"
       ]
      },
      "to": {
       "bond": [
        "s0a7",
-       "s0a10"
+       "s0a9"
       ]
      }
     },
@@ -212,49 +176,96 @@
       ]
      },
      "to": {
-      "atom": "s0a9"
+      "atom": "s0a2",
+      "via": "s0a7"
      }
     }
    ],
    "expected": [
-    "CC(=O)CCCC1=CC(=O)CC1",
-    "CC(=O)CCCC1=CC(=O)CC1.[CH2+]CO.[OH-]"
+    "CC1(O)CC(=O)c2c(OC)c(C)c(OC)cc2O1",
+    "COc1cc2c(c(OC)c1C)C(=O)CC(C)(O)O2"
    ]
   },
   {
-   "id": "d20261127-c4",
+   "id": "d20261128-c3",
    "type": "T2",
    "source": {
-    "site": "namerxn",
-    "problem": "smn-bucherer-bergs-5-5-dimethylhydantoin",
-    "date": "2026-11-26"
+    "site": "onepot",
+    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
+    "date": "2026-11-27"
    },
-   "target": "O=C([O-])[O-]"
+   "target": "COc1cc2oc(C)cc(=O)c2c(OC)c1C"
   },
   {
-   "id": "d20261127-a5",
+   "id": "d20261128-a4",
    "type": "T1",
    "source": {
-    "site": "namerxn",
-    "problem": "smn-staudinger-reduction-methylamine",
-    "date": "2026-11-08"
+    "site": "onepot",
+    "problem": "jacs2019-pictet-spengler-diketone-arborisidine",
+    "date": "2026-11-07"
    },
-   "conditions": "PMe₃ (trimethylphosphine)",
+   "conditions": "2,3-butanedione; MeOH with acid (see SI), 60 °C",
    "start": [
-    "CN1N=NP1(C)(C)C"
+    "NCCc1c[nH]c2ccccc12",
+    "CC(=O)C(C)=O"
    ],
    "reference": [
     {
      "from": {
+      "lp": "s0a0"
+     },
+     "to": {
+      "atom": "s1a1"
+     }
+    },
+    {
+     "from": {
       "bond": [
-       "s0a1",
-       "s0a2"
+       "s1a1",
+       "s1a2"
       ]
      },
      "to": {
+      "atom": "s1a2"
+     }
+    }
+   ],
+   "expected": [
+    "CC(=O)C(C)(O)NCCc1c[nH]c2ccccc12",
+    "CC(=O)C(C)([O-])[NH2+]CCc1c[nH]c2ccccc12"
+   ]
+  },
+  {
+   "id": "d20261128-c4",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
+    "date": "2026-11-27"
+   },
+   "target": "CCOC(C)=O"
+  },
+  {
+   "id": "d20261128-a5",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "jacs2019-pictet-spengler-diketone-arborisidine",
+    "date": "2026-11-07"
+   },
+   "conditions": "2,3-butanedione; MeOH with acid (see SI), 60 °C",
+   "start": [
+    "CC(=O)C(C)(O)NCCc1c[nH]c2ccccc12"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s0a6"
+     },
+     "to": {
       "bond": [
-       "s0a4",
-       "s0a1"
+       "s0a3",
+       "s0a6"
       ]
      }
     },
@@ -262,32 +273,29 @@
      "from": {
       "bond": [
        "s0a3",
-       "s0a4"
+       "s0a5"
       ]
      },
      "to": {
-      "bond": [
-       "s0a2",
-       "s0a3"
-      ]
+      "atom": "s0a5"
      }
     }
    ],
    "expected": [
-    "CN=P(C)(C)C",
-    "C[N-][P+](C)(C)C",
-    "CN=P(C)(C)C.N#N"
+    "CC(=O)C(C)=[NH+]CCc1c[nH]c2ccccc12",
+    "CC(=O)C(C)=NCCc1c[nH]c2ccccc12",
+    "CC(=O)C(C)=[NH+]CCc1c[nH]c2ccccc12.[OH-]"
    ]
   },
   {
-   "id": "d20261127-c5",
+   "id": "d20261128-c5",
    "type": "T2",
    "source": {
     "site": "namerxn",
-    "problem": "smn-bucherer-bergs-5-5-dimethylhydantoin",
-    "date": "2026-11-26"
+    "problem": "smn-demjanov-rearrangement-cyclopentanol",
+    "date": "2026-11-27"
    },
-   "target": "CC(C)=N"
+   "target": "NCC1CCC1"
   }
  ]
 }
