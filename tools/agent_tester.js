@@ -272,6 +272,7 @@ async function main() {
       const ink = Ink.structure(d, target.scene, box, { boundary: set === 'standard' });
       if (ink.unsupported.length) { rec.outcome = 'not-drawn'; rec.message = 'elements not in the row: ' + ink.unsupported.join(','); return; }
       if (ink.hand) { rec.hand = ink.hand; rec.boundary = ink.boundary || null; }
+      if (ink.measures) rec.measures = ink.measures; // values used (ink 0.9.0), for the review sampling
       const before = await seqs();
       await page.click('#m-draw');
       await drawStrokes(ink.strokes, d.style.speed);

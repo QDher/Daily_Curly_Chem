@@ -87,7 +87,10 @@ const HEADING = {
   multipleStart: 'Does the marked arrow start from the marked double bond?', atomEnd: 'Does the marked arrow end on the marked atom?',
   pairEnd: 'Does the marked arrow form a new bond between the two marked atoms?',
 };
-const rangeOf = (m) => (COPY.includes(m) ? Ink.BOUNDARY[m] : Ink.ARROW_BOUNDARY[m].range);
+// the panel measures across the whole range of a measure (the daily boundary attempts keep to the uncertain zones,
+// Ink.BOUNDARY from ink 0.9.0)
+const PANEL_RANGES = { letterGap: [0, 0.5], secondLineLength: [0.3, 1.0], secondLineSpacing: [0.05, 0.4] };
+const rangeOf = (m) => (COPY.includes(m) ? PANEL_RANGES[m] : Ink.ARROW_BOUNDARY[m].range);
 // band centres (first pass) or band starts (second pass, half a band lower)
 const valuesOf = (m, pass) => { const [lo, hi] = rangeOf(m); return [0, 1, 2, 3, 4].map((i) => r3(lo + ((hi - lo) * (i + (pass === 2 ? 0 : 0.5))) / 5)); };
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; return h >>> 0; };

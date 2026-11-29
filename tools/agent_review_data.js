@@ -23,7 +23,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 const repo = path.join(__dirname, '..');
 const rdkitDir = path.join(repo, 'node_modules', '@rdkit', 'rdkit');
 const Tasks = require(path.join(repo, 'src', 'tasks.js'));
@@ -35,10 +35,21 @@ const { seedOf } = require('./agent_ink.js');
 // precise tester, drawn from the attempt's seed so that every reviewer sees the same ones.
 // Data 0.7.0 (request R6, decision 71): while a boundary panel is open (a line of the index with panel.open not false,
 // written by tools/agent_panel.js), boundary attempts of the daily runs are not listed: thresholds come from the panel.
+// Data 0.8.0 (decision 77): a copy that records the values it used (ink 0.9.0, `measures`) is listed when one of them
+// lies in the uncertain zone of tools/review_thresholds.json, or when the page did not confirm it as the structure to
+// copy; the other copies, clearly accepted or clearly not, are listed in a share CLEAR of the attempts (drawn from the
+// seed), as a check that the zones still hold.
 const SAMPLE = 0.2;
+const CLEAR = 0.15;
+const ZONES = require('./review_thresholds.json').copies;
+const nearThreshold = (measures) => Object.entries(measures || {}).some(([m, vals]) => ZONES[m] && (vals || []).some((v) => v >= ZONES[m].zone[0] && v <= ZONES[m].zone[1]));
 function listedOf(a, run, panelOpen) {
   if (a.type === 'T1' && a.convention && a.convention !== 'ok') return true;
   if (a.boundary) return !panelOpen; // boundary attempts of arrows (standard set, data 0.6.1) and of copies
+  if (a.type === 'T2' && a.measures) {
+    if (nearThreshold(a.measures) || a.outcome !== 'confirmed') return true;
+    return seedOf(a.seed, 'review sample') / 4294967296 < CLEAR;
+  }
   if (!run.traits || run.traits.precision !== 'high') return true;
   return seedOf(a.seed, 'review sample') / 4294967296 < SAMPLE;
 }
@@ -111,6 +122,7 @@ function build(R, run, opt) {
     // copies from ink 0.5.0: letters written by hand and the boundary measure (data 0.6.0), not shown to reviewers
     if (a.hand !== undefined) doc.hand = a.hand;
     if (a.boundary !== undefined) doc.boundary = a.boundary;
+    if (a.measures !== undefined) doc.measures = a.measures;
     doc.listed = listedOf(a, run, panelOpen);
     if (a.type === 'T1' && doc.scene) {
       // hydrogen counts: recorded from script 0.1.2; earlier records take them from the same start scene as the page
@@ -201,7 +213,7 @@ function write(out, built, opt) {
   return files;
 }
 
-module.exports = { build, write, sceneOf, listedOf, panelIsOpen, VERSION };
+module.exports = { build, write, sceneOf, listedOf, panelIsOpen, nearThreshold, VERSION };
 
 if (require.main === module) {
   const opt = args();

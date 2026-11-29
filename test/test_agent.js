@@ -649,6 +649,29 @@ test('drawing check: finer drawings at the values of phase 1 (6 per value, four 
   fs.rmSync(out, { recursive: true, force: true });
 });
 
+test('ink 0.9.0: copies record the values they used; boundary attempts stay in the uncertain zones; review data lists copies near a threshold or not confirmed, and a share of the others', () => {
+  const D = require('../tools/agent_review_data.js');
+  const TH = require('../tools/review_thresholds.json').copies;
+  for (const m of Object.keys(TH)) ok(Ink.BOUNDARY[m][0] === TH[m].zone[0] && Ink.BOUNDARY[m][1] === TH[m].zone[1], m + ' zone');
+  let seen = 0;
+  for (let s = 0; s < 60; s++) {
+    const out = Ink.structure(Ink.drawing(Ink.writer('john0006'), Ink.seedOf('measures', s)), profileScene, box);
+    ok(out.measures && Array.isArray(out.measures.letterGap), 'measures');
+    // one value per bond end at a handwritten letter (a second line's ends included); none without a letter
+    const letters = out.hand.filter((x) => x !== '-').length;
+    ok(letters ? out.measures.letterGap.length >= letters : out.measures.letterGap.length === 0, 'letter gaps (' + out.measures.letterGap.length + ', ' + out.hand.join('') + ')');
+    ok(out.measures.secondLineLength.length === 1 && out.measures.secondLineSpacing.length === 1, 'one second line');
+    if (out.boundary) { const [lo, hi] = Ink.BOUNDARY[out.boundary.name]; ok(out.boundary.value >= lo && out.boundary.value <= hi, 'boundary in its zone'); seen += 1; }
+  }
+  ok(seen > 0, 'boundary attempts seen');
+  const run = { traits: { precision: 'high' } };
+  ok(D.listedOf({ type: 'T2', outcome: 'confirmed', seed: 1, measures: { letterGap: [0.25] } }, run, false), 'near a threshold: listed');
+  ok(D.listedOf({ type: 'T2', outcome: 'flagged', seed: 1, measures: { letterGap: [0.05] } }, run, false), 'not confirmed: listed');
+  let listed = 0;
+  for (let k = 0; k < 400; k++) if (D.listedOf({ type: 'T2', outcome: 'confirmed', seed: k, measures: { letterGap: [0.05], secondLineLength: [0.8], secondLineSpacing: [0.2] } }, run, false)) listed += 1;
+  ok(listed > 30 && listed < 90, 'clear copies sampled: ' + listed + ' of 400');
+});
+
 fs.rmSync(dir6, { recursive: true, force: true });
 fs.rmSync(dir, { recursive: true, force: true });
 console.log(pass + '/' + total + ' passed');

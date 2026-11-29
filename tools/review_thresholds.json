@@ -1,0 +1,9 @@
+{
+  "note": "Where reviewers stop accepting drawn structures (copies), from the boundary panel (phase 1, passes of 2026-11-26 and 2026-11-27, reviewers A and B) and the drawing check of 2026-11-28 (reviewer B); docs/AGENT_TESTER.md, decision 77. fifty: value at which half of the yes/no answers are yes (all reviewers, and each). zone: the uncertain zone, from the lower to the higher reviewer's 50 % point widened by about half a band; boundary attempts of the agent testers are drawn inside it (tools/agent_ink.js BOUNDARY) and review data lists every copy with a value inside it (tools/agent_review_data.js). Update after each evaluation round.",
+  "version": "0.1.0",
+  "copies": {
+    "letterGap": { "unit": "bond lengths, from the end of the bond to the letter", "accepted": "below", "fifty": { "all": 0.26, "A": 0.36, "B": 0.24 }, "zone": [0.15, 0.4] },
+    "secondLineLength": { "unit": "fraction of the bond", "accepted": "above", "fifty": { "all": 0.46, "A": 0.34, "B": 0.47 }, "zone": [0.3, 0.6] },
+    "secondLineSpacing": { "unit": "bond lengths, between the middle of the two lines", "accepted": "above", "fifty": { "all": 0.072, "A": 0.076, "B": 0.07 }, "zone": [0.04, 0.12] }
+  }
+}

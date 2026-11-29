@@ -30,11 +30,16 @@
 // Ink 0.8.0 (request R6, decision 71): panel drawings (panelCopy, panelArrows), one measure varied and the rest at
 // people's median or ideal; the daily testers draw as with ink 0.7.0. Ink 0.8.1: in panel drawings an arc whose two
 // sides are equally clear bulges to the same side in every drawing (before, the seed chose it).
+// Ink 0.9.0 (decision 77): boundary attempts of copies are drawn inside the uncertain zones of tools/review_thresholds.json
+// (where reviewers stop accepting), no longer across the whole range; every copy of a tester with a pointer type
+// returns the values it used (measures: letter gap per bond end at a handwritten letter, length and spacing per second
+// line), so that
+// review data can list the drawings near a threshold.
 // Not a model of real handwriting. All randomness comes from seeds: the same writer, task and seed give the
 // same ink. Coordinates are in scene units (bond length of rendered structures 1.5).
 'use strict';
 
-const VERSION = '0.8.1';
+const VERSION = '0.9.0';
 
 // Named testers (john0002, john0003, ...): traits and seed of each, and the daily rotation.
 const TESTERS = require('./agent_testers.json');
@@ -186,7 +191,10 @@ const QRANGE = { high: { low: [0.25, 0.5], high: [0.5, 0.75], mid: [0.25, 0.75] 
 // mouse 1.33 (23); figures of the testers in docs/AGENT_TESTER.md.
 const TRAIL = { pen: [0.2, 0.45], touch: [0.7, 0.98], mouse: [0.4, 0.7] };
 // boundary attempts of copies (request R4, part 3): share of the copy attempts per precision, and the range of each measure
-const BOUNDARY = { rate: { high: 0.2, low: 0.4 }, letterGap: [0, 0.5], secondLineLength: [0.3, 1.0], secondLineSpacing: [0.05, 0.4] };
+// ranges: the uncertain zones of tools/review_thresholds.json (ink 0.9.0; before, letter gap 0 to 0.5, second line length
+// 0.3 to 1.0, spacing 0.05 to 0.4)
+const THRESHOLDS = require('./review_thresholds.json');
+const BOUNDARY = Object.assign({ rate: { high: 0.2, low: 0.4 } }, Object.fromEntries(Object.entries(THRESHOLDS.copies).map(([k, v]) => [k, v.zone])));
 
 function profileHabits(precision, r) {
   const out = {};
@@ -845,6 +853,9 @@ function structureProfile(d, scene0, box, opt = {}) {
     letters.set(a.id, writeSample(a.el, at.get(a.id), pv('letterHeight') * L));
     hand.push(a.el);
   }
+  // values used, for review data (ink 0.9.0): the same draws as before, only kept
+  const measures = { letterGap: [], secondLineLength: [], secondLineSpacing: [] };
+  const keep = (m, v) => { measures[m].push(Math.round(v * 1000) / 1000); return v; };
   const extent = (id, u) => Math.max(0, ...[].concat(...letters.get(id)).map((p) => (p.x - at.get(id).x) * u.x + (p.y - at.get(id).y) * u.y));
   // bond end at an atom: beyond a handwritten letter by the letter gap; at a typed atom as at a corner (ink 0.7.0,
   // request R5), except in a boundary attempt on the letter gap, which sets the gap to a typed atom too (a bond
@@ -856,7 +867,7 @@ function structureProfile(d, scene0, box, opt = {}) {
     const u = unit(sub(at.get(toward), p));
     const full = len(sub(at.get(toward), p));
     let gap;
-    if (letters.has(id)) gap = extent(id, u) + pv('letterGap') * L;
+    if (letters.has(id)) gap = extent(id, u) + keep('letterGap', pv('letterGap')) * L;
     else gap = (boundary && boundary.name === 'letterGap' ? boundary.value : labelled.has(toward) ? Math.min(s.labelGap, 0.2) : s.labelGap) * L;
     return add(p, mul(u, Math.min(gap, (labelled.has(toward) ? 0.375 : 0.75) * full)));
   };
@@ -915,8 +926,8 @@ function structureProfile(d, scene0, box, opt = {}) {
     const offs = b.order === 2 ? [d.r.u() < s.doubleInner ? inner : -inner] : [1, -1];
     const l = len(sub(q, p));
     for (const o of offs) {
-      const g = o * pv('secondLineSpacing') * L;
-      const half = (Math.min(1, pv('secondLineLength')) * l) / 2;
+      const g = o * keep('secondLineSpacing', pv('secondLineSpacing')) * L;
+      const half = (keep('secondLineLength', Math.min(1, pv('secondLineLength'))) * l) / 2;
       const mid = add(add(between(p, q, 0.5), mul(u, pv('secondLineShift') * l)), mul(nrm, g));
       let pts = line(d, sub(mid, mul(u, half)), add(mid, mul(u, half)), L, pv('wobble'));
       if ((pts[pts.length - 1].x >= pts[0].x) !== d.r.u() < s.leftToRight) pts = pts.reverse();
@@ -953,7 +964,7 @@ function structureProfile(d, scene0, box, opt = {}) {
       typed.push({ el: null, q: Math.sign(a.q), x: place.x, y: place.y });
     }
   }
-  return { strokes, typed, unsupported: [], L, hand, boundary };
+  return { strokes, typed, unsupported: [], L, hand, boundary, measures };
 }
 
 // ---------- boundary panel (ink 0.8.0, request R6, decision 71) ----------
@@ -1090,4 +1101,4 @@ function panelCopy(scene0, box, panel, seed) {
 // graded measures that apply to each reference arrow of a step (panel tool, request R6)
 const measuresOf = (scene, reference) => { const G = geometry(scene); return reference.map((r) => plan(r, G).measures); };
 
-module.exports = { measuresOf, panelArrows, panelCopy, panelSample, PANEL_POINTER, VERSION, TESTERS, withHydrogens, PRECISION, CONSISTENCY, HABITS, HABITS2, CONVENTION, BREAKS, ARROW_BOUNDARY, arrowBreaks, SIDE, QRANGE, BOUNDARY, TRAIL, quantileOf, writer, drawing, ideal, arrows, arc, chargeSigns, structure, seedOf, ROW };
+module.exports = { THRESHOLDS, measuresOf, panelArrows, panelCopy, panelSample, PANEL_POINTER, VERSION, TESTERS, withHydrogens, PRECISION, CONSISTENCY, HABITS, HABITS2, CONVENTION, BREAKS, ARROW_BOUNDARY, arrowBreaks, SIDE, QRANGE, BOUNDARY, TRAIL, quantileOf, writer, drawing, ideal, arrows, arc, chargeSigns, structure, seedOf, ROW };
