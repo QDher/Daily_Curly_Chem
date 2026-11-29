@@ -178,6 +178,28 @@ down, but how they do on other hands is not known. Causes seen in the ink and no
 - A small drawing in which every stroke is shorter than a bond of the page is read as letters only.
 - Drawings that differ from the structure asked (a substituent on another position) count as not exact here.
 
+## Drawings read with too many or too few carbons (2026-11-29, recognizer 0.6.0)
+
+Of the 203 drawings of people in the three fixtures, 94 are read exactly; 24 others have the heteroatoms asked and a
+different number of carbons. Each was looked at with its reading drawn over the strokes (agent side, decision 80):
+
+| Cause | Drawings | Kind |
+|---|---|---|
+| Bond near a letter not joined to it: free end 0.58 to 0.71 L from the centre of a handwritten N (4 drawings), 0.17 L from a typed N (1) | 2026-11-20 #76, #126, #130, #132, #133 | letter attachment |
+| Short strokes beside a letter (methyls on Si and N) not read as bonds | 2026-11-20 #35, #42; 2026-11-25 #19, #20 | letter attachment |
+| A bond stroke next to a letter read as part of the letter | 2026-11-20 #75 | letter |
+| Handwritten H read as bonds | 2026-11-20 #25, #105 | letter |
+| Hydrogen drawn as a bare line (O–H, H of an aldehyde), read as a methyl as the convention says | 2026-11-20 #140, #156, #158 | drawing convention |
+| Second line inside a ring read as a bond (joined to a ring bond or corner, or alone) | 2026-11-20 #70, #79, #80, #149 | bond geometry |
+| Lines of a double bond ending apart at a typed atom: one end becomes a carbon | 2026-11-20 #19 | bond geometry |
+| Bowed bond cut in two (false corner) | 2026-11-20 #143 | bond geometry |
+| Rounded ring corner not found (ring opened); a methyl next to N read as part of the letter | 2026-11-20 #152 | bond geometry, letter |
+| Drawing not finished | 2026-11-13 #5, #6 | – |
+
+Bond geometry: 7 drawings (inner ring lines 4); letters and the bonds at them: 12; convention: 3; unfinished: 2. With
+the 67 drawings where a heteroatom differs, letters remain the main cause of wrong readings of people; the letter
+plan (`docs/PLAN_LETTERS.md`) covers the 12 here as "letter gap" and "bond aim".
+
 ## Known limits
 
 - Not read: wedge and hash bonds, aromatic circles, abbreviations (Me, Ph, OMe); written hydrogen counts are left

@@ -373,6 +373,26 @@ Results (2026-11-29; reviewer B, the stricter one in phase 1, answered all 114 d
   reviewer's answers apart), then `node tools/agent_boundaries.js --panel` and `--rules` are run again.
 - Letters: plan in `docs/PLAN_LETTERS.md` (decision 79).
 
+### Drawing check 2: smallest gap and side of the second line (2026-11-29, decision 80)
+
+One reviewer (the user's choice, "can evaluate more structures"), page https://claude.ai/artifact/KcTnnVwXLsEzFtiGbsbYrs
+(source `tools/drawing_check_page.html` with the title set to "Second Line Check"; data file `check.json` from
+`node tools/agent_panel.js --check2 --out <dir>`, run `2026-11-29_drawcheck2`; private to the user until shared). It
+checks the two limits of recognizer 0.6.0 that rest on few judgements, without showing any reading:
+1. Set A, smallest gap between the two lines of a double bond (ink 0.10.0 draws it exactly): 0.03, 0.04, 0.05, 0.06,
+   0.07 and 0.08 L, 10 drawings per value on 5 structures (`d20261115-c4`, `d20261119-c5`, `d20261120-c4`,
+   `d20261114-c5`, `d20261127-c2`); recognizer limit 0.045 L.
+2. Set B, length of the second line on the inner side (the side of the neighbours, ring or cis bond) and on the outer
+   side of the same bonds, mixed in one set: 0.25, 0.35, 0.45 and 0.55 of the bond, 10 drawings per value and side on
+   5 structures (`d20261126-c4`, `d20261121-c1`, `d20261117-c4`, `d20261113-c9`, `d20261122-c3`); recognizer limits
+   0.25 (inner) and 0.46 (outer). Ink 0.10.1 adds the panel option `side: 'outer'`.
+None of the 10 structures was used in an earlier panel or check. The page reads (offline, recognizer 0.6.0): gap
+0/10, 4/10, 8/10, 8/10, 9/10, 10/10; inner 2/10 then 10/10 from 0.35; outer 0/10 up to 0.45, 10/10 at 0.55 (near the
+limits the page's own estimate of the bond length moves the values by a few hundredths). The run is `separate`: it is
+not added to phase 1. Results: `node tools/agent_boundaries.js --check --runs <dir> --answers <dir>` (per set and side:
+yes / judged and page reads per value, 50 % point, the 80 % / 20 % step with 10 judgements per value, recognizer
+limit). Answers are exported with the ArtifactData tool on the page's url, as for the first check.
+
 ## One run
 
 1. Clone `main`, `npm ci`, `npm run setup` (in the scheduled session).
