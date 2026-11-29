@@ -62,6 +62,41 @@ One measure varied per drawing; the values are fractions of the bond length L or
 The ranges are set from the letter measures of people (`tools/ink_stats.js`, per element when samples exist) widened
 to both sides, as for the bond panels.
 
+## Double bonds to a letter (note of the user, 2026-11-29)
+
+People draw the two lines of a double bond to a letter (C=O, C=N, S=O) on either side of the axis from the carbon to
+the centre of the letter. The agent ink draws the bond itself on that axis (from the carbon to the letter, as a
+single bond) and adds the second line beside it, at the spacing, on one side (`structureProfile` and `panelCopy` of
+`tools/agent_ink.js`, ink 0.10).
+
+Measure (session of 2026-11-29): for each double bond from a carbon to a letter in a drawing read exactly, the bond
+strokes between 20 % and 80 % of the bond give the offsets d1 and d2 of the two lines from the axis (in L); centring
+c = |d1 + d2| / (2 |d1 − d2|), 0 for two lines on either side of the axis, 0.5 for one line on the axis.
+
+| Ink | Bonds | Median c | c below 0.2 | c above 0.35 |
+|---|---|---|---|---|
+| People (fixtures of 2026-11-20 and 2026-11-25) | 78 | 0.17 | 60 % | 14 % |
+| john0006 (pen, precise) | 50 | 0.54 | 8 % | 88 % |
+| john0007 (pen, imprecise) | 33 | 0.50 | 6 % | 79 % |
+| john0008 (touch, precise) | 44 | 0.39 | 7 % | 68 % |
+| john0009 (mouse, imprecise) | 33 | 0.49 | 18 % | 70 % |
+
+Agent copies of the structures people copied, 2 seeds per structure, boundary attempts left out. Example drawings
+(benzaldehyde, phenylacetic acid; person and john0006) were shown to the user.
+
+Improvement, in the steps of the procedure:
+- a. Agent ink: a double bond to a letter is drawn as two lines placed around the axis, with the centring drawn from
+  people's distribution (most pairs split around the axis, a share with one line on it); the same check for triple
+  bonds to a letter (C≡N: the middle line on the axis or not). The centring is added to `tools/compare_ink.js` (column)
+  and to the letter measures of `data/ink_profile.json` (people side, R7), so that each ink version is checked
+  against people.
+- b, c. Panel drawings of C=O, C=N and S=O with the centring varied from 0 to 0.5 (other measures at people's
+  median), question "Is the marked bond a double bond to the letter?": whether reviewers accept both forms, and from
+  which offset a line beside the letter is no longer counted.
+- d. Recognizer (people side): check on people's drawings that both forms attach to the letter, the letter gap being
+  measured from the end of either line; drawing 2026-11-20 #19 (lines of a double bond ending apart at a typed atom,
+  `docs/RECOGNITION.md`) is a case of this form.
+
 ## Data needed from the people side
 
 - Letter samples of people for every element (now in `data/letter_samples.json`: O 134, N 35, H 5, Si 2 and "−";
