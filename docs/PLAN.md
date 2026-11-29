@@ -211,6 +211,10 @@ fine-tuning at least 500 distinct confirmed steps.
 Thresholds of what reviewers accept (decision 71, 2026-11-26): found on a boundary panel with one measure varied
 per drawing and a two-phase stopping rule (coarse, then precise on the relevant measures only):
 `docs/handoff/boundary-panel_2026-11-26.md`.
+Applied for copies (decisions 77, 78, 2026-11-29): limits in `tools/review_thresholds.json`, agent boundary attempts
+inside the uncertain zones, recognizer 0.6.0 (second line length and smallest gap). Letters (atom symbols) follow
+the same procedure, a. agent drawings, b. reviewers, c. refinement, d. recognizer and agent ink, for H, C, O, N, P,
+S, Si, F, Cl, Br, I in their common states (decision 79): `docs/PLAN_LETTERS.md`.
 
 Purpose (stage 1): obtain a well-behaved drawing and arrow interface and decide whether tool and logging are ready
 for phase 3. Its entries (people, and judged agent entries below) are the data for this.

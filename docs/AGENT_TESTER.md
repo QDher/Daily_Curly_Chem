@@ -350,6 +350,29 @@ Results (2026-11-29; reviewer B, the stricter one in phase 1, answered all 114 d
   0.44 to 0.51 (length) and 0.05 to 0.085 L (spacing). The page reads every one of these drawings as attached or
   double, so it is more lenient than the reviewers below these limits.
 
+### Applied: thresholds file, sampling, recognizer 0.6.0, ink 0.10.0 (2026-11-29, decisions 77 and 78)
+
+- `tools/review_thresholds.json` (0.1.0) holds, per copy measure, the unit, the side accepted, the 50 % points (all,
+  reviewer A, reviewer B) and the uncertain zone: letter gap 0.15 to 0.4 L, second line length 0.3 to 0.6 of the bond,
+  spacing 0.04 to 0.12 L. Ink 0.9.0 draws boundary attempts of copies inside these zones only (before: the whole range,
+  so many attempts were plainly right or plainly wrong) and every copy of a tester with a pointer type records the
+  values it used (`measures`: letter gap per bond end at a handwritten letter, length and spacing per second line).
+  Review data 0.8.0 lists such a copy when a value lies in a zone or the copy was not confirmed, and a 15 % seeded
+  sample of the others. The panel tool keeps its own ranges (`PANEL_RANGES`).
+- Recognizer 0.6.0 (people-side file, board line set while it changed): a second line covers at least 0.46 of its bond
+  (0.25 on the inner side of a cis bond or a ring: people's inner lines read right start at 0.28), and two lines whose
+  smallest gap is below 0.045 L are one bond drawn again. People's figures are unchanged (tuning 89/182, held-out 5/21;
+  4 readings of 2026-11-20 changed, none to or from exact); `docs/RECOGNITION.md`.
+- Smallest gap of second lines (ends left out), below 0.045 L: people 1.1 %; testers with ink 0.9.0 2.5 to 8.1 %
+  (0.0 to 4.9 % without boundary attempts): the two lines bowed independently. Ink 0.10.0 makes the second line follow
+  the drawn bond (own bow halved): 0.0 to 0.2 % without boundary attempts. Agent copies without boundary attempts are
+  read the same by recognizers 0.5.0 and 0.6.0 (john0006 63/86, john0007 35, john0008 54, john0009 44); the copies
+  that 0.6.0 reads otherwise are boundary attempts in the uncertain zones, as intended. In panel drawings the spacing
+  value is now the smallest gap between the two lines (decision 78).
+- Letter attachment (proposal 1): no recognizer change; reviewer A answers the same drawing check (the page keeps each
+  reviewer's answers apart), then `node tools/agent_boundaries.js --panel` and `--rules` are run again.
+- Letters: plan in `docs/PLAN_LETTERS.md` (decision 79).
+
 ## One run
 
 1. Clone `main`, `npm ci`, `npm run setup` (in the scheduled session).

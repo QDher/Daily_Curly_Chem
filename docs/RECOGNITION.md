@@ -1,4 +1,4 @@
-# Hand-drawn structure recognition, version 0.5.0 (component R0)
+# Hand-drawn structure recognition, version 0.6.0 (component R0)
 
 Implemented by `src/recognize.js` (letter shapes in `src/glyphs.js`), tested by `test/test_recognize.js`.
 No training: geometry and templates. Thresholds are in `Recognize.P`, as fractions of the bond length L.
@@ -55,6 +55,12 @@ No training: geometry and templates. Thresholds are in `Recognize.P`, as fractio
    one; a long line is cut where such a piece starts or ends (C–C≡N, C=C=O). A parallel line counts for every
    piece it covers by half; one that covers no piece by half (a short second line next to a long ring bond) counts
    for the piece it overlaps most when it runs at least 0.25 L along it (0.5.0; before, such a line was lost).
+   From 0.6.0 (decision 78, limits of the reviewers' drawing check): such a line counts only when it also covers
+   0.46 of that piece (`secondLine`, the reviewers' 50 % point), or 0.25 on the inner side of a cis bond or a ring
+   (`secondLineInner`: people's inner lines read right start at 0.28 of the bond, and 0.3 loses a drawing of
+   2026-11-20); and a parallel line whose smallest gap to its bond is below 0.045 L (`minLineGap`, ends of the
+   line, 15 % each, left out; the ink of a bond is the part of its stroke nearest to it) is the same bond drawn
+   again, not a second line. The ring rule below uses the same two limits.
    The second line of a double bond
    drawn inside a ring (0.4.0): a shorter line along a bond, within its span, up to 0.5 L away when both its ends
    are free, up to 0.8 L when the bonds next to that bond turn to the side of the line (a ring); it may then start
@@ -83,7 +89,7 @@ No training: geometry and templates. Thresholds are in `Recognize.P`, as fractio
    hydrogen or its count and is left out. A single straight stroke left as a label and joined to nothing is left
    out. A letter read as H that has two or more bonds is read as N and marked to check.
 
-## Benchmark (synthetic ink; figures of version 0.5.0, 2026-11-26)
+## Benchmark (synthetic ink; figures of version 0.6.0, 2026-11-29)
 
 `data/structures.json`: 390 structures of the published problems of both sites (no metals); 376 are used (the others
 have radicals or are not read back by RDKit). Each is redrawn by `src/ink.js` and must be read as exactly the same
@@ -93,11 +99,14 @@ structure.
 |---|---|
 | 0 (exact lines and letters) | 83.8 % |
 | 1 (neat) | 82.6 % |
-| 2 (ordinary) | 67.2 % |
-| 3 (careless) | 27.0 % |
+| 2 (ordinary) | 56.5 % |
+| 3 (careless) | 18.0 % |
 
 Version 0.4.0: 83.5, 80.6, 60.9 and 20.3 %; version 0.4.1: 83.5, 81.8, 64.1 and 23.5 %; version 0.4.2: 83.8,
-82.4, 65.0 and 24.1 %.
+82.4, 65.0 and 24.1 %; version 0.5.0: 83.8, 82.6, 67.2 and 27.0 %. The loss of 0.6.0 at levels 2 and 3 comes from
+the smallest-gap rule: the two lines of a double bond in `src/ink.js` bow independently and come closer than
+people's (second lines with a smallest gap below 0.045 L: level 2 4.8 %, level 3 16 %, people 1.1 %). The limit
+was not changed for the benchmark (rule of `CLAUDE.md`); the floor of level 2 (55 %) still holds.
 
 The letters of the synthetic ink are the recognizer's own templates with distortion: these figures say that the
 method is consistent, not how it performs on real handwriting. That is measured in the test run.
@@ -117,6 +126,7 @@ reading changes or fewer than 5 are exact. Read as exactly the structure asked:
 | 0.4.1 | 5 of 14 | no reading changed |
 | 0.4.2 | 5 of 14 | no reading changed |
 | 0.5.0 | 5 of 14 | no reading changed |
+| 0.6.0 | 5 of 14 | no reading changed |
 
 Of the other 6: three drawings are incomplete (a letter alone, or a bond that does not reach the letter), one writes
 methyl groups as "Me", two write "NH2+" with a subscript. Main causes found in version 0.1.1: letters written as
@@ -140,12 +150,16 @@ the aromatic ones). Read as exactly the structure asked:
 | 0.4.1 | 65 | 23 | 42 | 52 | 13 |
 | 0.4.2 | 65 | 23 | 42 | 52 | 13 |
 | 0.5.0 | 84 | 35 | 49 | 71 | 13 |
+| 0.6.0 | 84 | 35 | 49 | 71 | 13 |
 
 Version 0.4.1 changed one reading (drawing 47, wrong before and after); version 0.4.2 changed two (drawings 15 and
 166, wrong before and after). Version 0.5.0 (people side, improvement cycle 2) changed 42 readings: 19 became
 exact, none was lost. By rule: short second line next to a long ring bond 6; letter with no bond joined to a
 free bond end 3; two short lines of a double bond read as a letter 10. The rules were found on these drawings,
-so the figure is a regression measure, not an independent one.
+so the figure is a regression measure, not an independent one. Version 0.6.0 changed 4 readings, none to or from
+exact: drawing 143 loses two double bonds that were not drawn (two lines of one bond less than 0.045 L apart),
+drawings 46 and 72 lose double bonds (wrong before and after), drawing 147 gets a reading (none before; the ring is
+attached at another place). A limit of 0.4 for inner lines (instead of 0.25) loses drawing 67 and changes 3 more.
 
 Tasks with at least one attempt read exactly: 30 → 35 → 38 of 54 (0.3.0, 0.4.0, 0.5.0); first attempt of a task:
 20 → 25 → 29.
@@ -183,6 +197,9 @@ One table after each change of the recognizer (decision 61). Tuning set: the fix
 (the rules were found on them: regression only). Held-out: `test/fixtures/drawings_2026-11-25.json`, 21 copies of
 one tester (pen) made after the week files; no version up to 0.5.0 was tuned on them. Judged agent copies: copies
 that at least one reviewer judged "should be read" (`--runs`, `--answers`).
+
+Recognizer 0.6.0, 2026-11-29: the same figures as 0.5.0 on both rows of people (the limits come from the
+reviewers; no variant tried changed a reading of the held-out file, so it was not used to choose them).
 
 Recognizer 0.5.0, 2026-11-26 (0.4.2 on the held-out row: 5/21):
 

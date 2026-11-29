@@ -1,0 +1,90 @@
+# Plan: letters (atom symbols) by the procedure of the drawing check
+
+Recorded 2026-11-29 at the user's request (decision 79). Status: **planned, not started**. Agent side for steps a to c
+and for the agent ink in step d; people side for the recognizer in step d and for the letter samples of people.
+
+## Procedure (the one used for bonds, decisions 71 to 78)
+
+| Step | What | Done for bonds by | For letters |
+|---|---|---|---|
+| a | Agent ink draws structures, one measure varied at a time, everything else at people's median | `tools/agent_ink.js` `panelCopy`, `tools/agent_panel.js` | panel drawings of letters (below), same tool, new measures |
+| b | Reviewers judge the drawings (phase 1 coarse, phase 2 precise) | review page, panel section; `tools/agent_boundaries.js --panel` | the same page and rule; question "which symbol is written at the marked atom?" |
+| c | Refinement: finer values where answers are split; proposed reading rules shown on new structures with their reading, agreement with the reviewer | drawing check page (decision 76), `tools/agent_panel.js --check` | the same page, letter groups and confusion pairs |
+| d | Implementation: recognizer rules measured on people's drawings first; agent ink inside people's range, boundary attempts in the uncertain zones | recognizer 0.6.0, ink 0.9.0 and 0.10.0, `tools/review_thresholds.json` | `src/glyphs.js`, `src/recognize.js` (people side); letter samples and zones in the agent ink |
+
+Rules kept from the bond panels: one measure per drawing; one drawing per structure, layout and value; answers kept
+per reviewer; a value is judged by the share of "read as intended"; phase 1 5 values × 3 drawings, threshold between
+the last value with at least half and the next; phase 2 80 % / 20 % with at least 10 judgements per value, at most
+3 rounds, "reviewers disagree" when their 50 % points are more than a band apart.
+
+## Elements and states
+
+Eleven elements: H, C, O, N, P, S, Si, F, Cl, Br, I. The letter does not show the hybridization; the state sets what
+is drawn around it (number, order and directions of the bonds, hydrogens and charge written with it), which changes
+how the letter is written and read. Each element is drawn in its common states:
+
+| Element | States | Around the letter | Example structures (SMILES) |
+|---|---|---|---|
+| C (written) | sp3 | four single bonds or written H (CH3, CH2, CH) | `CO` written H3C–OH, `ClC(Cl)(Cl)Cl`, `CI` |
+| | sp2 | one double, two single (H2C=, C=O written) | `C=O` written H2C=O, `C=C` written H2C=CH2 |
+| | sp | one triple and one single, or two double | `C#N` written H–C≡N, `O=C=O` |
+| | charged | carbocation, carbanion written with their sign | `C[C+](C)C`, `[CH2-]C#N` |
+| H | s | one single bond; or written next to its atom (OH, NH2, CH3) | `O`, `N`, `CO`, `CN` |
+| O | sp3 | two single (alcohol, ether, water); one single and − ; three single and + | `CCO`, `COC`, `C[O-]`, `C[OH+]C` |
+| | sp2 | one double; one double and one single with + | `CC(C)=O`, `CC(=O)O`, `C=[OH+]` |
+| N | sp3 | three single; four single and + ; two single and − | `CN(C)C`, `C[NH3+]`, `C[NH-]` |
+| | sp2 | one double and one single; one double and two single with + ; aromatic; nitro | `CC=NC`, `C=[N+](C)C`, `c1ccncc1`, `C[N+](=O)[O-]` |
+| | sp | one triple; two double (azide, diazo) | `CC#N`, `C=[N+]=[N-]` |
+| P | sp3 | three single; four single and + ; P=O with three single | `CP(C)C`, `C[P+](C)(C)C`, `CP(C)(C)=O` |
+| | ylide | P=C, or P+–C− | `CP(C)(C)=C` |
+| S | sp3 | two single; three single and + ; one single and − | `CSC`, `C[S+](C)C`, `C[S-]` |
+| | S=O, S=C | sulfoxide, sulfone, sulfonate, thione | `CS(C)=O`, `CS(C)(=O)=O`, `CS(=O)(=O)[O-]`, `CC(C)=S` |
+| Si | sp3 | four single | `C[Si](C)(C)C`, `CO[Si](C)(C)C`, `C[Si](C)(C)Cl` |
+| F, Cl, Br, I | sp3 | one single bond; anion without bond | `CF`, `CCl`, `CBr`, `CI`, `[Cl-]`, `[Br-]`, `[I-]` |
+| Br, I | ring cation | two single bonds in a three-membered ring with + | `C1C[Br+]1`, `C1C[I+]1` |
+
+Hypervalent iodine (I(III)) and other rare states are left out of the first round. Every example is checked with
+RDKit and with the recognizer's element list (`ROW` of `tools/agent_ink.js`) before it is used.
+
+## Measures (step a)
+
+One measure varied per drawing; the values are fractions of the bond length L or of the letter height h:
+
+| Measure | Elements | Question it answers |
+|---|---|---|
+| letter height (L) | all | from which size a letter is taken for bonds, or a bond for a letter |
+| letter gap (L) | all, by number of bonds | done for O on copies (0.26 L); repeated per element and state |
+| aim of the bond (offset of the bond line from the letter centre, h) | all | from which offset the bond is no longer attached to the letter |
+| gap inside a two-letter symbol (h) | Cl, Br, Si | from which gap "Cl" is read as C and a bond or l, "Si" as S and i |
+| shape, per letter | O and C (opening of the ring), N and H (slant, crossbar), S and 5, I and l (bars; a bare line next to a bond), P, F and E (bowl, bars), r of Br, dot of i | which drawn shape is read as which symbol (confusion pairs) |
+| hydrogens and charge written with the letter (h) | O, N, S, P, C | size and place of H, subscript and sign before they are read as separate atoms |
+
+The ranges are set from the letter measures of people (`tools/ink_stats.js`, per element when samples exist) widened
+to both sides, as for the bond panels.
+
+## Data needed from the people side
+
+- Letter samples of people for every element (now in `data/letter_samples.json`: O 134, N 35, H 5, Si 2 and "−";
+  none of C, P, S, F, Cl, Br, I) and for "+" and charges written beside a letter (asked in R5). Stroke points only,
+  with the agreement of the person who drew them, as for the fixtures.
+- Letter measures per element and pointer type in `data/ink_profile.json` (height, gap, aim).
+
+Until samples exist, letters of the missing elements are drawn from the templates of `src/glyphs.js` with
+distortion and are marked `source: "template"` in the run records. Reviewers' answers on them count for the
+thresholds of legibility; the recognizer's readings of them are not a measure (the templates are its own, as for the
+synthetic benchmark) and are not used to tune it.
+
+## Order
+
+1. Group 1: O, N, C, H (most frequent in the daily sets). Group 2: Cl, Br, S, Si. Group 3: P, F, I. Each group is
+   one panel of about 150 drawings (the bond panel of phase 1 had 135).
+2. For each group: step a (panel written as a run of the review page), step b (both reviewers, phase 1 then phase
+   2 where relevant), step c (letter check page where answers are split or reviewers disagree, with proposed reading
+   rules), step d (thresholds added to `tools/review_thresholds.json` under `letters`; recognizer change by the
+   people side, measured on people's drawings first; agent ink boundary attempts in the uncertain zones).
+3. The next group starts when the reviewers have answered phase 1 of the previous one.
+
+## What is not changed
+
+The page and the recognizer are not changed by steps a to c. Thresholds are never tuned on the synthetic benchmark
+or on template letters. Agent outputs are never committed; tester labels and remarks never enter the repository.
