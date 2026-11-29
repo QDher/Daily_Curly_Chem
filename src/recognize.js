@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Glyphs) {
   'use strict';
 
-  const VERSION = '0.5.0';
+  const VERSION = '0.6.0';
   // All lengths are fractions of the bond length L of the drawing.
   const P = {
     labelMax: 0.7, // a curved stroke with a smaller bounding-box diagonal is label ink
@@ -30,6 +30,14 @@
     innerGap: 0.5, // or, for a shorter line with free ends that lies along the bond, this distance
     ringGap: 0.8, // or this distance when the bonds next to that bond turn to the side of the line (inside a ring)
     shortLine: 0.25, // a second line that covers less than half of a bond counts from this length along the bond
+    // 0.6.0, drawing check of the reviewers (decision 78): a second line counts only from this share of its bond
+    // (reviewers' 50 % point), or this lower share on the inner side of a cis double bond or a ring (people's inner
+    // lines read right start at 0.28 of the bond; 0.3 loses a drawing of 2026-11-20); two lines count as two only when
+    // their smallest gap (ends left out) is at least minLineGap, else the second is the same bond drawn again
+    secondLine: 0.46,
+    secondLineInner: 0.25,
+    minLineGap: 0.045,
+    gapEndSkip: 0.15,
     farLabel: 0.9, // a letter with no bond is joined to a free bond end that points at it within this distance
     glyphGap: 0.2, // label strokes closer than this are one label
     chargeReach: 0.9, // a lone + or - is attached to an atom within this distance
@@ -832,7 +840,7 @@
         }
       }
       for (let i = 1; i < poly.length; i++) {
-        if (dist(poly[i], poly[i - 1]) >= P.shortBond * L) segs.push({ a: poly[i - 1], b: poly[i], order: 1 });
+        if (dist(poly[i], poly[i - 1]) >= P.shortBond * L) segs.push({ a: poly[i - 1], b: poly[i], order: 1, src: s });
       }
     }
 
@@ -843,6 +851,39 @@
       const dx = A.b.x - A.a.x, dy = A.b.y - A.a.y;
       const len = Math.hypot(dx, dy);
       return { t: ((pt.x - A.a.x) * dx + (pt.y - A.a.y) * dy) / (len * len), d: Math.abs((pt.x - A.a.x) * dy - (pt.y - A.a.y) * dx) / len, len };
+    };
+    // smallest gap between the ink of B (its ends left out) and the ink of A, over the span of each segment (0.6.0);
+    // the ink of a segment is the part of its stroke nearer to it than to the other segments of that stroke (a ring
+    // drawn in one stroke: the next side is not part of this bond)
+    const inkOf = (S) => {
+      const others = segs.filter((T) => T !== S && T.src && T.src === S.src);
+      return (S.src || [S.a, S.b]).filter((pt) => {
+        const q = param(S, pt);
+        if (q.t < -0.02 || q.t > 1.02 || q.d >= 0.25 * L) return false;
+        const own = segDist(pt, S.a, S.b);
+        return others.every((T) => segDist(pt, T.a, T.b) >= own);
+      });
+    };
+    const minGap = (A, B) => {
+      const pa = inkOf(A), pb = inkOf(B).filter((pt) => { const t = param(B, pt).t; return t >= P.gapEndSkip && t <= 1 - P.gapEndSkip; });
+      if (pa.length < 2 || !pb.length) return Infinity;
+      let g = Infinity;
+      for (const pt of pb) for (let k = 1; k < pa.length; k++) {
+        const ax = pa[k - 1].x, ay = pa[k - 1].y, dx = pa[k].x - ax, dy = pa[k].y - ay, l2 = dx * dx + dy * dy || 1e-12;
+        const t = Math.max(0, Math.min(1, ((pt.x - ax) * dx + (pt.y - ay) * dy) / l2));
+        g = Math.min(g, Math.hypot(pt.x - ax - t * dx, pt.y - ay - t * dy));
+      }
+      return g;
+    };
+    // the line lies on the inner side when, at both ends of the bond, another bond leaves to its side (cis, ring)
+    const innerSide = (A, B) => {
+      const side = (pt) => Math.sign((A.b.x - A.a.x) * (pt.y - A.a.y) - (A.b.y - A.a.y) * (pt.x - A.a.x));
+      const sB = side({ x: (B.a.x + B.b.x) / 2, y: (B.a.y + B.b.y) / 2 });
+      return [A.a, A.b].every((end) => segs.some((S) => {
+        if (S === A || S === B || S.dead) return false;
+        const far = dist(S.a, end) < P.join * L ? S.b : dist(S.b, end) < P.join * L ? S.a : null;
+        return far && side(far) === sB;
+      }));
     };
     for (let i = 0; i < segs.length; i++) {
       const A = segs[i];
@@ -859,7 +900,9 @@
         const t0 = Math.max(0, Math.min(pa.t, pb.t)), t1 = Math.min(1, Math.max(pa.t, pb.t));
         if ((t1 - t0) * la < 0.5 * lb) continue;
         B.dead = true;
-        (A.extras = A.extras || []).push({ t0, t1 });
+        // too close to A: the same bond drawn again, not a second line
+        if (minGap(A, B) < P.minLineGap * L) continue;
+        (A.extras = A.extras || []).push({ t0, t1, inner: innerSide(A, B) });
       }
     }
     // the second line of a double bond drawn inside a ring: a shorter line with both ends free, along a bond
@@ -907,8 +950,9 @@
       }
       if (best) {
         B.dead = true;
-        // the whole bond is double: the inner line is drawn shorter than the bond
-        (best.A.extras = best.A.extras || []).push({ t0: 0, t1: 1 });
+        // the whole bond is double: the inner line is drawn shorter than the bond, but not shorter than secondLineInner
+        // of it and not touching it (0.6.0; otherwise the line is left out)
+        if ((best.t1 - best.t0) >= P.secondLineInner && minGap(best.A, B) >= P.minLineGap * L) (best.A.extras = best.A.extras || []).push({ t0: 0, t1: 1 });
       }
     }
     // a long line with a parallel piece over part of it is cut at the ends of that piece (C–C≡N)
@@ -935,7 +979,8 @@
           if (o >= 0.5 * (marks[k] - marks[k - 1])) { count[k] += 1; any = true; }
           if (o > bestO) { bestO = o; bestK = k; }
         }
-        if (!any && bestK && bestO * la >= P.shortLine * L) count[bestK] += 1;
+        // 0.6.0: and only from secondLine of that piece (secondLineInner on the inner side of a cis bond or a ring)
+        if (!any && bestK && bestO * la >= P.shortLine * L && bestO >= (e.inner ? P.secondLineInner : P.secondLine) * (marks[bestK] - marks[bestK - 1])) count[bestK] += 1;
       }
       for (let k = 1; k < marks.length; k++) cut.push({ a: at(marks[k - 1]), b: at(marks[k]), order: Math.min(3, 1 + count[k]) });
     }

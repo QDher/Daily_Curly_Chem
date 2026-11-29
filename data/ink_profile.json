@@ -1,7 +1,7 @@
 {
  "version": "0.1.1",
- "recognizer": "0.5.0",
- "made": "2026-11-26",
+ "recognizer": "0.6.0",
+ "made": "2026-11-29",
  "drawings": 203,
  "note": "Distributions of the ink of people per pointer type, in bond lengths of the drawing (wobble: largest deviation over the chord; secondLineLength: shorter line over longer; secondLineShift: centre of the second line along the first, 0 = centred). From test/fixtures/drawings_*.json with tools/ink_stats.js. Few testers: one pen and touch, one mouse.",
  "pointers": {

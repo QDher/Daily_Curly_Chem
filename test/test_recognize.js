@@ -74,6 +74,25 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     eq(smi(Rec.recognize(strokes, { labels }).scene), can('CC=[NH2+]'));
   });
 
+  // 0.6.0 (decision 78): limits from the drawing check of the reviewers, kept against people's drawings
+  // par: a line parallel to the bond (ax, ay)-(bx, by) at d pixels (to the left of a to b), over its central share f;
+  // the bond length is given (a zigzag in one stroke does not set it)
+  const par = (ax, ay, bx, by, d, f) => {
+    const l = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / l, uy = (by - ay) / l, s = ((1 - f) / 2) * l;
+    return line(ax + ux * s + uy * d, ay + uy * s - ux * d, bx - ux * s + uy * d, by - uy * s - ux * d);
+  };
+  test('two lines of a bond closer than 0.045 bond length are one bond drawn again; from 0.08 a double bond (0.6.0)', () => {
+    eq(smi(Rec.recognize([poly(0, 0, 43, 25, 86, 0), par(0, 0, 43, 25, 1.5, 0.7)], { L: 50 }).scene), can('CCC'));
+    eq(smi(Rec.recognize([poly(0, 0, 43, 25, 86, 0), par(0, 0, 43, 25, 4, 0.7)], { L: 50 }).scene), can('C=CC'));
+  });
+  test('a second line over 0.35 of its bond counts on the inner side of a cis bond only; over 0.55 on either side (0.6.0)', () => {
+    const chain = poly(0, 0, 25, 43, 75, 43, 100, 0);
+    eq(smi(Rec.recognize([chain, par(25, 43, 75, 43, 7.5, 0.35)], { L: 50 }).scene), can('CC=CC'));
+    eq(smi(Rec.recognize([chain, par(25, 43, 75, 43, -7.5, 0.35)], { L: 50 }).scene), can('CCCC'));
+    eq(smi(Rec.recognize([chain, par(25, 43, 75, 43, -7.5, 0.55)], { L: 50 }).scene), can('CC=CC'));
+    eq(smi(Rec.recognize([poly(0, 0, 43, 25, 86, 0), par(0, 0, 43, 25, 7.5, 0.35)], { L: 50 }).scene), can('CCC'));
+  });
+
   test('a bond that ends on the inside of a line makes an atom there', () => {
     eq(smi(Rec.recognize([line(0, 0, 100, 0), line(50, 0, 50, 50)]).scene), can('CC(C)C'));
   });
