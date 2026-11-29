@@ -23,6 +23,11 @@
 // mixed in one group (0.25 to 0.55 of the bond; recognizer limits 0.25 inner, 0.46 outer). 10 structures not used in
 // earlier panels, 10 drawings per value (and side), no reading shown. The run is `separate` (not added to phase 1);
 // node tools/agent_boundaries.js --check gives the threshold per task and side.
+// Drawing check 3 (0.6.0, user 2026-11-29; one reviewer): --check3 refines the three limits of check 2 by the phase 2
+// rule (decision 74: 4 values half a band apart around the 50 % point, at least 10 judgements per value; here 14 or
+// 15 drawings per value so that unsure answers leave 10): smallest gap around 0.055 L, second line on the inner side
+// of ring bonds around 0.40, and, after the reviewer's note that people draw ring lines inside only, the length of
+// the second line of double bonds outside rings (C=C, no letter) around 0.50 instead of ring bonds drawn outside.
 // Phase 2 (0.2.0; decision 71, phase 2): --phase 2 reads the panel runs and the reviewers' answers (export as in
 // docs/INTERFACES.md I4c) and writes the next round: for each threshold to refine, 4 values half a band (of phase 1)
 // apart around it (the two around the threshold and their neighbours, kept inside the range), 6 drawings per value
@@ -36,6 +41,7 @@
 //      node tools/agent_panel.js --pass 2 --out <dir> [--date] [--index <file>]   (second pass of phase 1)
 //      node tools/agent_panel.js --check --out <dir> [--date]   (drawing check page: check.json)
 //      node tools/agent_panel.js --check2 --out <dir> [--date]  (drawing check 2: check.json)
+//      node tools/agent_panel.js --check3 --out <dir> [--date]  (drawing check 3: check.json)
 //      node tools/agent_panel.js --phase 2 --runs <dir> --answers <dir> --out <dir> [--index <file>] [--date] [--force]
 //      node tools/agent_panel.js --close <runId> --index <runs/index.json> --out <dir>   (marks the panel closed)
 // Writes <dir>/runs/<runId>.json and <dir>/runs/index.json (the given index plus the panel line), and prints the
@@ -50,7 +56,7 @@ const Arrows = require('../src/arrows.js');
 const Readings = require('../src/readings.js');
 const Recognize = require('../src/recognize.js');
 
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 const repo = path.join(__dirname, '..');
 const arg = (name, def) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : def; };
 const BOX = { x: 0, y: 0, w: 16, h: 9 };
@@ -388,7 +394,49 @@ function buildCheck2(R, date, seeds) {
   return run;
 }
 
-module.exports = { build, buildRound, buildCheck, buildCheck2, oneSidedBond, plan2, targetValues, STRUCTURES, STRUCTURES2, CHECK, CHECK2, valuesOf, VERSION };
+// ---------- drawing check 3: finer values around the limits of check 2 (one reviewer) ----------
+const CHECK3 = {
+  gap: { values: [0.0475, 0.0525, 0.0575, 0.0625], limit: 0.045, seeds: [51, 52],
+    structures: [['2026-11-15', 'd20261115-c5'], ['2026-11-16', 'd20261116-c1'], ['2026-11-16', 'd20261116-c2'], ['2026-11-17', 'd20261117-c5'], ['2026-11-20', 'd20261120-c3'], ['2026-11-21', 'd20261121-c2'], ['2026-11-28', 'd20261128-c1']] },
+  inner: { values: [0.325, 0.375, 0.425, 0.475], limit: 0.25, seeds: [53, 54],
+    structures: [['2026-11-16', 'd20261116-c3'], ['2026-11-20', 'd20261120-c5'], ['2026-11-22', 'd20261122-c2'], ['2026-11-27', 'd20261127-c1'], ['2026-11-28', 'd20261128-c1'], ['2026-11-16', 'd20261116-c1'], ['2026-11-15', 'd20261115-c5']] },
+  chain: { values: [0.425, 0.475, 0.525, 0.575], limit: 0.46, seeds: [55, 56, 57],
+    structures: [['2026-11-15', 'd20261115-c3'], ['2026-11-17', 'd20261117-c2'], ['2026-11-18', 'd20261118-c3'], ['2026-11-20', 'd20261120-c1'], ['2026-11-22', 'd20261122-c2']] },
+};
+// a C=C outside rings (no letter at either end)
+function prepareChain(R, s) {
+  const p = prepare(R, 'secondLineLength', s);
+  const el = (id) => p.scene.atoms.find((a) => a.id === id).el;
+  const b = p.scene.bonds.find((x) => x.order === 2 && el(x.a) === 'C' && el(x.b) === 'C' && !require('./double_bonds.js').ringOf(p.scene, x));
+  if (!b) throw new Error('no C=C outside rings in ' + s[1]);
+  p.panel = { bond: [b.a, b.b] };
+  p.variant = 'chain';
+  return p;
+}
+function buildCheck3(R, date, seeds) {
+  const C = CHECK3;
+  const pairsOf = (ps, sd) => [].concat(...ps.map((p, k) => sd.map((x) => [k, x])));
+  const gapPs = C.gap.structures.map((x) => prepareCheck2(R, 'secondLineSpacing', x, 'inner'));
+  const gap = taskRun(R, 'secondLineSpacing', gapPs, 'secondLineGap', C.gap.values, pairsOf(gapPs, C.gap.seeds), seeds,
+    { measure: 'secondLineGap', heading: 'Is the marked bond drawn as a double bond? (lines at different distances)', range: [0.0475, 0.0625], limit: C.gap.limit, accepted: 'hi',
+      text: 'smallest gap between the two lines (ends left out), bond lengths; ring bonds, line inside' });
+  const innerPs = C.inner.structures.map((x) => prepareCheck2(R, 'secondLineLength', x, 'inner'));
+  const inner = taskRun(R, 'secondLineLength', innerPs, 'secondLineInner', C.inner.values, pairsOf(innerPs, C.inner.seeds), seeds,
+    { measure: 'secondLineInner', heading: 'Is the marked bond drawn as a double bond? (second lines inside a ring, different lengths)', range: [0.325, 0.475], limit: C.inner.limit, accepted: 'hi',
+      text: 'length of the second line as a share of the bond, inside a ring' });
+  const chainPs = C.chain.structures.map((x) => prepareChain(R, x));
+  const chain = taskRun(R, 'secondLineLength', chainPs, 'secondLineChain', C.chain.values, pairsOf(chainPs, C.chain.seeds), seeds,
+    { measure: 'secondLineChain', heading: 'Is the marked bond drawn as a double bond? (bonds outside rings, second lines of different lengths)', range: [0.425, 0.575], limit: C.chain.limit, accepted: 'hi',
+      text: 'length of the second line as a share of the bond, C=C outside rings' });
+  const run = runDoc(date + '_drawcheck3', date, { check: 3, separate: true }, [gap, inner, chain]);
+  run.page = {
+    title: 'Second line check, finer values', intro: 'Structures drawn by hand, one double bond marked in each (a band along the bond). Each drawing varies how close or how long the second line is, in small steps. Answer for each drawing on its own: the same structure comes back several times, in a mixed order. Your answers are saved under your account; other reviewers do not see them.',
+    part1: { title: 'Is the marked bond a double bond?', text: 'Three sets. Answer the question under each drawing; no reading is shown.' },
+  };
+  return run;
+}
+
+module.exports = { build, buildRound, buildCheck, buildCheck2, buildCheck3, CHECK3, oneSidedBond, plan2, targetValues, STRUCTURES, STRUCTURES2, CHECK, CHECK2, valuesOf, VERSION };
 
 if (require.main === module) {
   const out = arg('--out');
@@ -406,9 +454,9 @@ if (require.main === module) {
     process.exit(0);
   }
   const date = arg('--date', Tasks.todayNY());
-  if (process.argv.includes('--check2')) {
+  if (process.argv.includes('--check2') || process.argv.includes('--check3')) {
     require('@rdkit/rdkit')({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rdkit')), f) }).then((R) => {
-      const run = buildCheck2(R, date, Number(arg('--seeds', 10)));
+      const run = (process.argv.includes('--check3') ? buildCheck3 : buildCheck2)(R, date, Number(arg('--seeds', 10)));
       fs.writeFileSync(path.join(out, 'check.json'), JSON.stringify(run));
       for (const t of run.tasks) {
         const own = run.attempts.filter((a) => a.task === t.id);

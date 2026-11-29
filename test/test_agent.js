@@ -692,6 +692,23 @@ test('ink 0.11.0: ring second lines inside the ring; a double bond to a letter d
   ok(Math.abs(pair(0.1, -0.1)) < 1e-9 && Math.abs(pair(0, 0.2) - 0.5) < 1e-9, 'centring 0 and 0.5');
 });
 
+test('drawing check 3: 4 values half a band apart around the 50 % points of check 2, at least 14 drawings per value, structures not used before; set C on C=C outside rings', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'check3-'));
+  execFileSync('node', [path.join(__dirname, '..', 'tools', 'agent_panel.js'), '--check3', '--out', out, '--date', '2026-01-09', '--seeds', '1'], { stdio: 'pipe' });
+  const run = JSON.parse(fs.readFileSync(path.join(out, 'check.json'), 'utf8'));
+  const P = require('../tools/agent_panel.js');
+  ok(run.panel.separate && run.panel.check === 3 && run.runId === '2026-01-09_drawcheck3' && run.tasks.length === 3, 'run');
+  for (const t of run.tasks) {
+    ok(t.values.length === 4 && t.values.slice(1).every((v, i) => Math.abs(v - t.values[i] - (t.values[1] - t.values[0])) < 1e-9), t.id + ' 4 values, equal steps');
+    for (const v of t.values) ok(run.attempts.filter((a) => a.task === t.id && a.boundary.value === v).length >= 14, t.id + ' 14 drawings at ' + v);
+  }
+  const used = Object.values(P.STRUCTURES).concat(Object.values(P.STRUCTURES2)).flat().map((x) => x[1]).concat(P.CHECK.rules.flatMap((r) => r.structures.map((x) => x[1])), P.CHECK2.gap.structures.map((x) => x[1]), P.CHECK2.length.structures.map((x) => x[1]));
+  for (const t of run.tasks) ok(t.structures.every((x) => !used.includes(x.split('/')[1])), t.id + ' structures not used before');
+  ok(run.attempts.filter((a) => a.task === 'secondLineChain').every((a) => a.variant === 'chain'), 'set C variant');
+  ok(P.CHECK3.chain.structures.length === 5 && P.CHECK3.gap.structures.length === 7 && P.CHECK3.inner.structures.length === 7, 'structures');
+  fs.rmSync(out, { recursive: true, force: true });
+});
+
 test('drawing check 2: smallest gap and second line on the inner or outer side, 10 drawings per value and side, structures not used before; outer side drawn away from the neighbours; check table', () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'check2-'));
   execFileSync('node', [path.join(__dirname, '..', 'tools', 'agent_panel.js'), '--check2', '--out', out, '--date', '2026-01-08', '--seeds', '1'], { stdio: 'pipe' });
