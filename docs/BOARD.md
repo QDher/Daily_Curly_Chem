@@ -22,6 +22,7 @@ Last updated: 2026-11-26 (people side: boundary panel and two-phase stopping rul
 | Analysis and improvement proposals for the two parallel tasks, people and agents (2026-11-26; 7 proposals, none decided) | `docs/handoff/review-of-the-two-tasks_2026-11-26.md` |
 | Implementation proposal for proposals 2 to 6 of that analysis (2026-11-26; steps, sides, order; not started) | `docs/handoff/implementation-of-proposals-2-to-6_2026-11-26.md` |
 | Request R4 to the agent side: agent ink from people's ink, reviewers on people's failures, sampling and boundary attempts (2026-11-26) | `docs/handoff/request-R4-agent-side_2026-11-26.md` |
+| Second-line rules (claude.ai artifacts, private to the owner unless shared): dashboard "Second Line Rules" (graphs of all rounds); drawing checks 1 to 4 | https://claude.ai/artifact/HyBNhEcdwP3UthGsqypia7 · check 1 https://claude.ai/artifact/PDxCgqWZHpmpmFsFdpxEeL · check 2 https://claude.ai/artifact/KcTnnVwXLsEzFtiGbsbYrs · check 3 https://claude.ai/artifact/4nvmHsJcgxgyfuvWYDYHPZ · check 4: gap https://claude.ai/artifact/SUqohFM9jCp65n5VMZ73fo, inside a ring https://claude.ai/artifact/NEq36mvz4V8gVb4M82FpTW, outside rings https://claude.ai/artifact/4Pjr1hfd9LAmpotViX3obD |
 | Review page of the agent testers (claude.ai artifact) | https://claude.ai/artifact/FBAAfPecNh2iYkYfb7Fbi4 |
 | Test page (unlisted, opened with a tester link) | https://qdher.github.io/Daily_Curly_Chem/ |
 | Deployments (GitHub Actions: "Daily curly chem" here, "Deploy GitHub Pages" in the two site repositories) | https://github.com/QDher/Daily_Curly_Chem/actions/workflows/pages.yml · https://github.com/QDher/Daily-organic-chemistry-puzzles/actions/workflows/pages.yml · https://github.com/QDher/Daily-name-reaction-puzzle/actions/workflows/pages.yml |
@@ -31,6 +32,11 @@ Last updated: 2026-11-26 (people side: boundary panel and two-phase stopping rul
 | Files | Side | What | Since | Until |
 |---|---|---|---|---|
 | – | – | none in progress | – | – |
+
+Note (agent side, 2026-11-30, decision 89): `tools/agent_review_page.html` has a panel "Copies set apart" (data
+`setapart.json`, `tools/agent_set_apart.js`). Published with the review page the same day; the live page was then the
+version before decision 84 (panel shown on its date), which this publish restored. Publish the page from the
+repository file, so that changes of either side are kept.
 
 Note (people side, 2026-11-30, decision 84): `tools/agent_review_page.html` changed from the people-side session at the user's request: a boundary panel is shown only on its date, with a tick box in the runs table. Published to the review page the same day.
 

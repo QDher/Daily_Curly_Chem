@@ -5,8 +5,9 @@
 //   per answer in any folder depth (fields runId, set, task, attempt, expected). Without them: people only.
 //   --entries <file>: an entries file of a person or an export of the Worker (worker/README.md): its copies, read
 //   again with this recognizer, as a fourth row (people's drawings that are not in the fixtures).
-//   Agent copies with hydrogens written that their atom cannot hold (writtenH of recognizer 0.8.0, request R7) are
-//   not counted in their row but set apart; their number is printed, and --list names them.
+//   Agent copies with hydrogens written that their atom cannot hold (writtenH of recognizer 0.8.0, request R7), in
+//   runs made with letter samples before 0.4.0 (up to 2026-11-30), are not counted in their row but set apart; their
+//   number is printed, and --list names them.
 // Fixtures of people: test/fixtures/drawings_*.json; `heldOutFrom` below says from which recognizer version on
 // a fixture counts as tuning data. A fixture newer than the last tuned version is held-out.
 const fs = require('fs');
@@ -14,6 +15,7 @@ const path = require('path');
 const initRDKit = require('@rdkit/rdkit');
 const Scene = require('../src/scene.js');
 const Recognize = require('../src/recognize.js');
+const { GROUP_SAMPLES_UNTIL } = require('./agent_set_apart.js');
 
 // fixture -> first recognizer version tuned on it (null: none yet, held-out)
 const TUNED = { 'drawings_2026-11-13.json': '0.2.0', 'drawings_2026-11-20.json': '0.4.0', 'drawings_2026-11-25.json': null };
@@ -82,8 +84,9 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
         const asked = Scene.canonicalSmiles(R, want);
         const r = read(a.ink.map((st) => st.map((p) => ({ x: p[0], y: p[1] }))), a.typed || [], null);
         // a copy where the agent wrote hydrogens its atom cannot hold (OH for the O of a C=O, letter samples before
-        // 0.4.0) is not a copy of the structure asked: set apart (request R7)
-        if (r.excess) { apart.push([run.runId, a.set, a.task, a.attempt].join(' ')); continue; }
+        // 0.4.0, runs up to GROUP_SAMPLES_UNTIL) is not a copy of the structure asked: set apart (request R7). In later
+        // runs such an atom is a misread letter and stays in the row.
+        if (r.excess && String(run.date || run.runId).slice(0, 10) <= GROUP_SAMPLES_UNTIL) { apart.push([run.runId, a.set, a.task, a.attempt].join(' ')); continue; }
         add(rows['Judged agent copies'], r.smiles === asked ? 1 : 0, asked, r.hand, 'ink ' + ((run.versions && run.versions.ink) || run.ink || '?'));
       }
     }

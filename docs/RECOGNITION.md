@@ -244,8 +244,8 @@ one tester (pen) made after the week files; no version up to 0.5.0 was tuned on 
 that at least one reviewer judged "should be read" (`--runs`, `--answers`).
 
 Recognizer 0.8.0, 2026-11-30: tuning set 88/182, held-out 5/21; no reading changed (marks only, step 8). Judged
-agent copies with written hydrogens that their atom cannot hold are set apart (not counted in their row; printed
-count, `--list` names them): with the runs of 2026-11-27 to 2026-11-30 and the answers given on them, 1 copy judged
+agent copies with written hydrogens that their atom cannot hold, in runs up to 2026-11-30 (letter samples before
+0.4.0; decision 89), are set apart (not counted in their row; printed count, `--list` names them): with the runs of 2026-11-27 to 2026-11-30 and the answers given on them, 1 copy judged
 "should be read" is set apart (2026-11-29_john0008, d20261128-c1: "OH" written on the O of an OMe).
 
 Recognizer 0.7.0, 2026-11-30: tuning set 88/182 (drawing 14 of 2026-11-13 lost), held-out 5/21; two readings of

@@ -652,6 +652,17 @@ https://claude.ai/artifact/FBAAfPecNh2iYkYfb7Fbi4 (claude.ai artifact, private t
 - Boundary panels (decision 84, 2026-11-30): a panel is shown only on the date it was published; it has a line with a
   tick box in the runs table of that date (ticked while the panel is open, a closed panel can be ticked), and the
   button "Boundary panel (n)" of "Not reviewed by you" goes to that date.
+- "Copies set apart" (decision 89, 2026-11-30): a closed panel below "Drawings of people", from `setapart.json`
+  (`node tools/agent_set_apart.js <runs dir> --out setapart.json`, published with the page). It lists the copies of
+  the agent testers in which recognizer 0.8.0 finds a letter written with hydrogens its atom cannot hold (`writtenH`,
+  written > allowed; "OH" for the O of a C=O or C–O–C, letter samples before 0.4.0): 40 of the 987 copies of the runs
+  of 2026-11-15 to 2026-11-30, all of ink 0.8.0 to 0.11.0 (2026-11-27 to 2026-11-30). Each card: the ink with the
+  atom circled, the reason, the structure to copy and the structure read in the run, whether it was listed for
+  review, and the answer of the reviewer shown (kept, not counted). No question is asked. Where the runs are shown,
+  the cards of these copies carry the same note. `tools/measure.js` leaves them out of the judged agent copies. Only
+  runs up to 2026-11-30 (`GROUP_SAMPLES_UNTIL`, the last made with letter samples before 0.4.0) are read: later, such
+  an atom is a misread letter, kept in the judged copies. Run the tool again after a change of the recognizer, and
+  publish the file.
 - "Drawings of people" (decision 65, 2026-11-26): below the runs, five structures copied by people for the date shown,
   the same for every reviewer, with the questions of the agents' copies. Pool of a date: the copies with ink of the
   people's entries files added up to that date (not files of failures only), only those whose structure to copy has a

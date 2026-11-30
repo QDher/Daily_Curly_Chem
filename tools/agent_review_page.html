@@ -132,6 +132,11 @@ details.habits dd { margin: 0; }
 details.convention > summary { cursor: pointer; }
 details.convention > summary h2 { display: inline; }
 details.convention[open] > summary { margin-bottom: 12px; }
+details.apart > summary { cursor: pointer; }
+details.apart > summary h2 { display: inline; }
+details.apart[open] > summary { margin-bottom: 8px; }
+details.apart .cols { margin-top: 10px; }
+.note.apart-note { border-left: 3px solid var(--warn); padding-left: 8px; color: var(--warn); }
 </style>
 
 <div class="wrap">
@@ -175,6 +180,12 @@ details.convention[open] > summary { margin-bottom: 12px; }
     <p class="status" id="people-status"></p>
     <div class="cols" id="people"></div>
   </section>
+
+  <details class="panel apart" id="apart-panel" hidden>
+    <summary><h2>Copies set apart</h2> <span class="muted" id="apart-sum"></span></summary>
+    <p class="status" id="apart-status"></p>
+    <div class="cols" id="apart"></div>
+  </details>
 
   <section class="panel" id="reviewers-panel" hidden>
     <h2 style="margin-bottom:8px">Reviewers</h2>
@@ -674,6 +685,7 @@ details.convention[open] > summary { margin-bottom: 12px; }
     const card = el('article', { class: 'attempt' });
     card.appendChild(el('div', { class: 'attempt-head' }, [el('h3', { text: 'Attempt ' + a.attempt }), el('span', { class: 'pill ' + cls, text: txt(a) })]));
     if (a.ink && a.ink.length) card.appendChild(el('div', { class: 'ink' }, a.type === 'T1' && a.scene ? drawArrows(a, colorOf(a.tester)) : drawCopy(a, colorOf(a.tester))));
+    if (a.type === 'T2' && !a.person) card.appendChild(apartNote(el('p', { class: 'note apart-note', 'data-key': keyOf(a), hidden: true })));
     if (a.outcome === 'accepted' && !personArrows(a)) card.appendChild(el('p', { class: 'note', text: 'The right structure was found: reading ' + a.rank + ' of ' + a.readings.length + ' offered.' }));
     if (a.outcome === 'confirmed') card.appendChild(el('p', { class: 'note', text: 'The right structure was found: the drawing was read as the structure to copy.' }));
     if (a.remarks) for (const t of a.remarks) card.appendChild(el('p', { class: 'note', text: 'Remark of the tester: ' + t }));
@@ -1014,6 +1026,85 @@ details.convention[open] > summary { margin-bottom: 12px; }
       + ((peopleOf.k * PEOPLE_PER_DAY) % peopleOf.size + 1) + ' to ' + ((peopleOf.k * PEOPLE_PER_DAY + peopleShown.length - 1) % peopleOf.size + 1) + ' of the ' + peopleOf.size + ' in the people\u2019s files whose structure to copy can be drawn.';
   }
 
+  // ---------- copies set apart (request R7, decision 89) ----------
+  // setapart.json (tools/agent_set_apart.js): copies of the agent testers in which a letter was written with hydrogens
+  // its atom cannot hold ("OH" for the O of a C=O or C–O–C, from letter samples before 0.4.0, decision 86). They are
+  // not copies of the structure asked: the answers given on them are kept and not counted (tools/measure.js). Listed
+  // here without questions, the atom circled, with the answer of the reviewer shown if there is one; where the runs
+  // are shown, their cards carry a note.
+  const apart = new Map(); // attempt key -> copy
+  let apartDoc = null;
+  const apartCards = new Map();
+  const hText = (n) => n + ' hydrogen' + (n === 1 ? '' : 's');
+  const apartWhy = (c) => c.atoms.map((x) => x.el + (x.q ? (x.q > 0 ? '+' : '\u2212') : '') + ' written with ' + hText(x.written) + '; with its bonds and charge it holds ' + x.allowed).join('. ');
+  function apartNote(n) {
+    const c = apart.get(n.dataset.key);
+    n.hidden = !c;
+    n.textContent = c ? 'Set apart: ' + apartWhy(c) + '. Not a copy of the structure asked; answers given on it are kept, not counted (panel \u201cCopies set apart\u201d).' : '';
+    return n;
+  }
+  const answerText = (r) => [r.expected ? 'should give the right structure: ' + r.expected : null, r.outcome ? 'reading: ' + r.outcome : null].filter(Boolean).join('; ');
+  function apartCard(c) {
+    if (apartCards.has(c.key)) return apartCards.get(c.key);
+    const svg = drawCopy({ ink: c.strokes, typed: c.typed }, colorOf(c.tester));
+    const marks = sv('g', {});
+    for (const x of c.atoms) marks.appendChild(sv('circle', { cx: x.x, cy: x.y, r: 0.5, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 0.05, 'stroke-dasharray': '0.12 0.08' }));
+    svg.setAttribute('viewBox', bbox([].concat(...c.strokes).concat(c.typed.map((t) => [t.x, t.y]), c.atoms.map((x) => [x.x, x.y])), 0.7).join(' '));
+    svg.insertBefore(marks, svg.firstChild);
+    const [cls, txt] = OUT[c.outcome] || ['warn', () => c.outcome || 'outcome not recorded'];
+    const fig = (smi, cap) => el('figure', {}, [smi && apartDoc.scenes[smi] ? el('div', { class: 'mol', title: smi }, drawStructure(apartDoc.scenes[smi])) : el('p', { class: 'note muted', text: smi || 'no valid structure' }), el('figcaption', { text: cap })]);
+    const ans = el('p', { class: 'note' });
+    const card = el('article', { class: 'attempt' }, [
+      el('div', { class: 'attempt-head' }, [el('h3', { text: c.tester + ', attempt ' + c.attempt }), el('span', { class: 'pill ' + cls, text: txt(c) })]),
+      el('div', { class: 'ink' }, svg),
+      el('p', { class: 'note apart-note', text: apartWhy(c) + '.' }),
+      el('div', { class: 'readings' }, [fig(c.asked, 'structure to copy'), fig(c.reading, 'read by the page in the run')]),
+      el('p', { class: 'note muted', text: 'Run ' + c.runId + (c.ink ? ', ink ' + c.ink : '') + ', ' + (c.set === 'daily' ? 'daily set ' : 'standard set ') + c.task + '. ' + (c.listed ? 'Listed for review in its run.' : 'Not listed for review in its run (sampling).') }),
+      ans,
+    ]);
+    const refresh = () => {
+      const r = reviews.get(c.key) || {};
+      const t = answerText(r);
+      ans.textContent = t ? (viewAs === me ? 'Your answer' : 'Answer of this reviewer') + ': ' + t + ' (kept, not counted).' : viewAs === me ? 'Not answered by you.' : 'Not answered by this reviewer.';
+    };
+    refreshers.set('a:' + c.key, refresh);
+    refresh();
+    apartCards.set(c.key, card);
+    return card;
+  }
+  function apartStatus() {
+    if (!apartDoc) return;
+    const n = apartDoc.copies.length;
+    const done = apartDoc.copies.filter((c) => answerText(reviews.get(c.key) || {})).length;
+    const dates = apartDoc.copies.map((c) => c.date).sort();
+    $('apart-sum').textContent = n + ' copies of the agent testers, not counted';
+    $('apart-status').textContent = 'Copies in which the tester wrote a letter with hydrogens its atom cannot hold (dashed circle): \u201cOH\u201d for the O of a C=O or of C\u2013O\u2013C. '
+      + 'Up to 2026-11-30 some letter samples of people were groups (OH, NH) taken for one letter; from letter samples 0.4.0 they are not used, and from recognizer 0.8.0 the page marks such an atom to check. '
+      + 'These drawings are not copies of the structure asked: the answers given on them are kept, but not counted with the judged copies. No question is asked here. '
+      + 'Runs of ' + dates[0] + ' to ' + dates[dates.length - 1] + ', read again with recognizer ' + apartDoc.recognizer + ' (' + apartDoc.read + ' copies read); '
+      + done + ' of ' + n + ' answered' + (viewAs && viewAs !== me ? ' by this reviewer' : me ? ' by you' : '') + ' before they were set apart.';
+  }
+  function renderApart() {
+    const panel = $('apart-panel');
+    panel.hidden = !apart.size;
+    if (!apart.size) return;
+    apartStatus();
+    const box = $('apart');
+    if (panel.open && !box.childElementCount) for (const c of apartDoc.copies) box.appendChild(apartCard(c));
+  }
+  $('apart-panel').addEventListener('toggle', renderApart);
+  refreshers.set('a:status', apartStatus);
+  async function loadApart() {
+    try {
+      const res = await fetch('setapart.json', { cache: 'no-store' });
+      if (!res.ok) return;
+      apartDoc = await res.json();
+      for (const c of apartDoc.copies || []) apart.set(c.key, c);
+    } catch (e) { return; }
+    renderApart();
+    for (const n of document.querySelectorAll('p.apart-note[data-key]')) apartNote(n);
+  }
+
   // ---------- boundary panel (request R6, decision 71; docs/handoff/boundary-panel_2026-11-26.md) ----------
   // Panel drawings vary one measure only; each asks one question that names the element, marked in the drawing (a
   // dashed circle around an atom or letter, a band along a bond; for arrows the arrow asked about in the accent colour,
@@ -1145,6 +1236,7 @@ details.convention[open] > summary { margin-bottom: 12px; }
     // the date is chosen once the published runs are known (uploads read earlier are already in runs)
     indexRead = true;
     loadPanels();
+    loadApart();
     chooseDefault();
     if (!day) { renderRuns(); render(); }
   })();

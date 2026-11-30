@@ -817,6 +817,32 @@ test('ink 0.9.0: copies record the values they used; boundary attempts stay in t
   ok(listed > 30 && listed < 90, 'clear copies sampled: ' + listed + ' of 400');
 });
 
+// ---------- copies set apart (decision 89) ----------
+test('set apart: a copy with OH written on the O of a C=O is set apart with its atom; a copy of an alcohol is not; panels and people are not read', () => {
+  const SetApart = require('../tools/agent_set_apart.js');
+  const InkS = require('../src/ink.js');
+  const ketone = { atoms: [{ id: 'c1', el: 'C', q: 0, h: 3, x: 0, y: 0 }, { id: 'c2', el: 'C', q: 0, h: 0, x: 1.3, y: 0.75 }, { id: 'o', el: 'O', q: 0, h: 1, x: 1.3, y: 2.25 }, { id: 'c3', el: 'C', q: 0, h: 3, x: 2.6, y: 0 }],
+    bonds: [{ id: 'b1', a: 'c1', b: 'c2', order: 1 }, { id: 'b2', a: 'c2', b: 'o', order: 2 }, { id: 'b3', a: 'c2', b: 'c3', order: 1 }] };
+  const alcohol = { atoms: [{ id: 'c1', el: 'C', q: 0, h: 3, x: 0, y: 0 }, { id: 'c2', el: 'C', q: 0, h: 2, x: 1.3, y: 0.75 }, { id: 'o', el: 'O', q: 0, h: 1, x: 2.6, y: 0 }],
+    bonds: [{ id: 'b1', a: 'c1', b: 'c2', order: 1 }, { id: 'b2', a: 'c2', b: 'o', order: 1 }] };
+  const inkOf = (sc) => InkS.draw(sc, { level: 0 }).map((st) => (st.points || st).map((p) => [p.x, p.y]));
+  const run = { runId: '2026-11-30_john0006', tester: 'john0006', date: '2026-11-30', ink: '0.11.0',
+    tasks: [{ set: 'standard', id: 'k', target: 'CC(C)=O' }, { set: 'standard', id: 'a', target: 'CCO' }], scenes: { 'CC(C)=O': { atoms: [], bonds: [] } },
+    attempts: [{ set: 'standard', task: 'k', type: 'T2', attempt: 1, ink: inkOf(ketone), typed: [], outcome: 'confirmed', reading: 'CC(C)=O', listed: false },
+      { set: 'standard', task: 'a', type: 'T2', attempt: 1, ink: inkOf(alcohol), typed: [], outcome: 'confirmed', reading: 'CCO' }] };
+  const s = SetApart.setApart(run);
+  ok(s.read === 2, 'copies read: ' + s.read);
+  ok(s.copies.length === 1, 'set apart: ' + s.copies.length);
+  const c = s.copies[0];
+  ok(c.key === '2026-11-30_john0006__standard__k__1' && c.asked === 'CC(C)=O' && c.listed === false && c.ink === '0.11.0', 'fields');
+  ok(c.atoms.length === 1 && c.atoms[0].el === 'O' && c.atoms[0].written === 1 && c.atoms[0].allowed === 0, 'atom');
+  // the atom in the coordinates of the strokes: near the O of the drawing (scale of Ink.draw)
+  const xs = [].concat(...c.strokes).map((p) => p[0]), ys = [].concat(...c.strokes).map((p) => p[1]);
+  ok(c.atoms[0].x >= Math.min(...xs) && c.atoms[0].x <= Math.max(...xs) && c.atoms[0].y >= Math.min(...ys) && c.atoms[0].y <= Math.max(...ys), 'atom inside the drawing');
+  ok(s.scenes['CC(C)=O'], 'layout of the structure asked');
+  ok(SetApart.setApart(Object.assign({}, run, { tester: 'person1' })).read === 0, 'people not read');
+});
+
 fs.rmSync(dir6, { recursive: true, force: true });
 fs.rmSync(dir, { recursive: true, force: true });
 console.log(pass + '/' + total + ' passed');
