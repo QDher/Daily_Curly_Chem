@@ -16,7 +16,7 @@ const Scene = require('../src/scene.js');
 const Recognize = require('../src/recognize.js');
 const DoubleBonds = require('./double_bonds.js');
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 // most strokes of one handwritten letter (O: a loop, sometimes closed with a second stroke; N and H: up to three)
 const MAX_STROKES = { O: 2, N: 3, H: 3, S: 2, F: 3, P: 2, I: 3 };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -106,7 +106,9 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
         // A group written in one piece (OH, HO, NH2) is not a sample of one letter, also when the recognizer read it
         // as that letter (it removes the written hydrogens): a letter has at most MAX_STROKES strokes, and one
         // of 3 strokes or more is not wider than tall. Else an agent writes "OH" for the O of a ketone (0.4.0).
-        const single = l.sign || (l.ink.length <= (MAX_STROKES[forced || l.el] || 4) && !(l.ink.length >= 3 && w > 1.3 * h));
+        // 0.5.0 (request R7): also no label in which the recognizer (0.8.0) found written hydrogens (h, hCount): an NH
+        // in three strokes passed the stroke rule.
+        const single = l.sign || (l.ink.length <= (MAX_STROKES[forced || l.el] || 4) && !(l.ink.length >= 3 && w > 1.3 * h) && !l.h && !l.hCount);
         let label = null, source = null;
         if (l.sign && exact) { label = l.q > 0 ? '+' : '-'; source = 'reading'; }
         else if (!l.sign && !l.q && exact && !l.unknown && l.el) { label = l.el; source = 'reading'; }

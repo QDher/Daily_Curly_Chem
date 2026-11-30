@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Glyphs) {
   'use strict';
 
-  const VERSION = '0.7.0';
+  const VERSION = '0.8.0';
   // All lengths are fractions of the bond length L of the drawing.
   const P = {
     labelMax: 0.7, // a curved stroke with a smaller bounding-box diagonal is label ink
@@ -39,6 +39,12 @@
     // 0.7.0 (decision 87, user): the reviewer's 50 % point over drawing checks 2 to 4 (0.045 in 0.6.0)
     minLineGap: 0.059,
     gapEndSkip: 0.15,
+    // 0.8.0 (request R7, decision 88): hydrogens written with a letter (OH, NH2) that the atom cannot hold with its
+    // bonds and charge (C=O with OH): 'drop' (up to 0.7.0: hydrogens from the valence), 'keep' (on the atom: no valid
+    // structure), 'mark' (hydrogens from the valence, atom to check). On people's fixtures 'keep' and 'mark' lose no
+    // drawing read exactly; every such atom there is a misread letter (H or O read for N), which the mark lets the
+    // person correct.
+    writtenH: 'mark',
     farLabel: 0.9, // a letter with no bond is joined to a free bond end that points at it within this distance
     glyphGap: 0.2, // label strokes closer than this are one label
     chargeReach: 0.9, // a lone + or - is attached to an atom within this distance
@@ -498,8 +504,9 @@
     }
     // Hydrogens written with the atom (OH, NH2, HO, H2N): the strokes that touch form characters; a character
     // that is an H is removed, and so is a smaller one set lower right after it (the count). The hydrogens
-    // follow from the valence.
-    let hydrogens = 0;
+    // follow from the valence; the H characters (h) and counts (hCount, digit not read) are given with the label, and
+    // an atom with more written hydrogens than its valence leaves is marked (P.writtenH, 0.8.0).
+    let hydrogens = 0, counts = 0;
     if (items.length >= 3) {
       const gone = [];
       const free = () => items.filter((it) => !gone.some((g) => g.set.includes(it)));
@@ -527,6 +534,7 @@
           if (afterH && it.b.h < 0.75 * cap.h && it.b.cy > cap.cy + 0.1 * cap.h) gone.push({ set: [it], b: it.b });
         }
         hydrogens += gone.filter((g) => g.isH).length;
+        counts += gone.filter((g) => !g.isH).length;
         drop([].concat(...gone.map((g) => g.set)));
       }
     }
@@ -595,6 +603,7 @@
     out.pos = { x: eb.cx, y: eb.cy };
     out.d = r.d;
     out.h = hydrogens;
+    out.hCount = counts;
     out.unknown = unknown;
     return out;
   }
@@ -1245,6 +1254,10 @@
     const unknown = [];
     const touched = new Set();
     const idOf = new Map();
+    // hydrogens written with a letter, per atom: H characters, plus one for each count after an H (a count is at
+    // least 2; its digit is not read)
+    const written = new Map();
+    const note = (id, label) => { if (label && label.h) written.set(id, label.h + (label.hCount || 0)); };
     nodes.forEach((n, i) => {
       if (n.atom) {
         const a = atoms.find((x) => x.id === n.atom.id);
@@ -1254,6 +1267,7 @@
           a.el = n.label.el;
           a.q = n.label.q;
           touched.add(a.id);
+          note(a.id, n.label);
           if (n.label.unknown) unknown.push(a.id);
         }
         if (n.charge) { a.q += n.charge; touched.add(a.id); edits.push({ kind: 'charge', atom: a.id, q: a.q }); }
@@ -1265,6 +1279,7 @@
       const q = (n.label ? n.label.q : 0) + (n.charge || 0);
       atoms.push({ id, el: n.label ? n.label.el : 'C', q, h: 0, x: n.x * scale, y: n.y * scale });
       touched.add(id);
+      note(id, n.label);
       edits.push({ kind: 'atom', atom: id });
       if (n.label && n.label.unknown) unknown.push(id);
     });
@@ -1283,12 +1298,21 @@
       touched.add(a);
       touched.add(b);
     }
+    // writtenH: atoms with hydrogens written with their letter; allowed = hydrogens the valence leaves with the bonds
+    // and charge read. More written than allowed: P.writtenH says what is done.
+    const writtenH = [];
     for (const a of atoms) {
       if (!touched.has(a.id)) continue;
       const sum = bonds.reduce((s, b) => s + (b.a === a.id || b.b === a.id ? b.order : 0), 0);
       a.h = implicitH(a.el, a.q, sum);
+      if (!written.has(a.id)) continue;
+      const w = written.get(a.id);
+      writtenH.push({ atom: a.id, written: w, allowed: a.h });
+      if (w <= a.h) continue;
+      if (P.writtenH === 'keep') a.h = w;
+      else if (P.writtenH === 'mark' && !unknown.includes(a.id)) unknown.push(a.id);
     }
-    return { scene: { atoms, bonds }, L, unknown, edits, bondInk: isBond.slice(), labels: labels.map((l) => ({ el: l.el, q: l.q, sign: !!l.sign, unknown: l.unknown, chars: l.chars, typed: !!l.typed, ink: l.ink || [] })), counts: { bondStrokes: bondStrokes.length, labelStrokes: labelStrokes.length } };
+    return { scene: { atoms, bonds }, L, unknown, edits, writtenH, bondInk: isBond.slice(), labels: labels.map((l) => ({ el: l.el, q: l.q, h: l.h || 0, hCount: l.hCount || 0, sign: !!l.sign, unknown: l.unknown, chars: l.chars, typed: !!l.typed, ink: l.ink || [] })), counts: { bondStrokes: bondStrokes.length, labelStrokes: labelStrokes.length } };
   }
 
   // Changes made by the user after recognition; each returns a new scene with hydrogens recomputed.

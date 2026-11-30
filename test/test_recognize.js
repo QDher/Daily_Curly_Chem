@@ -104,6 +104,36 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     }
   });
 
+  test('hydrogens written with a letter: given with the label; more than the valence leaves marks the atom (0.8.0, request R7)', () => {
+    // OH on the O of an alcohol: fits, no mark
+    let sc = Scene.fromSpecies(R, ['CCO']);
+    let r = Rec.recognize(Ink.draw(sc, { level: 0 }));
+    eq(smi(r.scene), can('CCO'), 'CCO');
+    eq(r.unknown.length, 0, 'marks on CCO');
+    eq(JSON.stringify(r.labels.map((l) => [l.el, l.h])), JSON.stringify([['O', 1]]), 'labels of CCO');
+    eq(JSON.stringify(r.writtenH.map((w) => [w.written, w.allowed])), JSON.stringify([[1, 1]]), 'writtenH of CCO');
+    // OH written on the O of C=O (a group written for a bare atom): read with the valence, the O marked
+    sc = Scene.fromSpecies(R, ['CC(C)=O']);
+    const o = sc.atoms.find((a) => a.el === 'O');
+    o.h = 1;
+    r = Rec.recognize(Ink.draw(sc, { level: 0 }));
+    eq(smi(r.scene), can('CC(C)=O'), 'C=O with OH');
+    const ro = r.scene.atoms.find((a) => a.el === 'O');
+    eq(JSON.stringify(r.unknown), JSON.stringify([ro.id]), 'marked atoms');
+    eq(JSON.stringify(r.writtenH), JSON.stringify([{ atom: ro.id, written: 1, allowed: 0 }]), 'writtenH');
+    // the other settings: 'keep' leaves no valid structure, 'drop' is the reading of 0.7.0
+    const strokes = Ink.draw(sc, { level: 0 });
+    try {
+      Rec.P.writtenH = 'keep';
+      r = Rec.recognize(strokes);
+      eq(r.scene.atoms.find((a) => a.el === 'O').h, 1, 'keep: hydrogen on the O');
+      eq(r.unknown.length, 0, 'keep: marks');
+      Rec.P.writtenH = 'drop';
+      r = Rec.recognize(strokes);
+      eq(r.scene.atoms.find((a) => a.el === 'O').h, 0, 'drop: hydrogen on the O');
+      eq(r.unknown.length, 0, 'drop: marks');
+    } finally { Rec.P.writtenH = 'mark'; }
+  });
   test('Br with the r written in one stroke, B in one or three strokes (weakness 3)', () => {
     const G = require('../src/glyphs.js');
     const P = (st, dx) => st.map((p) => ({ x: (p[0] + dx) * 20, y: p[1] * 20 }));

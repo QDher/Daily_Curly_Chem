@@ -152,7 +152,11 @@ pointer type (john0006 and later); the others draw as with ink 0.4.0 (same strok
   `hand` (0.5 until ink 0.7.0; then the share of people with the same pointer type, section "Ink 0.7.0"), with a sample of `data/letter_samples.json` of the same label (O, N, Si, H; those of the tester's
   pointer type when there are 3 or more), scaled to the letter height habit, the bond ending at the letter gap from
   the letter; other labels, and atoms not written, are typed with the row of atoms. A negative charge is written
-  with a "-" sample with the same probability; other charges are typed.
+  with a "-" sample with the same probability; other charges are typed. Samples are single letters: from letter
+  samples 0.4.0 (decision 86) a group written in one piece ("OH", "NH2") is left out by its strokes and shape, and
+  from 0.5.0 (decision 88) also any label in which recognizer 0.8.0 finds hydrogens written with it (151 samples).
+  Before 0.4.0, copies of ink 0.8.0 to 0.11.0 could write "OH" for a bare O: 40 of the copies published up to
+  2026-11-30; `tools/measure.js` sets the judged ones apart.
 - Boundary attempts (request R4, part 3): in 20 % (precise) or 40 % (imprecise) of the copy attempts one measure is
   set for the whole drawing across its range: gap between bond and letter 0 to 0.5 L, length of a second line 0.3 to
   1.0, spacing of a second line 0.05 to 0.4 L (the measure is drawn among those that apply). Recorded as

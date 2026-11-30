@@ -1,11 +1,11 @@
-# Hand-drawn structure recognition, version 0.7.0 (component R0)
+# Hand-drawn structure recognition, version 0.8.0 (component R0)
 
 Implemented by `src/recognize.js` (letter shapes in `src/glyphs.js`), tested by `test/test_recognize.js`.
 No training: geometry and templates. Thresholds are in `Recognize.P`, as fractions of the bond length L.
 
 ## Input and output
 
-`Recognize.recognize(strokes, { scene, L, nominal, labels })` → `{ scene, L, unknown, edits, labels, counts }`.
+`Recognize.recognize(strokes, { scene, L, nominal, labels })` → `{ scene, L, unknown, edits, writtenH, labels, counts }`.
 
 - `strokes`: point lists (the raw ink). Stroke order and timing are not used.
 - Without `scene`: a new structure; coordinates are scaled so that a bond is 1.5 units. `nominal` (the bond length
@@ -22,7 +22,11 @@ No training: geometry and templates. Thresholds are in `Recognize.P`, as fractio
   drawn first, with room left for the atom), the atom goes to the middle of these ends (page 0.6.0).
 - `unknown`: atoms whose label was not read with confidence; the page circles them.
 - Hydrogens are not atoms of the result: they follow from the usual valence, the charge and the bonds
-  (`implicitH`). An H written with an atom (OH, NH2) is recognized only to be left out (step 5).
+  (`implicitH`). An H written with an atom (OH, NH2) is recognized and left out of the letter (step 5); from 0.8.0
+  each label gives `h` (H characters written with it) and `hCount` (counts after an H; the digit is not read), and
+  `writtenH` lists the atoms with written hydrogens, `[{ atom, written, allowed }]` (written: `h` plus one per count;
+  allowed: the hydrogens the valence leaves with the bonds and charge read). An atom with more written than allowed
+  (C=O with "OH", C–O–C with "OH") keeps the hydrogens of the valence and is put in `unknown` (step 7).
 
 ## Steps
 
@@ -79,7 +83,8 @@ No training: geometry and templates. Thresholds are in `Recognize.P`, as fractio
    smaller stroke set lower right after it is its count), H
    (two uprights joined by a bar), the tail of a two-letter symbol (l, r, i; an r may be one stroke or an upright with
    a hook). The capital: one stroke with two sharp reversals and no loop is N; otherwise it is matched against the
-   templates (C, N, O, S, F, P, B, H, I) by point-cloud distance ($P).
+   templates (C, N, O, S, F, P, B, H, I) by point-cloud distance ($P). The H characters removed and the counts are
+   given with the label (`h`, `hCount`, 0.8.0).
 6. Atoms: ends of segments closer than 0.38 L are one atom; an end ends on a label when the nearest point of the
    label's box is within 0.45 L, ahead of the end and within 0.2 L of the line of the bond, except when another segment
    goes on forward from that end (0.4.1: C–C≡N drawn as one straight line and cut where the triple-bond lines start;
@@ -89,8 +94,19 @@ No training: geometry and templates. Thresholds are in `Recognize.P`, as fractio
    A label without a bond that reads H, or a smaller one set lower, right next to another label, is that atom's
    hydrogen or its count and is left out. A single straight stroke left as a label and joined to nothing is left
    out. A letter read as H that has two or more bonds is read as N and marked to check.
+8. Written hydrogens (0.8.0, request R7, decision 88). Hydrogens: from the valence, charge and bonds. An atom with
+   more hydrogens written with its letter than that leaves is marked to check (`P.writtenH` 'mark'); its hydrogens
+   stay those of the valence. The two other settings were measured: 'drop' (up to 0.7.0: no mark) and 'keep' (the
+   written hydrogens on the atom, so the structure is not valid). On the three fixtures of people (203 drawings) no
+   drawing read exactly has such an atom: exact 4/14, 84/168, 5/21 with all three settings. 6 drawings have one; in
+   all 6 the letter is misread (5 times H read for the N or O written before an H, "NH" read as "HH"; once O read for
+   N); 'mark' adds a mark to 4 of them (the other 2 were already marked), which lets the person correct the letter. On the agent
+   copies of the review page (987 copies, runs of 2026-11-15 to 2026-11-30), 40 copies made with ink 0.8.0 to
+   0.11.0 have such an atom (none before ink 0.8.0): mostly "OH" written for the O of a C=O or C–O–C, from letter
+   samples before 0.4.0 (decision 86); 18 of them are read as the structure asked with 'drop' and 'mark', none with
+   'keep'.
 
-## Benchmark (synthetic ink; figures of version 0.7.0, 2026-11-30)
+## Benchmark (synthetic ink; figures of versions 0.7.0 and 0.8.0, 2026-11-30)
 
 `data/structures.json`: 390 structures of the published problems of both sites (no metals); 376 are used (the others
 have radicals or are not read back by RDKit). Each is redrawn by `src/ink.js` and must be read as exactly the same
@@ -108,7 +124,8 @@ Version 0.4.0: 83.5, 80.6, 60.9 and 20.3 %; version 0.4.1: 83.5, 81.8, 64.1 and 
 the smallest-gap rule: the two lines of a double bond in `src/ink.js` bow independently and come closer than
 people's (second lines with a smallest gap below 0.045 L: level 2 4.8 %, level 3 16 %, people 1.1 %). The limit
 was not changed for the benchmark (rule of `CLAUDE.md`); the floor of level 2 (55 %) still holds. Version 0.7.0 (gap
-limit 0.059) lowers level 2 to 51.6 %; its floor was set to 50 % (decision 87), for the same reason.
+limit 0.059) lowers level 2 to 51.6 %; its floor was set to 50 % (decision 87), for the same reason. Version 0.8.0:
+the same figures (it adds marks only).
 
 The letters of the synthetic ink are the recognizer's own templates with distortion: these figures say that the
 method is consistent, not how it performs on real handwriting. That is measured in the test run.
@@ -130,6 +147,7 @@ reading changes or fewer than 5 are exact. Read as exactly the structure asked:
 | 0.5.0 | 5 of 14 | no reading changed |
 | 0.6.0 | 5 of 14 | no reading changed |
 | 0.7.0 | 4 of 14 | drawing 14 (a C=O drawn with its two lines 0.05 to 0.055 L apart) read with a single bond; floor of the test 4 |
+| 0.8.0 | 4 of 14 | no reading changed; drawing 9 (H read for N, with a written H and a count) marked to check |
 
 Of the other 6: three drawings are incomplete (a letter alone, or a bond that does not reach the letter), one writes
 methyl groups as "Me", two write "NH2+" with a subscript. Main causes found in version 0.1.1: letters written as
@@ -155,6 +173,7 @@ the aromatic ones). Read as exactly the structure asked:
 | 0.5.0 | 84 | 35 | 49 | 71 | 13 |
 | 0.6.0 | 84 | 35 | 49 | 71 | 13 |
 | 0.7.0 | 84 | 35 | 49 | 71 | 13 |
+| 0.8.0 | 84 | 35 | 49 | 71 | 13 |
 
 Version 0.4.1 changed one reading (drawing 47, wrong before and after); version 0.4.2 changed two (drawings 15 and
 166, wrong before and after). Version 0.5.0 (people side, improvement cycle 2) changed 42 readings: 19 became
@@ -223,6 +242,11 @@ One table after each change of the recognizer (decision 61). Tuning set: the fix
 (the rules were found on them: regression only). Held-out: `test/fixtures/drawings_2026-11-25.json`, 21 copies of
 one tester (pen) made after the week files; no version up to 0.5.0 was tuned on them. Judged agent copies: copies
 that at least one reviewer judged "should be read" (`--runs`, `--answers`).
+
+Recognizer 0.8.0, 2026-11-30: tuning set 88/182, held-out 5/21; no reading changed (marks only, step 8). Judged
+agent copies with written hydrogens that their atom cannot hold are set apart (not counted in their row; printed
+count, `--list` names them): with the runs of 2026-11-27 to 2026-11-30 and the answers given on them, 1 copy judged
+"should be read" is set apart (2026-11-29_john0008, d20261128-c1: "OH" written on the O of an OMe).
 
 Recognizer 0.7.0, 2026-11-30: tuning set 88/182 (drawing 14 of 2026-11-13 lost), held-out 5/21; two readings of
 2026-11-20 changed (148, 158, wrong before and after).

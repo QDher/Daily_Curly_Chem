@@ -5,6 +5,8 @@
 //   per answer in any folder depth (fields runId, set, task, attempt, expected). Without them: people only.
 //   --entries <file>: an entries file of a person or an export of the Worker (worker/README.md): its copies, read
 //   again with this recognizer, as a fourth row (people's drawings that are not in the fixtures).
+//   Agent copies with hydrogens written that their atom cannot hold (writtenH of recognizer 0.8.0, request R7) are
+//   not counted in their row but set apart; their number is printed, and --list names them.
 // Fixtures of people: test/fixtures/drawings_*.json; `heldOutFrom` below says from which recognizer version on
 // a fixture counts as tuning data. A fixture newer than the last tuned version is held-out.
 const fs = require('fs');
@@ -32,7 +34,8 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
   const smi = (scene) => { process.stderr.write = () => true; const s = Scene.canonical(R, scene); process.stderr.write = err; return s; };
   const read = (strokes, typed, base) => {
     const r = Recognize.recognize(strokes, base ? { scene: base, labels: typed } : { nominal: 1.5, labels: typed });
-    return { smiles: smi(r.scene), hand: r.labels.some((l) => !l.typed) };
+    // excess: hydrogens written with a letter that its atom cannot hold (recognizer 0.8.0, request R7)
+    return { smiles: smi(r.scene), hand: r.labels.some((l) => !l.typed), excess: (r.writtenH || []).some((w) => w.written > w.allowed) };
   };
   const rows = { 'People, tuning set': newRow(), 'People, held-out': newRow(), 'Judged agent copies': newRow() };
   const dir = path.join(__dirname, '..', 'test', 'fixtures');
@@ -60,6 +63,7 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     }
   }
   const runs = arg('--runs'), answers = arg('--answers');
+  const apart = [];
   if (runs && answers) {
     const yes = new Set();
     for (const f of walk(answers).filter((x) => x.endsWith('.json'))) {
@@ -77,6 +81,9 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
         if (!want) continue;
         const asked = Scene.canonicalSmiles(R, want);
         const r = read(a.ink.map((st) => st.map((p) => ({ x: p[0], y: p[1] }))), a.typed || [], null);
+        // a copy where the agent wrote hydrogens its atom cannot hold (OH for the O of a C=O, letter samples before
+        // 0.4.0) is not a copy of the structure asked: set apart (request R7)
+        if (r.excess) { apart.push([run.runId, a.set, a.task, a.attempt].join(' ')); continue; }
         add(rows['Judged agent copies'], r.smiles === asked ? 1 : 0, asked, r.hand, 'ink ' + ((run.versions && run.versions.ink) || run.ink || '?'));
       }
     }
@@ -90,4 +97,5 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     const ptr = Object.keys(r.ptr).sort().map((k) => k + ' ' + r.ptr[k][0] + '/' + r.ptr[k][1]).join(', ');
     console.log('| ' + name + ' | ' + frac(r.exact, r.n) + ' | ' + frac(r.ar, r.arN) + ' | ' + frac(r.hand, r.handN) + ' | ' + ptr + ' |');
   }
+  if (apart.length) console.log('Judged agent copies set apart (hydrogens written that the atom cannot hold): ' + apart.length + (process.argv.includes('--list') ? '\n  ' + apart.join('\n  ') : ' (--list to name them)'));
 });
