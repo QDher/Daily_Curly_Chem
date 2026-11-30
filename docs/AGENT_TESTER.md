@@ -505,6 +505,16 @@ an unusual drawing (decision 85). Recognizer 0.6.0 gives the inner limit only wh
 double bond on the line's side: never for a carbonyl, only on the inner side of a cis (or trisubstituted) C=C or a ring;
 example drawings were made for the user (the same 0.35 line on each side of cis, trans and terminal C=C and of C=O).
 
+## Ink 0.12.0: second line of a C=O (2026-11-30, decision 85)
+
+A C=O outside rings has no cis or trans side, so its second line is not shortened like an inner line (user). Its length
+now comes from people's C=O lines (`secondLineLengthCO` in `data/ink_profile.json`, written by `tools/ink_stats.js` 0.3.0
+from `tools/double_bonds.js` 0.2.0: the shorter line over the longer one, inside the bond; pen median 0.92, p10 0.84,
+against 0.85 and 0.57 for all second lines pooled, which include ring inner lines). Boundary attempts on the length no
+longer pick a C=O; panel drawings draw a C=O that is not the panel bond at people's C=O median. `node
+tools/compare_ink.js` has a column for it: people 0.92 (pen and touch, 60 bonds) and 0.88 (mouse, 10); john0006 0.97,
+john0007 0.92, john0008 0.94, john0009 0.94. Read exactly: 56, 33, 53 and 40 of 86 (ink 0.11.0: 55, 33, 51, 39).
+
 ## Ink 0.11.0: second lines in rings, double bonds to a letter (2026-11-29, decision 81)
 
 Step a of `docs/PLAN_LETTERS.md` for double bonds, with the reviewer's note on rings. Measured with
