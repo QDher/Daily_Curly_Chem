@@ -5,7 +5,9 @@
      each drawing with the reading the rule gives. Answers: reviews/<reviewer id>/answers/<runId>__<set>__<task>__<attempt>
      in this page's database (expected yes / no / unsure; asked "panel" or "rule"); each reviewer sees only their own.
      Drawing check 2 (tools/agent_panel.js --check2) uses the same page: titles and texts from check.json (`page`,
-     `tasks[].heading`); part 2 is hidden when there is no rule. -->
+     `tasks[].heading`); part 2 is hidden when there is no rule. Every drawing of a page is shown at one scale (the same
+     number of pixels per bond length, set by the widest drawing; lines, letters and marks in bond lengths), so that no
+     structure looks larger or smaller than another. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&family=Space+Grotesk:wght@500;600&display=swap">
 <style>
@@ -38,11 +40,12 @@ p { margin: 0; }
 .group > summary { cursor: pointer; font-weight: 600; }
 .group > summary small { font-weight: 400; color: var(--muted); margin-left: 6px; }
 .rule { font-size: 13.5px; background: var(--soft); border-radius: 8px; padding: 8px 10px; max-width: 78ch; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 10px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-top: 10px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; align-content: start; min-width: 0; }
 .card.done { border-color: var(--accent); }
 .drawing { background: var(--soft); border-radius: 8px; }
-.drawing svg { width: 100%; height: auto; display: block; }
+.drawing { padding-block: 6px; overflow: hidden; }
+.drawing svg { display: block; margin: 0 auto; }
 .reading { font-size: 13px; background: var(--warn-soft); color: var(--fg); border-radius: 6px; padding: 6px 8px; }
 .reading b { font-weight: 600; }
 .q { font-size: 12.5px; color: var(--muted); }
@@ -63,6 +66,7 @@ textarea { font: inherit; font-size: 13px; width: 100%; box-sizing: border-box; 
   <header class="intro">
     <h1 id="title">Drawing rules check</h1>
     <p id="intro">Structures drawn by hand, in two parts. Each drawing varies one thing; the element the question is about is marked (a dashed circle round a letter, a band along a bond). Answer for each drawing on its own: the same structure comes back several times, in a mixed order. Your answers are saved under your account; other reviewers do not see them.</p>
+    <p class="muted">All drawings are shown at the same scale: a bond has the same length on screen in every drawing.</p>
     <p class="status" id="status">Loading the drawings…</p>
   </header>
 
@@ -111,17 +115,27 @@ textarea { font: inherit; font-size: 13px; width: 100%; box-sizing: border-box; 
     if (!isFinite(x0)) { x0 = 0; y0 = 0; x1 = 4; y1 = 3; }
     return [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad];
   }
+  // bond length of a drawing (its units): the marked bond joins two atoms one bond length apart
+  function bondOf(a) {
+    const b = a.mark && a.mark.bonds && a.mark.bonds[0];
+    const L = b ? Math.hypot(b[0][0] - b[1][0], b[0][1] - b[1][1]) : 0;
+    return L > 1e-6 ? L : 1.5;
+  }
   function drawing(a) {
     const m = a.mark || { atoms: [], bonds: [] };
+    const L = bondOf(a);
     const pts = [].concat(...(a.ink || [])).concat((a.typed || []).map((t) => [t.x, t.y]), ...(m.bonds || []), m.atoms || []);
-    const svg = sv('svg', { viewBox: bbox(pts, 0.7).join(' '), role: 'img', 'aria-label': 'structure drawn by hand, the element asked about marked' });
-    for (const [p, q] of m.bonds || []) svg.appendChild(sv('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: 'var(--accent-soft)', 'stroke-width': 0.42, 'stroke-linecap': 'round' }));
-    for (const p of m.atoms || []) svg.appendChild(sv('circle', { cx: p[0], cy: p[1], r: 0.5, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 0.05, 'stroke-dasharray': '0.12 0.08' }));
-    for (const st of a.ink || []) svg.appendChild(sv('polyline', { points: st.map((p) => p.join(',')).join(' '), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 0.06, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    const box = bbox(pts, 0.47 * L);
+    const svg = sv('svg', { viewBox: box.join(' '), role: 'img', 'aria-label': 'structure drawn by hand, the element asked about marked' });
+    // size in bond lengths, used by layout() to give every drawing of the page the same scale
+    svg.dataset.wl = String(box[2] / L); svg.dataset.hl = String(box[3] / L);
+    for (const [p, q] of m.bonds || []) svg.appendChild(sv('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: 'var(--accent-soft)', 'stroke-width': 0.28 * L, 'stroke-linecap': 'round' }));
+    for (const p of m.atoms || []) svg.appendChild(sv('circle', { cx: p[0], cy: p[1], r: 0.33 * L, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 0.035 * L, 'stroke-dasharray': (0.08 * L) + ' ' + (0.053 * L) }));
+    for (const st of a.ink || []) svg.appendChild(sv('polyline', { points: st.map((p) => p.join(',')).join(' '), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 0.045 * L, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
     for (const t of a.typed || []) {
       // a charge typed at the place of a typed letter is written beside it, up and to the right
       const onLetter = !t.el && (a.typed || []).some((o) => o.el && Math.hypot(o.x - t.x, o.y - t.y) < 0.05);
-      const tx = sv('text', { x: t.x + (onLetter ? 0.3 : 0), y: t.y + 0.15 - (onLetter ? 0.25 : 0), 'text-anchor': 'middle', 'font-size': 0.42, 'font-family': 'IBM Plex Sans, sans-serif', 'font-weight': 600, fill: 'var(--accent)' });
+      const tx = sv('text', { x: t.x + (onLetter ? 0.2 * L : 0), y: t.y + 0.1 * L - (onLetter ? 0.17 * L : 0), 'text-anchor': 'middle', 'font-size': 0.28 * L, 'font-family': 'IBM Plex Sans, sans-serif', 'font-weight': 600, fill: 'var(--accent)' });
       tx.textContent = t.el ? t.el + (t.q ? (t.q > 0 ? '+' : '−') : '') : (t.q > 0 ? '+' : '−');
       svg.appendChild(tx);
     }
@@ -217,7 +231,22 @@ textarea { font: inherit; font-size: 13px; width: 100%; box-sizing: border-box; 
     // a group the reviewer opened or closed stays as they left it
     for (const det of groupsOf.keys()) det.querySelector('summary').addEventListener('click', () => { det.dataset.touched = '1'; });
     progress();
+    layout();
   }
+  // one scale for the whole page: pixels per bond length set so that the widest drawing fits its card (cards are
+  // laid out by the grid of .cards: columns of at least 300px, 12px apart, 10px of padding in each card)
+  function layout() {
+    const svgs = [...document.querySelectorAll('.drawing svg')];
+    if (!svgs.length) return;
+    const W = $('refine').clientWidth || $('part1').clientWidth;
+    const cols = Math.max(1, Math.floor((W + 12) / (300 + 12)));
+    const avail = (W - (cols - 1) * 12) / cols - 20 - 2;
+    const widest = Math.max(...svgs.map((s) => +s.dataset.wl || 1));
+    const px = Math.max(16, Math.min(56, Math.floor(avail / widest)));
+    for (const s of svgs) { s.style.width = Math.round((+s.dataset.wl || 1) * px) + 'px'; s.style.height = Math.round((+s.dataset.hl || 1) * px) + 'px'; }
+  }
+  let resizeTimer = null;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 120); });
 
   // ---------- data ----------
   let reviewerSaved = false;

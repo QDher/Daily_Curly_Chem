@@ -478,6 +478,12 @@ it pools the three kinds of bond, the attempts keep `variant`. The ring page ste
 3 accepted everything, and judges C=O apart from C=C (recognizer 0.6.0 uses 0.46 for both). Structures already used in
 a check are drawn again with new seeds (61 to 66) where no unused one was left. Results: `node tools/agent_boundaries.js
 --check --runs <dir> --answers <dir>`.
+Before any answer (user, 2026-11-30) the page source shows every drawing of a page at one scale: the same number of
+pixels per bond length (bond length of a drawing = the distance of the two atoms of its marked bond), set so that the
+widest drawing of the page fits its card (cards of at least 300 px; at most 56 px per bond), with lines, letters and
+marks in bond lengths, and a line on the page saying so. Before, each drawing filled its card, so a small structure
+was shown larger than a large one (widths 1.8 to 6.5 bond lengths on these pages). Checks 1 to 3 were answered with the
+earlier display.
 
 ## Ink 0.11.0: second lines in rings, double bonds to a letter (2026-11-29, decision 81)
 
