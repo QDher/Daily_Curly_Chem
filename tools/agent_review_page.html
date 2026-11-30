@@ -704,7 +704,7 @@ details.convention[open] > summary { margin-bottom: 12px; }
   const todayNY = dateNY(new Date());
   let laterRuns = 0;
   let day = null, indexRead = false;
-  const dates = () => [...new Set([...runs.values()].map((r) => r.date))].sort();
+  const dates = () => [...new Set([...runs.values()].map((r) => r.date).concat(panels.map((r) => r.date)))].sort();
   const runsOf = (d) => [...runs.values()].filter((r) => r.date === d).map((r) => r.runId).sort();
   const keepSelection = () => { try { localStorage.setItem(KEEP, JSON.stringify({ day, selected, known: runsOf(day) })); } catch (e) { /* storage unavailable */ } };
   // shown by default: the newest run of each tester on that date (a run made again with a new ink replaces the
@@ -726,6 +726,7 @@ details.convention[open] > summary { margin-bottom: 12px; }
     renderRuns();
     loadSelected();
     renderPeople();
+    loadPanels();
   }
   $('day-prev').onclick = () => { const ds = dates(), i = ds.indexOf(day); if (i > 0) showDay(ds[i - 1]); };
   $('day-next').onclick = () => { const ds = dates(), i = ds.indexOf(day); if (i >= 0 && i < ds.length - 1) showDay(ds[i + 1]); };
@@ -753,13 +754,17 @@ details.convention[open] > summary { margin-bottom: 12px; }
       if (n) left.set(d, (left.get(d) || 0) + n);
     }
     const ds = [...left.keys()].sort();
-    const panelLeft = panelAttempts().filter((a) => !isReviewed(a)).length;
+    const panelLeft = attemptsOf(openPanels()).filter((a) => !isReviewed(a)).length;
     box.hidden = !ds.length && !panelLeft;
     if (box.hidden) return;
     box.appendChild(el('span', { class: 'muted', text: (viewAs && viewAs !== me ? 'Not reviewed by this reviewer:' : 'Not reviewed by you:') }));
     if (panelLeft) {
       const b = el('button', { type: 'button', text: 'Boundary panel (' + panelLeft + ')' });
-      b.onclick = () => $('bpanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      b.onclick = () => {
+        const r = openPanels().find((x) => panelData.has(x.runId) && panelData.get(x.runId).attempts.some((a) => !isReviewed(a)));
+        if (r) { panelPick.set(r.runId, true); if (day !== r.date) showDay(r.date); else { renderPanels(); renderRuns(); } }
+        $('bpanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
       box.appendChild(b);
     }
     for (const d of ds) {
@@ -779,7 +784,7 @@ details.convention[open] > summary { margin-bottom: 12px; }
     $('day-prev').disabled = i <= 0;
     $('day-next').disabled = i < 0 || i >= ds.length - 1;
     const list = [...runs.values()].filter((r) => r.date === day).sort((x, y) => x.tester.localeCompare(y.tester) || String(x.added || '').localeCompare(String(y.added || '')));
-    if (!list.length) return;
+    if (!list.length && !dayPanels().length) return;
     t.appendChild(el('thead', {}, el('tr', {}, ['Show', 'Tester', 'Traits', 'Daily set', 'Arrows: 1st reading / accepted', 'Copies: 1st attempt / confirmed', 'Flagged', 'Replayed', 'Errors', 'Reviewed', 'Report'].map((h) => el('th', { text: h })))));
     const body = el('tbody');
     for (const r of list) {
@@ -803,6 +808,23 @@ details.convention[open] > summary { margin-bottom: 12px; }
         el('td', { class: 'num', text: String(typeof r.errors === 'number' ? r.errors : (r.errors || []).length) }),
         el('td', { class: 'num', text: rev + ' / ' + (r.attemptCount || '?') }),
         el('td', {}, rep),
+      ]));
+    }
+    // boundary panels: listed on the date they were published only, with the same tick box as a run (2026-11-30)
+    for (const r of dayPanels()) {
+      const on = panelOn(r);
+      const box = el('input', { type: 'checkbox', id: 'pick-' + r.runId, 'aria-label': 'show boundary panel ' + r.runId });
+      box.checked = on;
+      box.onchange = () => { panelPick.set(r.runId, box.checked); keepPanels(); loadPanels(); renderPanels(); renderRuns(); };
+      const data = panelData.get(r.runId);
+      const rev = [...reviews.keys()].filter((k) => k.startsWith(r.runId + '__')).filter((k) => answered(reviews.get(k))).length;
+      const what = r.panel.check ? 'drawing check ' + r.panel.check + (r.panel.measure ? ' (' + r.panel.measure + ')' : '') : 'phase ' + (r.panel.phase || 1) + (r.panel.pass ? ', pass ' + r.panel.pass : '') + (r.panel.round ? ', round ' + r.panel.round : '');
+      body.appendChild(el('tr', { class: on ? 'on' : null }, [
+        el('td', { class: 'pick' }, box),
+        el('td', {}, [document.createTextNode('Boundary panel'), el('small', { class: 'muted', text: ' ' + r.runId })]),
+        el('td', { colspan: '7', class: 'muted', text: what + (r.panel.open === false ? '; closed' : '') + '; one thing varied per drawing, shown below the runs' + (on && !data ? ' (loading)' : '') }),
+        el('td', { class: 'num', text: rev + ' / ' + (r.attemptCount || '?') }),
+        el('td', {}, el('span', { class: 'muted', text: '–' })),
       ]));
     }
     t.appendChild(body);
@@ -997,10 +1019,20 @@ details.convention[open] > summary { margin-bottom: 12px; }
   // dashed circle around an atom or letter, a band along a bond; for arrows the arrow asked about in the accent colour,
   // the others grey). The value of the measure and whether the page read the drawing are in the run file and not shown.
   // Answers: expected (yes, no, unsure) with asked "panel", under the attempt's key as for every run.
+  // A panel is shown only on the date it was published, where it has a line with a tick box in the runs table
+  // (user, 2026-11-30); ticked by default while the panel is open. The choice is kept in this browser.
   const openPanels = () => panels.filter((r) => r.panel && r.panel.open !== false);
-  const panelAttempts = () => [].concat(...openPanels().filter((r) => panelData.has(r.runId)).map((r) => panelData.get(r.runId).attempts));
+  const PANEL_KEEP = KEEP + ':panels';
+  const panelPick = new Map();
+  try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(PANEL_KEEP) || '{}'))) panelPick.set(k, !!v); } catch (e) { /* storage unavailable */ }
+  const keepPanels = () => { try { localStorage.setItem(PANEL_KEEP, JSON.stringify(Object.fromEntries(panelPick))); } catch (e) { /* storage unavailable */ } };
+  const panelOn = (r) => (panelPick.has(r.runId) ? panelPick.get(r.runId) : r.panel.open !== false);
+  const dayPanels = () => panels.filter((r) => r.date === day);
+  const shownPanels = () => dayPanels().filter(panelOn);
+  const attemptsOf = (list) => [].concat(...list.filter((r) => panelData.has(r.runId)).map((r) => panelData.get(r.runId).attempts));
+  const panelAttempts = () => attemptsOf(shownPanels());
   async function loadPanels() {
-    for (const r of openPanels()) {
+    for (const r of [...new Set(openPanels().concat(shownPanels()))]) {
       if (panelData.has(r.runId)) continue;
       try {
         const res = await fetch(r.file);
@@ -1049,7 +1081,7 @@ details.convention[open] > summary { margin-bottom: 12px; }
   }
   function renderPanels() {
     const box = $('bpanel-measures');
-    const open = openPanels();
+    const open = shownPanels();
     $('bpanel').hidden = !open.length;
     box.textContent = '';
     for (const r of open) {
@@ -1073,6 +1105,7 @@ details.convention[open] > summary { margin-bottom: 12px; }
   }
   function panelStatus() {
     const list = panelAttempts();
+    $('bpanel').hidden = !shownPanels().length;
     if (!list.length) return;
     const done = list.filter(isReviewed).length;
     $('bpanel-status').textContent = 'Each drawing varies one thing only; the rest is drawn the same way every time. Answer the question about the marked element for each drawing on its own (the same structure comes back several times, in a mixed order). '

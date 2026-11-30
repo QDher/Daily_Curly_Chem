@@ -32,6 +32,8 @@ Last updated: 2026-11-26 (people side: boundary panel and two-phase stopping rul
 |---|---|---|---|---|
 | – | – | none in progress | – | – |
 
+Note (people side, 2026-11-30, decision 84): `tools/agent_review_page.html` changed from the people-side session at the user's request: a boundary panel is shown only on its date, with a tick box in the runs table. Published to the review page the same day.
+
 Note (agent side, 2026-11-26): `tools/failures.js` (people side's tool) now adds `failuresOnly: true` to the file it
 writes with `--write`, so that the review page asks its question on these files (R4); nothing else changed in it.
 

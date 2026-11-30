@@ -586,6 +586,9 @@ https://claude.ai/artifact/FBAAfPecNh2iYkYfb7Fbi4 (claude.ai artifact, private t
 - "Not reviewed by you" (2026-11-26): above the runs table, the dates that still hold attempts without an answer of
   the reviewer shown, with their number (listed attempts less answers saved, per run), each a link to its date.
   People's entries files are not counted there; the five copies of the panel below are, for dates up to today.
+- Boundary panels (decision 84, 2026-11-30): a panel is shown only on the date it was published; it has a line with a
+  tick box in the runs table of that date (ticked while the panel is open, a closed panel can be ticked), and the
+  button "Boundary panel (n)" of "Not reviewed by you" goes to that date.
 - "Drawings of people" (decision 65, 2026-11-26): below the runs, five structures copied by people for the date shown,
   the same for every reviewer, with the questions of the agents' copies. Pool of a date: the copies with ink of the
   people's entries files added up to that date (not files of failures only), only those whose structure to copy has a
