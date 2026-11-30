@@ -30,7 +30,7 @@ Last updated: 2026-11-26 (people side: boundary panel and two-phase stopping rul
 
 | Files | Side | What | Since | Until |
 |---|---|---|---|---|
-| – | – | none in progress | – | – |
+| `src/recognize.js`, `test/test_recognize.js`, `docs/RECOGNITION.md`, fixtures `reads` | agent side (user: "put the reviewer 50 % value as rule") | smallest gap between the two lines of a double bond: 0.045 → 0.059 bond lengths (reviewer's 50 % point over checks 2 to 4), measured on people's drawings first | 2026-11-30 | this push |
 
 Note (people side, 2026-11-30, decision 84): `tools/agent_review_page.html` changed from the people-side session at the user's request: a boundary panel is shown only on its date, with a tick box in the runs table. Published to the review page the same day.
 
