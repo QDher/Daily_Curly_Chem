@@ -504,6 +504,11 @@ second line over its bond: median 0.89, p10 0.75; ring inner lines: median 0.71)
 an unusual drawing (decision 85). Recognizer 0.6.0 gives the inner limit only when another bond leaves both ends of the
 double bond on the line's side: never for a carbonyl, only on the inner side of a cis (or trisubstituted) C=C or a ring;
 example drawings were made for the user (the same 0.35 line on each side of cis, trans and terminal C=C and of C=O).
+Dashboard "Second Line Rules" (https://claude.ai/artifact/HyBNhEcdwP3UthGsqypia7) updated with check 4 (754 answers, five
+rounds), the outside-rings chart split in two (user): C=C outside rings (50 % point 0.355, band 0.30 to 0.40; the rule
+depends on the side of the line, cis or trans) and double bond to a heteroatom (C=O of check 4, C=N of phase 1 and check
+1; 50 % point 0.35, band 0.30 to 0.40, measured on C=O lines shortened on purpose; people's lines median 0.89 of the
+other line). Gap 0.059 (band 0.055 to 0.065) and inside a ring 0.382 (band 0.35 to 0.40) over checks 2 to 4.
 
 ## Ink 0.12.0: second line of a C=O (2026-11-30, decision 85)
 
