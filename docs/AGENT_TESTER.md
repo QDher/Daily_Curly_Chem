@@ -458,6 +458,27 @@ answers exported from the three review pages (504 yes, no or unsure answers), pe
 exactly (gap from the recognizer's accepted second lines; length as the shorter line over the longer one along the
 bond), the limits of `src/recognize.js` 0.6.0.
 
+### Drawing check 4: one page per measure (2026-11-30, decision 83)
+
+Three pages for one reviewer (user: "3 more one-off judgement pages on the 3 parameters"), each the next round of one
+measure after check 3, built by `node tools/agent_panel.js --check4 gap|ring|outside --out <dir>` (runs
+`2026-11-30_drawcheck4<measure>`, `panel: { check: 4, measure, separate: true }`), published with the same page source;
+private to the user until shared; no reading shown; 15 drawings per value (12 per kind of bond outside rings) so that
+unsure answers still leave 10:
+
+| Page | Values | Drawings | Bonds | Page reads offline (recognizer 0.6.0) |
+|---|---|---|---|---|
+| Gap, https://claude.ai/artifact/SUqohFM9jCp65n5VMZ73fo | 0.05, 0.055, 0.06, 0.065, 0.07 L | 75 | ring C=C (line inside), C=C outside rings, C=O, 5 structures each | 14/15 at every value |
+| Inside a ring, https://claude.ai/artifact/NEq36mvz4V8gVb4M82FpTW | 0.35, 0.375, 0.4, 0.425 | 60 | 5 ring structures not used for this measure before × 3 seeds | 12/15 at every value |
+| Outside rings, https://claude.ai/artifact/4Pjr1hfd9LAmpotViX3obD | 0.25, 0.3, 0.35, 0.4, 0.45 | 120 | C=C outside rings and C=O, 6 structures × 2 seeds each, two sets (`variant` chain, letter) | C=C 0, 6, 6, 6, 6 of 12; C=O 0 of 12 |
+
+The gap page measures the width of the gradual change (third round of the rule: "no sharp threshold" gives that width);
+it pools the three kinds of bond, the attempts keep `variant`. The ring page steps by 0.025 around 0.384, where the
+80 % / 20 % step may now fall between neighbouring values. The outside page looks for the limit below 0.425, where check
+3 accepted everything, and judges C=O apart from C=C (recognizer 0.6.0 uses 0.46 for both). Structures already used in
+a check are drawn again with new seeds (61 to 66) where no unused one was left. Results: `node tools/agent_boundaries.js
+--check --runs <dir> --answers <dir>`.
+
 ## Ink 0.11.0: second lines in rings, double bonds to a letter (2026-11-29, decision 81)
 
 Step a of `docs/PLAN_LETTERS.md` for double bonds, with the reviewer's note on rings. Measured with
