@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Glyphs) {
   'use strict';
 
-  const VERSION = '0.6.0';
+  const VERSION = '0.7.0';
   // All lengths are fractions of the bond length L of the drawing.
   const P = {
     labelMax: 0.7, // a curved stroke with a smaller bounding-box diagonal is label ink
@@ -36,7 +36,8 @@
     // their smallest gap (ends left out) is at least minLineGap, else the second is the same bond drawn again
     secondLine: 0.46,
     secondLineInner: 0.25,
-    minLineGap: 0.045,
+    // 0.7.0 (decision 87, user): the reviewer's 50 % point over drawing checks 2 to 4 (0.045 in 0.6.0)
+    minLineGap: 0.059,
     gapEndSkip: 0.15,
     farLabel: 0.9, // a letter with no bond is joined to a free bond end that points at it within this distance
     glyphGap: 0.2, // label strokes closer than this are one label

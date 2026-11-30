@@ -81,7 +81,7 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     const l = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / l, uy = (by - ay) / l, s = ((1 - f) / 2) * l;
     return line(ax + ux * s + uy * d, ay + uy * s - ux * d, bx - ux * s + uy * d, by - uy * s - ux * d);
   };
-  test('two lines of a bond closer than 0.045 bond length are one bond drawn again; from 0.08 a double bond (0.6.0)', () => {
+  test('two lines of a bond closer than the gap limit (0.059 bond length from 0.7.0) are one bond drawn again; from 0.08 a double bond (0.6.0)', () => {
     eq(smi(Rec.recognize([poly(0, 0, 43, 25, 86, 0), par(0, 0, 43, 25, 1.5, 0.7)], { L: 50 }).scene), can('CCC'));
     eq(smi(Rec.recognize([poly(0, 0, 43, 25, 86, 0), par(0, 0, 43, 25, 4, 0.7)], { L: 50 }).scene), can('C=CC'));
   });
@@ -187,7 +187,9 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
   // Real drawings (stroke points only): what the recognizer reads must not change without notice, and the
   // number read exactly must not go down.
   const real = require('./fixtures/drawings_2026-11-13.json');
-  test('real drawings of 2026-11-13: same readings as recorded for this version, at least 5 of 14 exact', () => {
+  // 0.7.0 (decision 87): drawing 14 (a C=O drawn with its two lines 0.05 to 0.055 bond lengths apart) is read with a
+  // single bond since the gap limit is the reviewer's 50 % point (0.059), so the floor is 4
+  test('real drawings of 2026-11-13: same readings as recorded for this version, at least 4 of 14 exact', () => {
     let exact = 0;
     const changed = [];
     for (const d of real.drawings) {
@@ -197,7 +199,7 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
       if (got !== d.reads) changed.push(d.n + ': ' + got + ' instead of ' + d.reads);
     }
     console.log('real drawings read exactly: ' + exact + '/' + real.drawings.length + ' (fixture made with recognizer ' + real.recognizer + ')');
-    if (exact < 5) throw new Error('exact: ' + exact);
+    if (exact < 4) throw new Error('exact: ' + exact);
     if (changed.length) throw new Error('readings changed (update the fixture and docs/RECOGNITION.md if intended): ' + changed.join('; '));
   });
 
@@ -259,7 +261,9 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
   test('benchmark floors (exact, neat, ordinary)', () => {
     if (rate[0] < 0.8) throw new Error('level 0: ' + rate[0]);
     if (rate[1] < 0.75) throw new Error('level 1: ' + rate[1]);
-    if (rate[2] < 0.55) throw new Error('level 2: ' + rate[2]);
+    // 0.7.0 (decision 87): 0.50; the second lines of the synthetic ink at level 2 come closer to their bond than people's
+    // (below 0.059 bond length: people 0.8 %), and the limit is the reviewers', not tuned on this benchmark
+    if (rate[2] < 0.5) throw new Error('level 2: ' + rate[2]);
   });
 
   console.log(pass + '/' + total + ' passed');
