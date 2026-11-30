@@ -9,7 +9,7 @@
 //   runs made with letter samples before 0.4.0 (up to 2026-11-30), are not counted in their row but set apart; their
 //   number is printed, and --list names them.
 // Fixtures of people: test/fixtures/drawings_*.json; `heldOutFrom` below says from which recognizer version on
-// a fixture counts as tuning data. A fixture newer than the last tuned version is held-out.
+// a fixture counts as tuning data. A fixture newer than the last tuned version is held-out and has its own row.
 const fs = require('fs');
 const path = require('path');
 const initRDKit = require('@rdkit/rdkit');
@@ -18,7 +18,7 @@ const Recognize = require('../src/recognize.js');
 const { GROUP_SAMPLES_UNTIL } = require('./agent_set_apart.js');
 
 // fixture -> first recognizer version tuned on it (null: none yet, held-out)
-const TUNED = { 'drawings_2026-11-13.json': '0.2.0', 'drawings_2026-11-20.json': '0.4.0', 'drawings_2026-11-25.json': null };
+const TUNED = { 'drawings_2026-11-13.json': '0.2.0', 'drawings_2026-11-20.json': '0.4.0', 'drawings_2026-11-25.json': null, 'drawings_2026-11-27.json': null };
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
@@ -39,15 +39,19 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     // excess: hydrogens written with a letter that its atom cannot hold (recognizer 0.8.0, request R7)
     return { smiles: smi(r.scene), hand: r.labels.some((l) => !l.typed), excess: (r.writtenH || []).some((w) => w.written > w.allowed) };
   };
-  const rows = { 'People, tuning set': newRow(), 'People, held-out': newRow(), 'Judged agent copies': newRow() };
+  const rows = { 'People, tuning set': newRow() };
   const dir = path.join(__dirname, '..', 'test', 'fixtures');
   for (const name of fs.readdirSync(dir).filter((f) => /^drawings_.*\.json$/.test(f)).sort()) {
-    const row = rows[TUNED[name] ? 'People, tuning set' : 'People, held-out'];
+    // one row per held-out fixture (decision 91): they differ in testers and structures
+    const held = 'People, held-out ' + name.replace(/^drawings_|\.json$/g, '');
+    if (!TUNED[name] && !rows[held]) rows[held] = newRow();
+    const row = rows[TUNED[name] ? 'People, tuning set' : held];
     for (const d of JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')).drawings) {
       const r = read(d.strokes.map((st) => st.map((p) => ({ x: p[0], y: p[1] }))), d.typed || [], d.base);
       add(row, r.smiles === d.asked ? 1 : 0, d.asked, r.hand, d.pointer || null);
     }
   }
+  rows['Judged agent copies'] = newRow();
   const entriesFile = arg('--entries');
   if (entriesFile) {
     const doc = JSON.parse(fs.readFileSync(entriesFile, 'utf8'));

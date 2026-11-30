@@ -290,6 +290,22 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     if (changed.length) throw new Error('readings changed (update the fixture and docs/RECOGNITION.md if intended): ' + changed.join('; '));
   });
 
+  // Drawings sent to the Worker on 2026-11-26 and 2026-11-27 (two testers, pen and mouse): no recognizer up to 0.9.0
+  // was tuned on them (decision 91). Here only: the readings stay as recorded.
+  const held2 = require('./fixtures/drawings_2026-11-27.json');
+  test('drawings of 2026-11-27 (held-out for recognizers up to 0.9.0): same readings as recorded', () => {
+    let exact = 0;
+    const changed = [];
+    for (const d of held2.drawings) {
+      const strokes = d.strokes.map((st) => st.map((p) => ({ x: p[0], y: p[1] })));
+      const got = smi(Rec.recognize(strokes, { nominal: 1.5, labels: d.typed || [] }).scene);
+      if (got === d.asked) exact += 1;
+      if (got !== d.reads) changed.push(d.n + ': ' + got + ' instead of ' + d.reads);
+    }
+    console.log('held-out drawings of 2026-11-27 read exactly: ' + exact + '/' + held2.drawings.length + ' (fixture made with recognizer ' + held2.recognizer + ')');
+    if (changed.length) throw new Error('readings changed (update the fixture and docs/RECOGNITION.md if intended): ' + changed.join('; '));
+  });
+
   // Benchmark: structures of the published problems redrawn as synthetic ink. Exact structure required.
   const rate = {};
   let used = 0;

@@ -62,6 +62,9 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   argument) and report the counts.
   Agreement of 2026-11-26 (decision 60): the tester and the reviewer agreed to the use of their data; the entries
   file of 2026-11-25 (read from the review page) may be used the same way, stroke points only.
+  `test/fixtures/drawings_2026-11-27.json` (35 copies of two testers sent to the Worker, held-out for recognizers up
+  to 0.9.0, decision 91); a recognizer change is accepted when it loses nothing on the tuning set and gains on a
+  held-out fixture (decision 92).
   `test/fixtures/drawings_2026-11-25.json` (21 copies, held-out for recognizers up to 0.5.0): when a recognizer is
   tuned on it, set its entry in `TUNED` of `tools/measure.js`. After a change of the recognizer also run
   `node tools/measure.js` (table of `docs/RECOGNITION.md`) and `node tools/ink_stats.js --write` (ink profile and

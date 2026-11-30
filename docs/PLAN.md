@@ -216,6 +216,10 @@ inside the uncertain zones, recognizer 0.6.0 (second line length and smallest ga
 the same procedure, a. agent drawings, b. reviewers, c. refinement, d. recognizer and agent ink, for H, C, O, N, P,
 S, Si, F, Cl, Br, I in their common states (decision 79): `docs/PLAN_LETTERS.md`.
 
+Acceptance of a recognizer change (decision 92, 2026-11-30): no drawing lost on the tuning set and a gain on a
+held-out fixture of people (`node tools/measure.js`); reviewers' limits alone do not justify a version. The letter
+task for people and the choice of proposal 6 B wait for two testers with a pen (decision 93).
+
 Purpose (stage 1): obtain a well-behaved drawing and arrow interface and decide whether tool and logging are ready
 for phase 3. Its entries (people, and judged agent entries below) are the data for this.
 

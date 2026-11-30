@@ -248,9 +248,18 @@ plan (`docs/PLAN_LETTERS.md`) covers the 12 here as "letter gap" and "bond aim".
 ## Shared measure (`node tools/measure.js`)
 
 One table after each change of the recognizer (decision 61). Tuning set: the fixtures of 2026-11-13 and 2026-11-20
-(the rules were found on them: regression only). Held-out: `test/fixtures/drawings_2026-11-25.json`, 21 copies of
+(the rules were found on them: regression only). Held-out (second fixture below): `test/fixtures/drawings_2026-11-25.json`, 21 copies of
 one tester (pen) made after the week files; no version up to 0.5.0 was tuned on them. Judged agent copies: copies
 that at least one reviewer judged "should be read" (`--runs`, `--answers`).
+
+Second held-out fixture (2026-11-30, decision 91): `test/fixtures/drawings_2026-11-27.json`, 35 copies of two
+testers (pen 28, mouse 7) sent to the Worker on 2026-11-26 and 2026-11-27, 10 structures of the daily sets of
+2026-11-25 and 2026-11-26, none in an older fixture. Recognizer 0.9.0: 18/35 (pen 14/28, mouse 4/7; with handwritten
+letters 13/29); on the export before rounding 19/35, the same with recognizer 0.5.0, so versions 0.6.0 to 0.9.0
+changed no count on it. What the testers did after the 16 failures (`tools/failures.js`): flagged and drew again 8,
+flagged and left the task 4, corrected by tapping 2 (1 then right), confirmed as read 1, drew again 1. The table
+has one row per held-out fixture. A recognizer change is accepted when it loses no drawing of the tuning set and
+gains on a held-out fixture (decision 92).
 
 Recognizer 0.9.0, 2026-11-30: no reading of people changed (tuning set 88/182, held-out 5/21): people's C=C lines
 outside rings are 0.71 of their bond or longer (13 read exactly: A 2, B 10, C 1).
