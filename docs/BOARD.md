@@ -31,7 +31,7 @@ Last updated: 2026-11-26 (people side: boundary panel and two-phase stopping rul
 
 | Files | Side | What | Since | Until |
 |---|---|---|---|---|
-| – | – | none in progress | – | – |
+| `src/recognize.js`, `test/test_recognize.js`, `docs/RECOGNITION.md`, fixtures `reads` | agent side (user: three groups A, B, C; B relaxed between A and C) | second line of a C=C outside rings with a substituent beside it at one end only (group B): its own limit between 0.25 and 0.46 | 2026-11-30 | this push |
 
 Note (agent side, 2026-11-30, decision 89): `tools/agent_review_page.html` has a panel "Copies set apart" (data
 `setapart.json`, `tools/agent_set_apart.js`). Published with the review page the same day; the live page was then the
