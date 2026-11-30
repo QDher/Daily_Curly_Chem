@@ -485,6 +485,26 @@ marks in bond lengths, and a line on the page saying so. Before, each drawing fi
 was shown larger than a large one (widths 1.8 to 6.5 bond lengths on these pages). Checks 1 to 3 were answered with the
 earlier display.
 
+Results (2026-11-30; reviewer B, 250 of 255 answered, 33 unsure, no notes; the third round of each measure after checks 2
+and 3, so where no 80 % / 20 % step appears the rule gives "no sharp threshold" and its width):
+
+| Page | Yes / judged per value | 50 % point | Band (last ≤ 20 % to first ≥ 80 %) | Recognizer 0.6.0 |
+|---|---|---|---|---|
+| Gap, all bonds | 0.05: 0/15, 0.055: 0/11, 0.06: 6/13, 0.065: 12/15, 0.07: 14/15 | 0.061 L | 0.055 to 0.065 | 0.045 |
+| Gap, ring and C=C / C=O | 0.06: 6/8, 0.065: 10/10 / 0.06: 0/5, 0.065: 2/5, 0.07: 4/5 | – | C=O needs about 0.07 | 0.045 |
+| Inside a ring | 0.35: 2/10, 0.375: 4/12, 0.4: 8/10, 0.425: 11/11 (14 unsure, 5 at 0.35) | 0.384 | 0.35 to 0.40 | 0.25 |
+| Outside rings, C=C | 0.25: 0/12, 0.3: 1/10, 0.35: 4/9, 0.4: 11/11, 0.45: 12/12 | 0.355 | 0.30 to 0.40 | 0.46 |
+| Outside rings, C=O | 0.25: 0/12, 0.3: 0/11, 0.35: 5/10, 0.4: 12/12, 0.45: 12/12 | 0.35 | 0.30 to 0.40 | 0.46 |
+
+C=C outside rings by geometry (side of the second line, small counts): line between two substituents (cis-like, the
+three trisubstituted alkenes) 0.35: 3/5; substituent at one end only (terminal alkenes) 0.35: 1/4; both 100 % from 0.4.
+Note of the user (2026-11-30): a C=O has no cis or trans side, so its second line must not get the relaxed length of an
+inner line; the C=O drawings of this page had a second line shortened on purpose, which people do not draw (people's C=O
+second line over its bond: median 0.89, p10 0.75; ring inner lines: median 0.71), so the C=O row measures legibility of
+an unusual drawing (decision 85). Recognizer 0.6.0 gives the inner limit only when another bond leaves both ends of the
+double bond on the line's side: never for a carbonyl, only on the inner side of a cis (or trisubstituted) C=C or a ring;
+example drawings were made for the user (the same 0.35 line on each side of cis, trans and terminal C=C and of C=O).
+
 ## Ink 0.11.0: second lines in rings, double bonds to a letter (2026-11-29, decision 81)
 
 Step a of `docs/PLAN_LETTERS.md` for double bonds, with the reviewer's note on rings. Measured with
