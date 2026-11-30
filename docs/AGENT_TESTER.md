@@ -519,6 +519,13 @@ against 0.85 and 0.57 for all second lines pooled, which include ring inner line
 longer pick a C=O; panel drawings draw a C=O that is not the panel bond at people's C=O median. `node
 tools/compare_ink.js` has a column for it: people 0.92 (pen and touch, 60 bonds) and 0.88 (mouse, 10); john0006 0.97,
 john0007 0.92, john0008 0.94, john0009 0.94. Read exactly: 56, 33, 53 and 40 of 86 (ink 0.11.0: 55, 33, 51, 39).
+Ink 0.12.1 (user: centre these values around 0.9): the measured ratio exceeded the value drawn because the main line is
+shortened at the carbon and at the letter, so that a second line of 0.92 of the bond was longer than the main line on
+touch and mouse ink and the ratio turned to main over second. The C=O second line is now a share of the main line as
+drawn, centred on it, at 0.97 of the value taken from people's middle quantiles (habit `secondLineLengthCO` 'mid'):
+john0006 0.92, john0007 0.90, john0008 0.89, john0009 0.89 (mean 0.90; people pen 0.92, mouse 0.88). Read exactly
+(`compare_ink.js`, boundary attempts included): 56, 36, 52 and 35 of 86; john0009 lost 5 copies, none through a C=O read
+as single (10 before, 9 now), the others through readings moved with the C=O line.
 
 ## Ink 0.11.0: second lines in rings, double bonds to a letter (2026-11-29, decision 81)
 

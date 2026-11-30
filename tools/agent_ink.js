@@ -45,11 +45,14 @@
 // outside rings has no cis or trans side, so its second line is not shortened like an inner line: its length comes from
 // people's C=O lines (secondLineLengthCO of data/ink_profile.json, median about 0.9 of the bond) instead of the lengths
 // of all second lines (which include ring inner lines); boundary attempts on the length vary only the other bonds.
+// Ink 0.12.1: the C=O second line is a share of the main line as drawn (centred on it), not of the bond, at 0.97 of the
+// value drawn from people's middle quantiles, so that its measured length is about 0.90 of the other line for every
+// tester (before: 0.97, 0.92, 0.94, 0.94).
 // Not a model of real handwriting. All randomness comes from seeds: the same writer, task and seed give the
 // same ink. Coordinates are in scene units (bond length of rendered structures 1.5).
 'use strict';
 
-const VERSION = '0.12.0';
+const VERSION = '0.12.1';
 
 // Named testers (john0002, john0003, ...): traits and seed of each, and the daily rotation.
 const TESTERS = require('./agent_testers.json');
@@ -190,7 +193,7 @@ const PROFILE = require('../data/ink_profile.json');
 const SAMPLES = require('../data/letter_samples.json').samples;
 // side of each measure where the ink is cleaner: low (gaps, wobble), high (length of a second line) or the middle of
 // the distribution of people
-const SIDE = { jointGap: 'low', wobble: 'low', secondLineLength: 'high', secondLineShift: 'mid', secondLineSpacing: 'mid', letterHeight: 'mid', letterGap: 'mid', doubleCentring: 'mid', secondLineLengthCO: 'high' };
+const SIDE = { jointGap: 'low', wobble: 'low', secondLineLength: 'high', secondLineShift: 'mid', secondLineSpacing: 'mid', letterHeight: 'mid', letterGap: 'mid', doubleCentring: 'mid', secondLineLengthCO: 'mid' };
 // quantile ranges per precision (request R4: precise p25 to p50, imprecise p50 to p90, on the side of the measure that
 // is worse; whole middle for the measures without a better side)
 const QRANGE = { high: { low: [0.25, 0.5], high: [0.5, 0.75], mid: [0.25, 0.75] }, low: { low: [0.5, 0.9], high: [0.1, 0.5], mid: [0.1, 0.9] } };
@@ -264,6 +267,9 @@ const OWN_BOW = 0.5;
 // typed letter, ends of the lines) adds about as much again to the centring measured (pen testers 0.20 measured
 // against people's 0.13 at this scale, 0.24 to 0.29 at full scale, 0.18 at 0.2; mouse 0.26 against 0.34, 10 bonds)
 const CENTRING_SCALE = 0.5;
+// ink 0.12.1: the C=O second line drawn at 0.97 of the value taken from people (middle quantiles for every tester), so
+// that the measured ratio is about 0.90 for every tester (0.92, 0.90, 0.89, 0.89; people: pen 0.92, mouse 0.88)
+const CO_LENGTH_SCALE = 0.97;
 function followBond(pts, bond, p, q) {
   if (!bond || bond.length < 2) return pts;
   const u = unit(sub(q, p)), nrm = { x: -u.y, y: u.x };
@@ -1018,8 +1024,16 @@ function structureProfile(d, scene0, box, opt = {}) {
     const l = len(sub(q, p));
     for (const o of offs) {
       const g = o * (pre ? pre.g : keep('secondLineSpacing', pv('secondLineSpacing'))) * L;
-      const half = (keep('secondLineLength', Math.min(1, pv(isCO(scene, b) ? 'secondLineLengthCO' : 'secondLineLength'))) * l) / 2;
-      const mid = add(add(between(p, q, 0.5), mul(u, pv('secondLineShift') * l)), mul(nrm, g));
+      // a C=O: its second line is a share of the main line as drawn (shortened at the carbon and at the letter), centred
+      // on it, as people's C=O lines are measured (ink 0.12.0); other second lines: a share of the bond
+      let half, midT = l / 2;
+      if (isCO(scene, b)) {
+        const seg = drawn.get(bondKey(b.a, b.b)), e0 = seg[0], e1 = seg[seg.length - 1];
+        const t0 = (e0.x - p.x) * u.x + (e0.y - p.y) * u.y, t1 = (e1.x - p.x) * u.x + (e1.y - p.y) * u.y;
+        half = (keep('secondLineLength', Math.min(1, CO_LENGTH_SCALE * pv('secondLineLengthCO'))) * Math.abs(t1 - t0)) / 2;
+        midT = (t0 + t1) / 2;
+      } else half = (keep('secondLineLength', Math.min(1, pv('secondLineLength'))) * l) / 2;
+      const mid = add(add(add(p, mul(u, midT)), mul(u, pv('secondLineShift') * l)), mul(nrm, g));
       let pts = followBond(line(d, sub(mid, mul(u, half)), add(mid, mul(u, half)), L, OWN_BOW * pv('wobble')), drawn.get(bondKey(b.a, b.b)), p, q);
       if ((pts[pts.length - 1].x >= pts[0].x) !== d.r.u() < s.leftToRight) pts = pts.reverse();
       strokes.push(pts);
