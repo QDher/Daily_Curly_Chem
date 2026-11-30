@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Glyphs) {
   'use strict';
 
-  const VERSION = '0.8.0';
+  const VERSION = '0.9.0';
   // All lengths are fractions of the bond length L of the drawing.
   const P = {
     labelMax: 0.7, // a curved stroke with a smaller bounding-box diagonal is label ink
@@ -36,6 +36,12 @@
     // their smallest gap (ends left out) is at least minLineGap, else the second is the same bond drawn again
     secondLine: 0.46,
     secondLineInner: 0.25,
+    // 0.9.0 (decision 90, user): a C=C outside rings is in group A, B or C by the ends of the bond with another bond
+    // leaving to the side of the second line (2, 1, 0). A takes secondLineInner, C secondLine; B (one substituent
+    // beside the line: trans side, terminal on the substituent side, 1,1-disubstituted, trisubstituted on its pair
+    // side) this limit between them, the reviewer's 50 % point for group B over checks 2 to 4 (0.338). Not for a bond
+    // at a letter (C=O, C=N: strict, decision 85) or in a ring.
+    secondLineBeside: 0.34,
     // 0.7.0 (decision 87, user): the reviewer's 50 % point over drawing checks 2 to 4 (0.045 in 0.6.0)
     minLineGap: 0.059,
     gapEndSkip: 0.15,
@@ -885,15 +891,41 @@
       }
       return g;
     };
-    // the line lies on the inner side when, at both ends of the bond, another bond leaves to its side (cis, ring)
-    const innerSide = (A, B) => {
+    // the ends of the bond at which another bond leaves to the side of the line: 2 inner side (cis, ring; group A),
+    // 1 beside one substituent (group B), 0 open side (group C); 0.9.0
+    const sideCount = (A, B) => {
       const side = (pt) => Math.sign((A.b.x - A.a.x) * (pt.y - A.a.y) - (A.b.y - A.a.y) * (pt.x - A.a.x));
       const sB = side({ x: (B.a.x + B.b.x) / 2, y: (B.a.y + B.b.y) / 2 });
-      return [A.a, A.b].every((end) => segs.some((S) => {
+      return [A.a, A.b].filter((end) => segs.some((S) => {
         if (S === A || S === B || S.dead) return false;
         const far = dist(S.a, end) < P.join * L ? S.b : dist(S.b, end) < P.join * L ? S.a : null;
         return far && side(far) === sB;
-      }));
+      })).length;
+    };
+    // an end at a letter (handwritten, or typed other than C): the bond is not a C=C
+    const labelBoxesEarly = labelStrokes.map(boxOf);
+    const nearBox = (b, p) => Math.hypot(Math.max(b.x0 - p.x, 0, p.x - b.x1), Math.max(b.y0 - p.y, 0, p.y - b.y1));
+    const atLetter = (pt) => labelBoxesEarly.some((b) => nearBox(b, pt) < P.labelReach * L) ||
+      (opt.labels || []).some((t) => t.el && t.el !== 'C' && Math.hypot(t.x - pt.x, t.y - pt.y) < P.labelReach * L);
+    // the bond is in a ring: another path of at most 7 bonds joins its ends
+    const inRing = (A, B) => {
+      const others = segs.filter((S) => S !== A && S !== B && !S.dead);
+      const same = (p, q) => dist(p, q) < P.join * L;
+      let front = [A.a];
+      const seen = new Set();
+      for (let depth = 0; depth < 7 && front.length; depth++) {
+        const next = [];
+        for (const p of front) for (const S of others) {
+          if (seen.has(S)) continue;
+          const far = same(S.a, p) ? S.b : same(S.b, p) ? S.a : null;
+          if (!far) continue;
+          if (same(far, A.b)) return true;
+          seen.add(S);
+          next.push(far);
+        }
+        front = next;
+      }
+      return false;
     };
     for (let i = 0; i < segs.length; i++) {
       const A = segs[i];
@@ -912,7 +944,8 @@
         B.dead = true;
         // too close to A: the same bond drawn again, not a second line
         if (minGap(A, B) < P.minLineGap * L) continue;
-        (A.extras = A.extras || []).push({ t0, t1, inner: innerSide(A, B) });
+        const n = sideCount(A, B);
+        (A.extras = A.extras || []).push({ t0, t1, inner: n === 2, beside: n === 1 && !atLetter(A.a) && !atLetter(A.b) && !inRing(A, B) });
       }
     }
     // the second line of a double bond drawn inside a ring: a shorter line with both ends free, along a bond
@@ -989,8 +1022,10 @@
           if (o >= 0.5 * (marks[k] - marks[k - 1])) { count[k] += 1; any = true; }
           if (o > bestO) { bestO = o; bestK = k; }
         }
-        // 0.6.0: and only from secondLine of that piece (secondLineInner on the inner side of a cis bond or a ring)
-        if (!any && bestK && bestO * la >= P.shortLine * L && bestO >= (e.inner ? P.secondLineInner : P.secondLine) * (marks[bestK] - marks[bestK - 1])) count[bestK] += 1;
+        // 0.6.0: and only from secondLine of that piece (secondLineInner on the inner side of a cis bond or a ring;
+        // 0.9.0: secondLineBeside beside one substituent of a C=C outside rings)
+        const limit = e.inner ? P.secondLineInner : e.beside ? P.secondLineBeside : P.secondLine;
+        if (!any && bestK && bestO * la >= P.shortLine * L && bestO >= limit * (marks[bestK] - marks[bestK - 1])) count[bestK] += 1;
       }
       for (let k = 1; k < marks.length; k++) cut.push({ a: at(marks[k - 1]), b: at(marks[k]), order: Math.min(3, 1 + count[k]) });
     }

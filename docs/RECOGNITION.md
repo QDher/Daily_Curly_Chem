@@ -1,4 +1,4 @@
-# Hand-drawn structure recognition, version 0.8.0 (component R0)
+# Hand-drawn structure recognition, version 0.9.0 (component R0)
 
 Implemented by `src/recognize.js` (letter shapes in `src/glyphs.js`), tested by `test/test_recognize.js`.
 No training: geometry and templates. Thresholds are in `Recognize.P`, as fractions of the bond length L.
@@ -65,7 +65,14 @@ No training: geometry and templates. Thresholds are in `Recognize.P`, as fractio
    2026-11-20); and a parallel line whose smallest gap to its bond is below 0.045 L (`minLineGap`, ends of the
    line, 15 % each, left out; the ink of a bond is the part of its stroke nearest to it) is the same bond drawn
    again, not a second line. The ring rule below uses the same two limits. 0.7.0 (decision 87, user): the gap limit is
-   the reviewer's 50 % point over drawing checks 2 to 4, 0.059 L.
+   the reviewer's 50 % point over drawing checks 2 to 4, 0.059 L. 0.9.0 (decision 90, user): a second line of a C=C
+   outside rings is in group A, B or C by the ends of its bond with another bond leaving to its side (2, 1, 0); A
+   takes 0.25 (`secondLineInner`), C 0.46 (`secondLine`), B (one substituent beside the line: either side of a trans
+   C=C, a 1,1-disubstituted C=C, a terminal C=C on its substituent side, a trisubstituted C=C on its pair side)
+   0.34 (`secondLineBeside`), between the two as the user set it: the reviewer's 50 % point of group B over checks
+   2 to 4 (0.338; group A 0.342; no drawing of the checks had its line on an open side). A bond with an end at a
+   letter (handwritten, or typed other than C: C=O, C=N) or in a ring (another path of at most 7 bonds between its
+   ends) keeps the limits of 0.6.0.
    The second line of a double bond
    drawn inside a ring (0.4.0): a shorter line along a bond, within its span, up to 0.5 L away when both its ends
    are free, up to 0.8 L when the bonds next to that bond turn to the side of the line (a ring); it may then start
@@ -106,7 +113,7 @@ No training: geometry and templates. Thresholds are in `Recognize.P`, as fractio
    samples before 0.4.0 (decision 86); 18 of them are read as the structure asked with 'drop' and 'mark', none with
    'keep'.
 
-## Benchmark (synthetic ink; figures of versions 0.7.0 and 0.8.0, 2026-11-30)
+## Benchmark (synthetic ink; figures of versions 0.7.0 to 0.9.0, 2026-11-30)
 
 `data/structures.json`: 390 structures of the published problems of both sites (no metals); 376 are used (the others
 have radicals or are not read back by RDKit). Each is redrawn by `src/ink.js` and must be read as exactly the same
@@ -125,7 +132,7 @@ the smallest-gap rule: the two lines of a double bond in `src/ink.js` bow indepe
 people's (second lines with a smallest gap below 0.045 L: level 2 4.8 %, level 3 16 %, people 1.1 %). The limit
 was not changed for the benchmark (rule of `CLAUDE.md`); the floor of level 2 (55 %) still holds. Version 0.7.0 (gap
 limit 0.059) lowers level 2 to 51.6 %; its floor was set to 50 % (decision 87), for the same reason. Version 0.8.0:
-the same figures (it adds marks only).
+the same figures (it adds marks only); version 0.9.0: level 3 125 of 752 (16.6 %), the others the same.
 
 The letters of the synthetic ink are the recognizer's own templates with distortion: these figures say that the
 method is consistent, not how it performs on real handwriting. That is measured in the test run.
@@ -148,6 +155,7 @@ reading changes or fewer than 5 are exact. Read as exactly the structure asked:
 | 0.6.0 | 5 of 14 | no reading changed |
 | 0.7.0 | 4 of 14 | drawing 14 (a C=O drawn with its two lines 0.05 to 0.055 L apart) read with a single bond; floor of the test 4 |
 | 0.8.0 | 4 of 14 | no reading changed; drawing 9 (H read for N, with a written H and a count) marked to check |
+| 0.9.0 | 4 of 14 | no reading changed |
 
 Of the other 6: three drawings are incomplete (a letter alone, or a bond that does not reach the letter), one writes
 methyl groups as "Me", two write "NH2+" with a subscript. Main causes found in version 0.1.1: letters written as
@@ -174,6 +182,7 @@ the aromatic ones). Read as exactly the structure asked:
 | 0.6.0 | 84 | 35 | 49 | 71 | 13 |
 | 0.7.0 | 84 | 35 | 49 | 71 | 13 |
 | 0.8.0 | 84 | 35 | 49 | 71 | 13 |
+| 0.9.0 | 84 | 35 | 49 | 71 | 13 |
 
 Version 0.4.1 changed one reading (drawing 47, wrong before and after); version 0.4.2 changed two (drawings 15 and
 166, wrong before and after). Version 0.5.0 (people side, improvement cycle 2) changed 42 readings: 19 became
@@ -242,6 +251,9 @@ One table after each change of the recognizer (decision 61). Tuning set: the fix
 (the rules were found on them: regression only). Held-out: `test/fixtures/drawings_2026-11-25.json`, 21 copies of
 one tester (pen) made after the week files; no version up to 0.5.0 was tuned on them. Judged agent copies: copies
 that at least one reviewer judged "should be read" (`--runs`, `--answers`).
+
+Recognizer 0.9.0, 2026-11-30: no reading of people changed (tuning set 88/182, held-out 5/21): people's C=C lines
+outside rings are 0.71 of their bond or longer (13 read exactly: A 2, B 10, C 1).
 
 Recognizer 0.8.0, 2026-11-30: tuning set 88/182, held-out 5/21; no reading changed (marks only, step 8). Judged
 agent copies with written hydrogens that their atom cannot hold, in runs up to 2026-11-30 (letter samples before

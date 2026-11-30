@@ -524,6 +524,14 @@ chart pools (3), (4a) and (5); its 50 % point (0.355) uses checks 2 to 4 only. R
 limit (0.25) to (4a) and to the inner side of (2), and 0.46 to (1), (3) and (5). The spread comes from pooling framed
 and open sides, from the earlier rounds (both reviewers in phase 1, drawings not at one scale before check 4) and from
 few drawings per class and value; cis and trans 1,2-disubstituted C=C were not tested.
+Groups A, B, C (decision 90, 2026-11-30): page https://claude.ai/artifact/NqMcffBby7Ndu3bktNvpta draws every C=C pattern
+outside rings with its second line on each side; the user chose three groups by the carbons with a substituent on the
+line's side (A 2, B 1, C 0). Every judgement of a C=C outside rings was sorted by the side read from its drawing
+(script in the session's scratchpad: the second line is the stroke nearest the middle of the marked bond, substituents
+from the drawing as read): A 62 judgements on 4 structures (50 % point over checks 2 to 4: 0.342), B 115 on 6 (0.338),
+C none (the panels drew the line on the side of the substituents); people's C=C lines read exactly: A 2, B 10, C 1, all
+0.71 of the bond or longer. The dashboard shows one chart per group, with recognizer 0.9.0 limits 0.25, 0.34, 0.46;
+ring bonds drawn outside (check 2) moved to the ring chart, hollow and left out of its 50 % point.
 
 ## Ink 0.12.0: second line of a C=O (2026-11-30, decision 85)
 

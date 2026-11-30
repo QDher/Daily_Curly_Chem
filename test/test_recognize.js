@@ -90,7 +90,30 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     eq(smi(Rec.recognize([chain, par(25, 43, 75, 43, 7.5, 0.35)], { L: 50 }).scene), can('CC=CC'));
     eq(smi(Rec.recognize([chain, par(25, 43, 75, 43, -7.5, 0.35)], { L: 50 }).scene), can('CCCC'));
     eq(smi(Rec.recognize([chain, par(25, 43, 75, 43, -7.5, 0.55)], { L: 50 }).scene), can('CC=CC'));
-    eq(smi(Rec.recognize([poly(0, 0, 43, 25, 86, 0), par(0, 0, 43, 25, 7.5, 0.35)], { L: 50 }).scene), can('CCC'));
+    // 0.9.0: this side of a terminal C=C has a substituent at one end (group B): counts from 0.34
+    eq(smi(Rec.recognize([poly(0, 0, 43, 25, 86, 0), par(0, 0, 43, 25, 7.5, 0.35)], { L: 50 }).scene), can('C=CC'));
+    eq(smi(Rec.recognize([poly(0, 0, 43, 25, 86, 0), par(0, 0, 43, 25, 7.5, 0.3)], { L: 50 }).scene), can('CCC'));
+  });
+  test('C=C outside rings by the side of the second line (0.9.0, decision 90): A between substituents from 0.25, B one substituent beside from 0.34, C open side from 0.46; C=O and ring bonds strict', () => {
+    const cis = poly(0, 0, 25, 43, 75, 43, 100, 0), trans = poly(0, 0, 25, 43, 75, 43, 100, 86), term = poly(0, 0, 43, 25, 86, 0);
+    const read = (strokes, opt) => smi(Rec.recognize(strokes, Object.assign({ L: 50 }, opt || {})).scene);
+    // A: inside a cis U
+    eq(read([cis, par(25, 43, 75, 43, 7.5, 0.3)]), can('CC=CC'), 'A 0.30');
+    // B: either side of a trans C=C
+    for (const d of [7.5, -7.5]) {
+      eq(read([trans, par(25, 43, 75, 43, d, 0.37)]), can('CC=CC'), 'B 0.37 side ' + d);
+      eq(read([trans, par(25, 43, 75, 43, d, 0.3)]), can('CCCC'), 'B 0.30 side ' + d);
+    }
+    // C: outside a cis U, and the hydrogen side of a terminal C=C
+    eq(read([cis, par(25, 43, 75, 43, -7.5, 0.42)]), can('CCCC'), 'C cis outside 0.42');
+    eq(read([term, par(0, 0, 43, 25, -7.5, 0.42)]), can('CCC'), 'C terminal open side 0.42');
+    // a C=O with a substituent beside the line: strict (decision 85)
+    eq(read([term, par(43, 25, 86, 0, 7.5, 0.42)], { labels: [{ el: 'O', q: 0, x: 92, y: -4 }] }), can('CCO'), 'C=O 0.42');
+    eq(read([term, par(43, 25, 86, 0, 7.5, 0.6)], { labels: [{ el: 'O', q: 0, x: 92, y: -4 }] }), can('CC=O'), 'C=O 0.60');
+    // a ring bond with its line outside the ring and a substituent at one end: strict
+    const V = [0, 1, 2, 3, 4, 5].map((i) => [100 + 50 * Math.cos((Math.PI / 3) * i + Math.PI / 6), 100 + 50 * Math.sin((Math.PI / 3) * i + Math.PI / 6)]);
+    const hex = poly(...V.concat([V[0]]).flat()), exo = line(V[0][0], V[0][1], 2 * V[0][0] - 100, 2 * V[0][1] - 100);
+    eq(read([hex, exo, par(V[0][0], V[0][1], V[1][0], V[1][1], 7.5, 0.42)]), can('CC1CCCCC1'), 'ring outside 0.42');
   });
 
   test('a bond that ends on the inside of a line makes an atom there', () => {
