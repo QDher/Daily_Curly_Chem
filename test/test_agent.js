@@ -709,6 +709,24 @@ test('drawing check 3: 4 values half a band apart around the 50 % points of chec
   fs.rmSync(out, { recursive: true, force: true });
 });
 
+test('drawing check 4: one page per measure; at least 15 drawings per value (12 per kind outside rings); kinds of bond as intended', () => {
+  const P = require('../tools/agent_panel.js');
+  const { ringOf } = require('../tools/double_bonds.js');
+  for (const [which, perValue] of [['gap', 15], ['ring', 15], ['outside', 24]]) {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'check4-'));
+    execFileSync('node', [path.join(__dirname, '..', 'tools', 'agent_panel.js'), '--check4', which, '--out', out, '--date', '2026-01-10', '--seeds', '1'], { stdio: 'pipe' });
+    const run = JSON.parse(fs.readFileSync(path.join(out, 'check.json'), 'utf8'));
+    ok(run.panel.separate && run.panel.check === 4 && run.panel.measure === which && run.runId === '2026-01-10_drawcheck4' + which && run.tasks.length === 1 && run.page.title, which + ' run');
+    const t = run.tasks[0];
+    for (const v of t.values) ok(run.attempts.filter((a) => a.boundary.value === v).length === perValue, which + ' ' + perValue + ' drawings at ' + v);
+    const kinds = new Set(run.attempts.map((a) => a.variant));
+    ok([...kinds].every((k) => Object.keys(P.CHECK4[which].kinds).includes(k)), which + ' kinds ' + [...kinds].join(','));
+    if (which === 'outside') for (const v of t.values) for (const k of ['chain', 'letter']) ok(run.attempts.filter((a) => a.boundary.value === v && a.variant === k).length === 12, 'outside ' + k + ' 12 at ' + v);
+    fs.rmSync(out, { recursive: true, force: true });
+  }
+  ok(typeof ringOf === 'function' && P.CHECK4.outside.variants.join() === 'chain,letter', 'variants');
+});
+
 test('drawing check 2: smallest gap and second line on the inner or outer side, 10 drawings per value and side, structures not used before; outer side drawn away from the neighbours; check table', () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'check2-'));
   execFileSync('node', [path.join(__dirname, '..', 'tools', 'agent_panel.js'), '--check2', '--out', out, '--date', '2026-01-08', '--seeds', '1'], { stdio: 'pipe' });

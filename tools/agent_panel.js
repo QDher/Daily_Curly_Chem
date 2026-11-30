@@ -28,6 +28,12 @@
 // 15 drawings per value so that unsure answers leave 10): smallest gap around 0.055 L, second line on the inner side
 // of ring bonds around 0.40, and, after the reviewer's note that people draw ring lines inside only, the length of
 // the second line of double bonds outside rings (C=C, no letter) around 0.50 instead of ring bonds drawn outside.
+// Drawing check 4 (0.7.0, user 2026-11-30; one reviewer): --check4 gap|ring|outside writes one page per measure, the
+// next round of each after check 3, 15 drawings per value (12 per kind of bond on the outside page): gap 0.05 to 0.07
+// (the gradual change of checks 2 and 3, now on ring bonds, C=C outside rings and C=O together, so that the limit holds
+// for every double bond), second line inside a ring 0.35 to 0.425 in steps of 0.025 around 0.384, and second line
+// outside rings 0.25 to 0.45 below the lowest value judged so far, C=C and C=O as two sets (variants). Structures
+// already used in a check are drawn again with new seeds where no unused one is left.
 // Phase 2 (0.2.0; decision 71, phase 2): --phase 2 reads the panel runs and the reviewers' answers (export as in
 // docs/INTERFACES.md I4c) and writes the next round: for each threshold to refine, 4 values half a band (of phase 1)
 // apart around it (the two around the threshold and their neighbours, kept inside the range), 6 drawings per value
@@ -42,6 +48,7 @@
 //      node tools/agent_panel.js --check --out <dir> [--date]   (drawing check page: check.json)
 //      node tools/agent_panel.js --check2 --out <dir> [--date]  (drawing check 2: check.json)
 //      node tools/agent_panel.js --check3 --out <dir> [--date]  (drawing check 3: check.json)
+//      node tools/agent_panel.js --check4 gap|ring|outside --out <dir> [--date]  (drawing check 4: check.json)
 //      node tools/agent_panel.js --phase 2 --runs <dir> --answers <dir> --out <dir> [--index <file>] [--date] [--force]
 //      node tools/agent_panel.js --close <runId> --index <runs/index.json> --out <dir>   (marks the panel closed)
 // Writes <dir>/runs/<runId>.json and <dir>/runs/index.json (the given index plus the panel line), and prints the
@@ -56,7 +63,7 @@ const Arrows = require('../src/arrows.js');
 const Readings = require('../src/readings.js');
 const Recognize = require('../src/recognize.js');
 
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 const repo = path.join(__dirname, '..');
 const arg = (name, def) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : def; };
 const BOX = { x: 0, y: 0, w: 16, h: 9 };
@@ -436,7 +443,54 @@ function buildCheck3(R, date, seeds) {
   return run;
 }
 
-module.exports = { build, buildRound, buildCheck, buildCheck2, buildCheck3, CHECK3, oneSidedBond, plan2, targetValues, STRUCTURES, STRUCTURES2, CHECK, CHECK2, valuesOf, VERSION };
+// ---------- drawing check 4: one page per measure (one reviewer) ----------
+const CHECK4 = {
+  gap: { measure: 'secondLineSpacing', task: 'secondLineGap', values: [0.05, 0.055, 0.06, 0.065, 0.07], limit: 0.045, seeds: [61],
+    kinds: { ring: [['2026-11-13', 'd20261113-c9'], ['2026-11-17', 'd20261117-c4'], ['2026-11-21', 'd20261121-c1'], ['2026-11-22', 'd20261122-c3'], ['2026-11-27', 'd20261127-c1']],
+      chain: [['2026-11-29', 'd20261129-c1'], ['2026-11-17', 'd20261117-c1'], ['2026-11-19', 'd20261119-c1'], ['2026-11-20', 'd20261120-c2'], ['2026-11-18', 'd20261118-c1']],
+      letter: [['2026-11-13', 'd20261113-c6'], ['2026-11-14', 'd20261114-c2'], ['2026-11-18', 'd20261118-c4'], ['2026-11-23', 'd20261123-c2'], ['2026-11-25', 'd20261125-c5']] },
+    heading: 'Is the marked bond drawn as a double bond? (lines at different distances)', text: 'smallest gap between the two lines (ends left out), bond lengths; ring bonds (line inside), C=C outside rings and C=O',
+    title: 'Double bond gap', intro: 'Structures drawn by hand, one double bond marked in each (a band along the bond). The two lines of the marked bond are drawn at different distances from each other. Answer for each drawing on its own: the same structure comes back several times, in a mixed order. Your answers are saved under your account; other reviewers do not see them.' },
+  ring: { measure: 'secondLineLength', task: 'secondLineInner', values: [0.35, 0.375, 0.4, 0.425], limit: 0.25, seeds: [62, 63, 64],
+    kinds: { ring: [['2026-11-14', 'd20261114-c5'], ['2026-11-15', 'd20261115-c4'], ['2026-11-19', 'd20261119-c5'], ['2026-11-20', 'd20261120-c4'], ['2026-11-27', 'd20261127-c2']] },
+    heading: 'Is the marked bond drawn as a double bond? (second lines inside a ring, different lengths)', text: 'length of the second line as a share of the bond, inside a ring',
+    title: 'Ring second line', intro: 'Structures drawn by hand, one double bond of a ring marked in each (a band along the bond). Its second line, inside the ring, is drawn at different lengths. Answer for each drawing on its own: the same structure comes back several times, in a mixed order. Your answers are saved under your account; other reviewers do not see them.' },
+  outside: { measure: 'secondLineLength', task: 'secondLineOutside', values: [0.25, 0.3, 0.35, 0.4, 0.45], limit: 0.46, seeds: [65, 66], variants: ['chain', 'letter'],
+    kinds: { chain: [['2026-11-29', 'd20261129-c1'], ['2026-11-17', 'd20261117-c1'], ['2026-11-19', 'd20261119-c1'], ['2026-11-20', 'd20261120-c2'], ['2026-11-18', 'd20261118-c1'], ['2026-11-17', 'd20261117-c2']],
+      letter: [['2026-11-13', 'd20261113-c6'], ['2026-11-14', 'd20261114-c2'], ['2026-11-18', 'd20261118-c4'], ['2026-11-23', 'd20261123-c2'], ['2026-11-25', 'd20261125-c5'], ['2026-11-28', 'd20261128-c4']] },
+    heading: 'Is the marked bond drawn as a double bond? (bonds outside rings, second lines of different lengths)', text: 'length of the second line as a share of the bond, C=C outside rings and C=O',
+    title: 'Outside second line', intro: 'Structures drawn by hand, one double bond outside rings marked in each (a band along the bond): a C=C or a C=O. Its second line is drawn at different lengths. Answer for each drawing on its own: the same structure comes back several times, in a mixed order. Your answers are saved under your account; other reviewers do not see them.' },
+};
+// a double bond C=O (or C to another letter) outside rings, not cumulated
+function prepareLetter(R, s) {
+  const p = prepare(R, 'secondLineLength', s);
+  const el = (id) => p.scene.atoms.find((a) => a.id === id).el;
+  const { ringOf } = require('./double_bonds.js');
+  const cumulated = (b) => p.scene.bonds.some((o) => o !== b && o.order === 2 && [o.a, o.b].some((x) => x === b.a || x === b.b));
+  const b = p.scene.bonds.find((x) => x.order === 2 && (el(x.a) === 'C') !== (el(x.b) === 'C') && !ringOf(p.scene, x) && !cumulated(x));
+  if (!b) throw new Error('no double bond to a letter outside rings in ' + s[1]);
+  p.panel = { bond: [b.a, b.b] };
+  p.variant = 'letter';
+  return p;
+}
+function buildCheck4(R, date, which, seeds) {
+  const C = CHECK4[which];
+  if (!C) throw new Error('--check4 takes gap, ring or outside');
+  const ps = [];
+  for (const [kind, list] of Object.entries(C.kinds)) for (const x of list) {
+    const p = kind === 'ring' ? prepareCheck2(R, C.measure, x, 'inner') : kind === 'chain' ? prepareChain(R, x) : prepareLetter(R, x);
+    p.variant = kind;
+    ps.push(p);
+  }
+  const pairs = [].concat(...ps.map((p, k) => C.seeds.map((sd) => [k, sd])));
+  const part = taskRun(R, C.measure, ps, C.task, C.values, pairs, seeds,
+    Object.assign({ measure: C.task, heading: C.heading, range: [C.values[0], C.values[C.values.length - 1]], limit: C.limit, accepted: 'hi', text: C.text }, C.variants ? { variants: C.variants } : {}));
+  const run = runDoc(date + '_drawcheck4' + which, date, { check: 4, measure: which, separate: true }, [part]);
+  run.page = { title: C.title, intro: C.intro, part1: { title: 'Is the marked bond a double bond?', text: 'Answer the question under each drawing; no reading is shown.' } };
+  return run;
+}
+
+module.exports = { build, buildRound, buildCheck, buildCheck2, buildCheck3, buildCheck4, CHECK3, CHECK4, oneSidedBond, plan2, targetValues, STRUCTURES, STRUCTURES2, CHECK, CHECK2, valuesOf, VERSION };
 
 if (require.main === module) {
   const out = arg('--out');
@@ -454,9 +508,10 @@ if (require.main === module) {
     process.exit(0);
   }
   const date = arg('--date', Tasks.todayNY());
-  if (process.argv.includes('--check2') || process.argv.includes('--check3')) {
+  if (process.argv.includes('--check2') || process.argv.includes('--check3') || process.argv.includes('--check4')) {
     require('@rdkit/rdkit')({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rdkit')), f) }).then((R) => {
-      const run = (process.argv.includes('--check3') ? buildCheck3 : buildCheck2)(R, date, Number(arg('--seeds', 10)));
+      const run = process.argv.includes('--check4') ? buildCheck4(R, date, arg('--check4'), Number(arg('--seeds', 2)))
+        : (process.argv.includes('--check3') ? buildCheck3 : buildCheck2)(R, date, Number(arg('--seeds', 10)));
       fs.writeFileSync(path.join(out, 'check.json'), JSON.stringify(run));
       for (const t of run.tasks) {
         const own = run.attempts.filter((a) => a.task === t.id);
