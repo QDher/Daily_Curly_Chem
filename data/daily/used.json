@@ -79,7 +79,12 @@
   "CCOC(C)([O-])CC(=O)c1c(O)cc(OC)c(C)c1OC>CC[O-].COc1cc(O)c(C(=O)CC(C)=O)c(OC)c1C",
   "COc1cc(O)c(C(=O)CC(C)=O)c(OC)c1C>COc1cc2c(c(OC)c1C)C(=O)CC(C)(O)O2",
   "CC(=O)C(C)=O.NCCc1c[nH]c2ccccc12>CC(=O)C(C)([O-])[NH2+]CCc1c[nH]c2ccccc12",
-  "CC(=O)C(C)(O)NCCc1c[nH]c2ccccc12>CC(=O)C(C)=[NH+]CCc1c[nH]c2ccccc12.[OH-]"
+  "CC(=O)C(C)(O)NCCc1c[nH]c2ccccc12>CC(=O)C(C)=[NH+]CCc1c[nH]c2ccccc12.[OH-]",
+  "CC(O)N(C)C>C[CH+]N(C)C.[OH-]",
+  "COC(=O)C(C(=O)OC)C(C)[NH+](C)C.COC(=O)CC(=O)OC>CC=C(C(=O)OC)C(=O)OC.CNC.COC(=O)CC(=O)[OH+]C",
+  "CC(=O)C(C)=[NH+]CCc1c[nH]c2ccccc12>CC(=O)C1(C)NCC[C+]2c3ccccc3NC21",
+  "CC(=O)C(C)=O.CC(=O)C1(C)NCC[C+]2c3ccccc3NC21>CC(=O)C(C)=[OH+].CC(=O)C1(C)NCCc2c1[nH]c1ccccc21",
+  "COC(=O)C1C(=O)N2CCCC2N2CCCC12.[OH-]>COC([O-])(O)C1C(=O)N2CCCC2N2CCCC12"
  ],
  "copies": [
   "CC(=O)OC1CC2OC(=O)CC2C1C=O",
@@ -166,6 +171,11 @@
   "COc1cc(O)c(C(C)=O)c(OC)c1C",
   "COc1cc2oc(C)cc(=O)c2c(OC)c1C",
   "CCOC(C)=O",
-  "NCC1CCC1"
+  "NCC1CCC1",
+  "CC=C(C(=O)OC)C(=O)OC",
+  "COC(=O)CC(=O)OC",
+  "CC(O)N(C)C",
+  "COc1cc(O)c(C(=O)CC(C)=O)c(OC)c1C",
+  "COc1cc2c(c(OC)c1C)C(=O)CC(C)(O)O2"
  ]
 }

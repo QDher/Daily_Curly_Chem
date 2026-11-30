@@ -1,5 +1,5 @@
 {
- "date": "2026-11-28",
+ "date": "2026-11-29",
  "note": "Daily set built by tools/make_daily.js.",
  "found": {
   "arrows": 5,
@@ -11,23 +11,76 @@
  },
  "tasks": [
   {
-   "id": "d20261128-a1",
+   "id": "d20261129-a1",
    "type": "T1",
    "source": {
-    "site": "onepot",
-    "problem": "rscadv2024-johnson-claisen-arylcyclohexenol-mesembranol",
-    "date": "2026-11-27"
+    "site": "namerxn",
+    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
+    "date": "2026-11-28"
    },
-   "conditions": "Triethyl orthoacetate (10 equiv), DIPEA (10 equiv), Anhydrous Na₂SO₄ (0.66 equiv); sealed tube, 152 °C (oil bath), 48 h; cooled to room temperature, 2 N HCl, 30 min; extraction with EtOAc",
+   "conditions": "dimethyl malonate, dimethylamine (Me₂NH, catalytic)",
    "start": [
-    "C=C(OCC)OC1CCCC(c2ccc(OC)c(OC)c2)=C1"
+    "CC(O)N(C)C"
    ],
    "reference": [
     {
      "from": {
       "bond": [
-       "s0a0",
-       "s0a1"
+       "s0a1",
+       "s0a2"
+      ]
+     },
+     "to": {
+      "atom": "s0a2"
+     }
+    }
+   ],
+   "expected": [
+    "CC=[N+](C)C",
+    "C[CH+]N(C)C",
+    "C[CH+]N(C)C.[OH-]"
+   ]
+  },
+  {
+   "id": "d20261129-c1",
+   "type": "T2",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
+    "date": "2026-11-28"
+   },
+   "target": "CC=C(C(=O)OC)C(=O)OC"
+  },
+  {
+   "id": "d20261129-a2",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
+    "date": "2026-11-28"
+   },
+   "conditions": "dimethyl malonate, dimethylamine (Me₂NH, catalytic). Draw the hydrogen you need first (button H).",
+   "start": [
+    "CC([NH+](C)C)C(C(=O)OC)C(=O)OC",
+    "COC(=O)CC(=O)OC"
+   ],
+   "drawH": [
+    "s0a5"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a1"
+     },
+     "to": {
+      "atom": "h1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a5",
+       "h1"
       ]
      },
      "to": {
@@ -40,73 +93,8 @@
     {
      "from": {
       "bond": [
-       "s0a5",
-       "s0a6"
-      ]
-     },
-     "to": {
-      "bond": [
-       "s0a21",
-       "s0a6"
-      ]
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a10",
-       "s0a21"
-      ]
-     },
-     "to": {
-      "atom": "s0a0",
-      "via": "s0a10"
-     }
-    }
-   ],
-   "expected": [
-    "CCOC(=O)CC1(c2ccc(OC)c(OC)c2)C=CCCC1"
-   ]
-  },
-  {
-   "id": "d20261128-c1",
-   "type": "T2",
-   "source": {
-    "site": "onepot",
-    "problem": "rscadv2024-johnson-claisen-arylcyclohexenol-mesembranol",
-    "date": "2026-11-27"
-   },
-   "target": "COc1ccc(C2=CC(O)CCC2)cc1OC"
-  },
-  {
-   "id": "d20261128-a2",
-   "type": "T1",
-   "source": {
-    "site": "onepot",
-    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
-    "date": "2026-11-27"
-   },
-   "conditions": "NaH (60% dispersion, 4.0 equiv), Ethyl acetate (3.0 equiv, added after 10 min); THF, 0 °C, then room temperature, 19 h",
-   "start": [
-    "CCOC([O-])(C)CC(=O)c1c(O)cc(OC)c(C)c1OC"
-   ],
-   "reference": [
-    {
-     "from": {
-      "lp": "s0a4"
-     },
-     "to": {
-      "bond": [
-       "s0a3",
-       "s0a4"
-      ]
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a2",
-       "s0a3"
+       "s0a1",
+       "s0a2"
       ]
      },
      "to": {
@@ -115,89 +103,22 @@
     }
    ],
    "expected": [
-    "CC(=O)CC(=O)c1c(O)cc(OC)c(C)c1OC",
-    "CC[O-].COc1cc(O)c(C(=O)CC(C)=O)c(OC)c1C"
+    "CC=C(C(=O)OC)C(=O)OC",
+    "CC=C(C(=O)OC)C(=O)OC.CNC.COC(=O)CC(=O)[OH+]C"
    ]
   },
   {
-   "id": "d20261128-c2",
+   "id": "d20261129-c2",
    "type": "T2",
    "source": {
-    "site": "onepot",
-    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
-    "date": "2026-11-27"
+    "site": "namerxn",
+    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
+    "date": "2026-11-28"
    },
-   "target": "COc1cc(O)c(C(C)=O)c(OC)c1C"
+   "target": "COC(=O)CC(=O)OC"
   },
   {
-   "id": "d20261128-a3",
-   "type": "T1",
-   "source": {
-    "site": "onepot",
-    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
-    "date": "2026-11-27"
-   },
-   "conditions": "Concentrated HCl (6 equiv); 0 °C, then room temperature, at least 6 h; poured into ice water, extracted with EtOAc",
-   "start": [
-    "CC(=O)CC(=O)c1c(O)cc(OC)c(C)c1OC"
-   ],
-   "reference": [
-    {
-     "from": {
-      "bond": [
-       "s0a1",
-       "s0a2"
-      ]
-     },
-     "to": {
-      "atom": "s0a8",
-      "via": "s0a1"
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a7",
-       "s0a8"
-      ]
-     },
-     "to": {
-      "bond": [
-       "s0a7",
-       "s0a9"
-      ]
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a7",
-       "s0a9"
-      ]
-     },
-     "to": {
-      "atom": "s0a2",
-      "via": "s0a7"
-     }
-    }
-   ],
-   "expected": [
-    "CC1(O)CC(=O)c2c(OC)c(C)c(OC)cc2O1",
-    "COc1cc2c(c(OC)c1C)C(=O)CC(C)(O)O2"
-   ]
-  },
-  {
-   "id": "d20261128-c3",
-   "type": "T2",
-   "source": {
-    "site": "onepot",
-    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
-    "date": "2026-11-27"
-   },
-   "target": "COc1cc2oc(C)cc(=O)c2c(OC)c1C"
-  },
-  {
-   "id": "d20261128-a4",
+   "id": "d20261129-a3",
    "type": "T1",
    "source": {
     "site": "onepot",
@@ -206,67 +127,19 @@
    },
    "conditions": "2,3-butanedione; MeOH with acid (see SI), 60 °C",
    "start": [
-    "NCCc1c[nH]c2ccccc12",
-    "CC(=O)C(C)=O"
+    "CC(=O)C(C)=[NH+]CCc1c[nH]c2ccccc12"
    ],
    "reference": [
     {
      "from": {
-      "lp": "s0a0"
-     },
-     "to": {
-      "atom": "s1a1"
-     }
-    },
-    {
-     "from": {
       "bond": [
-       "s1a1",
-       "s1a2"
+       "s0a8",
+       "s0a9"
       ]
      },
      "to": {
-      "atom": "s1a2"
-     }
-    }
-   ],
-   "expected": [
-    "CC(=O)C(C)(O)NCCc1c[nH]c2ccccc12",
-    "CC(=O)C(C)([O-])[NH2+]CCc1c[nH]c2ccccc12"
-   ]
-  },
-  {
-   "id": "d20261128-c4",
-   "type": "T2",
-   "source": {
-    "site": "onepot",
-    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
-    "date": "2026-11-27"
-   },
-   "target": "CCOC(C)=O"
-  },
-  {
-   "id": "d20261128-a5",
-   "type": "T1",
-   "source": {
-    "site": "onepot",
-    "problem": "jacs2019-pictet-spengler-diketone-arborisidine",
-    "date": "2026-11-07"
-   },
-   "conditions": "2,3-butanedione; MeOH with acid (see SI), 60 °C",
-   "start": [
-    "CC(=O)C(C)(O)NCCc1c[nH]c2ccccc12"
-   ],
-   "reference": [
-    {
-     "from": {
-      "lp": "s0a6"
-     },
-     "to": {
-      "bond": [
-       "s0a3",
-       "s0a6"
-      ]
+      "atom": "s0a3",
+      "via": "s0a9"
      }
     },
     {
@@ -282,20 +155,124 @@
     }
    ],
    "expected": [
-    "CC(=O)C(C)=[NH+]CCc1c[nH]c2ccccc12",
-    "CC(=O)C(C)=NCCc1c[nH]c2ccccc12",
-    "CC(=O)C(C)=[NH+]CCc1c[nH]c2ccccc12.[OH-]"
+    "CC(=O)C1(C)NCC[C+]2c3ccccc3NC21",
+    "CC(=O)C1(C)NCCC2=C3C=CC=CC3=[NH+]C21"
    ]
   },
   {
-   "id": "d20261128-c5",
+   "id": "d20261129-c3",
    "type": "T2",
    "source": {
     "site": "namerxn",
-    "problem": "smn-demjanov-rearrangement-cyclopentanol",
+    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
+    "date": "2026-11-28"
+   },
+   "target": "CC(O)N(C)C"
+  },
+  {
+   "id": "d20261129-a4",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "jacs2019-pictet-spengler-diketone-arborisidine",
+    "date": "2026-11-07"
+   },
+   "conditions": "2,3-butanedione; MeOH with acid (see SI), 60 °C. Draw the hydrogen you need first (button H).",
+   "start": [
+    "CC(=O)C1(C)NCC[C+]2c3ccccc3NC21",
+    "CC(=O)C(C)=O"
+   ],
+   "drawH": [
+    "s0a16"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a2"
+     },
+     "to": {
+      "atom": "h1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a16",
+       "h1"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s0a16",
+       "s0a8"
+      ]
+     }
+    }
+   ],
+   "expected": [
+    "CC(=O)C1(C)NCCc2c1[nH]c1ccccc21",
+    "CC(=O)C(C)=[OH+].CC(=O)C1(C)NCCc2c1[nH]c1ccccc21"
+   ]
+  },
+  {
+   "id": "d20261129-c4",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
     "date": "2026-11-27"
    },
-   "target": "NCC1CCC1"
+   "target": "COc1cc(O)c(C(=O)CC(C)=O)c(OC)c1C"
+  },
+  {
+   "id": "d20261129-a5",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "anie2026-saponification-decarboxylation-tetraponerine",
+    "date": "2026-11-07"
+   },
+   "conditions": "NaOH (1 M, aq.); THF, rt, 1 h",
+   "start": [
+    "COC(=O)C1C2CCCN2C2CCCN2C1=O",
+    "[OH-]"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a0"
+     },
+     "to": {
+      "atom": "s0a2"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a2",
+       "s0a3"
+      ]
+     },
+     "to": {
+      "atom": "s0a3"
+     }
+    }
+   ],
+   "expected": [
+    "COC([O-])(O)C1C2CCCN2C2CCCN2C1=O",
+    "COC(O)(O)C1C2CCCN2C2CCCN2C1=O",
+    "COC([O-])(O)C1C(=O)N2CCCC2N2CCCC12"
+   ]
+  },
+  {
+   "id": "d20261129-c5",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
+    "date": "2026-11-27"
+   },
+   "target": "COc1cc2c(c(OC)c1C)C(=O)CC(C)(O)O2"
   }
  ]
 }

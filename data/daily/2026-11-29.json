@@ -1,0 +1,278 @@
+{
+ "date": "2026-11-29",
+ "note": "Daily set built by tools/make_daily.js.",
+ "found": {
+  "arrows": 5,
+  "copies": 5
+ },
+ "versions": {
+  "solver": "0.2.0",
+  "recognize": "0.6.0"
+ },
+ "tasks": [
+  {
+   "id": "d20261129-a1",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
+    "date": "2026-11-28"
+   },
+   "conditions": "dimethyl malonate, dimethylamine (Me₂NH, catalytic)",
+   "start": [
+    "CC(O)N(C)C"
+   ],
+   "reference": [
+    {
+     "from": {
+      "bond": [
+       "s0a1",
+       "s0a2"
+      ]
+     },
+     "to": {
+      "atom": "s0a2"
+     }
+    }
+   ],
+   "expected": [
+    "CC=[N+](C)C",
+    "C[CH+]N(C)C",
+    "C[CH+]N(C)C.[OH-]"
+   ]
+  },
+  {
+   "id": "d20261129-c1",
+   "type": "T2",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
+    "date": "2026-11-28"
+   },
+   "target": "CC=C(C(=O)OC)C(=O)OC"
+  },
+  {
+   "id": "d20261129-a2",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
+    "date": "2026-11-28"
+   },
+   "conditions": "dimethyl malonate, dimethylamine (Me₂NH, catalytic). Draw the hydrogen you need first (button H).",
+   "start": [
+    "CC([NH+](C)C)C(C(=O)OC)C(=O)OC",
+    "COC(=O)CC(=O)OC"
+   ],
+   "drawH": [
+    "s0a5"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a1"
+     },
+     "to": {
+      "atom": "h1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a5",
+       "h1"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s0a1",
+       "s0a5"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a1",
+       "s0a2"
+      ]
+     },
+     "to": {
+      "atom": "s0a2"
+     }
+    }
+   ],
+   "expected": [
+    "CC=C(C(=O)OC)C(=O)OC",
+    "CC=C(C(=O)OC)C(=O)OC.CNC.COC(=O)CC(=O)[OH+]C"
+   ]
+  },
+  {
+   "id": "d20261129-c2",
+   "type": "T2",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
+    "date": "2026-11-28"
+   },
+   "target": "COC(=O)CC(=O)OC"
+  },
+  {
+   "id": "d20261129-a3",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "jacs2019-pictet-spengler-diketone-arborisidine",
+    "date": "2026-11-07"
+   },
+   "conditions": "2,3-butanedione; MeOH with acid (see SI), 60 °C",
+   "start": [
+    "CC(=O)C(C)=[NH+]CCc1c[nH]c2ccccc12"
+   ],
+   "reference": [
+    {
+     "from": {
+      "bond": [
+       "s0a8",
+       "s0a9"
+      ]
+     },
+     "to": {
+      "atom": "s0a3",
+      "via": "s0a9"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a3",
+       "s0a5"
+      ]
+     },
+     "to": {
+      "atom": "s0a5"
+     }
+    }
+   ],
+   "expected": [
+    "CC(=O)C1(C)NCC[C+]2c3ccccc3NC21",
+    "CC(=O)C1(C)NCCC2=C3C=CC=CC3=[NH+]C21"
+   ]
+  },
+  {
+   "id": "d20261129-c3",
+   "type": "T2",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
+    "date": "2026-11-28"
+   },
+   "target": "CC(O)N(C)C"
+  },
+  {
+   "id": "d20261129-a4",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "jacs2019-pictet-spengler-diketone-arborisidine",
+    "date": "2026-11-07"
+   },
+   "conditions": "2,3-butanedione; MeOH with acid (see SI), 60 °C. Draw the hydrogen you need first (button H).",
+   "start": [
+    "CC(=O)C1(C)NCC[C+]2c3ccccc3NC21",
+    "CC(=O)C(C)=O"
+   ],
+   "drawH": [
+    "s0a16"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a2"
+     },
+     "to": {
+      "atom": "h1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a16",
+       "h1"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s0a16",
+       "s0a8"
+      ]
+     }
+    }
+   ],
+   "expected": [
+    "CC(=O)C1(C)NCCc2c1[nH]c1ccccc21",
+    "CC(=O)C(C)=[OH+].CC(=O)C1(C)NCCc2c1[nH]c1ccccc21"
+   ]
+  },
+  {
+   "id": "d20261129-c4",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
+    "date": "2026-11-27"
+   },
+   "target": "COc1cc(O)c(C(=O)CC(C)=O)c(OC)c1C"
+  },
+  {
+   "id": "d20261129-a5",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "anie2026-saponification-decarboxylation-tetraponerine",
+    "date": "2026-11-07"
+   },
+   "conditions": "NaOH (1 M, aq.); THF, rt, 1 h",
+   "start": [
+    "COC(=O)C1C2CCCN2C2CCCN2C1=O",
+    "[OH-]"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a0"
+     },
+     "to": {
+      "atom": "s0a2"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a2",
+       "s0a3"
+      ]
+     },
+     "to": {
+      "atom": "s0a3"
+     }
+    }
+   ],
+   "expected": [
+    "COC([O-])(O)C1C2CCCN2C2CCCN2C1=O",
+    "COC(O)(O)C1C2CCCN2C2CCCN2C1=O",
+    "COC([O-])(O)C1C(=O)N2CCCC2N2CCCC12"
+   ]
+  },
+  {
+   "id": "d20261129-c5",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
+    "date": "2026-11-27"
+   },
+   "target": "COc1cc2c(c(OC)c1C)C(=O)CC(C)(O)O2"
+  }
+ ]
+}
