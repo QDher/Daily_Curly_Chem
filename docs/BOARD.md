@@ -30,7 +30,7 @@ Last updated: 2026-11-26 (people side: boundary panel and two-phase stopping rul
 
 | Files | Side | What | Since | Until |
 |---|---|---|---|---|
-| – | – | none in progress | – | – |
+| `src/recognize.js`, `test/test_recognize.js`, `docs/RECOGNITION.md`, fixtures `reads` | agent side (request R7 of the people side, user: "take on R7") | hydrogens written with a letter ("OH" for an O): `h` in the labels of the output; written hydrogens that the atom cannot hold are kept or the atom is marked, measured on people's fixtures first | 2026-11-30 | this push |
 
 Note (people side, 2026-11-30, decision 84): `tools/agent_review_page.html` changed from the people-side session at the user's request: a boundary panel is shown only on its date, with a tick box in the runs table. Published to the review page the same day.
 
