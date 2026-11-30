@@ -5,7 +5,8 @@
 // To run after each change of tools/agent_ink.js, src/recognize.js or data/ink_profile.json. Nothing is written.
 // Decision 81: two columns on double bonds of the drawings read exactly (tools/double_bonds.js): centring of a double
 // bond to a letter outside a ring (median; 0 = the two lines on either side of the axis to the letter, 0.5 = one line
-// on it) and the share of ring second lines drawn inside the ring.
+// on it) and the share of ring second lines drawn inside the ring. Decision 85: the length of the second line of a C=O
+// outside rings over the other line (median).
 const path = require('path');
 const initRDKit = require('@rdkit/rdkit');
 const Scene = require('../src/scene.js');
@@ -35,7 +36,7 @@ function measure(strokes, r, acc) {
     acc.letterHeight.push((Math.max(...ys) - Math.min(...ys)) / L);
   }
 }
-const newRow = () => ({ n: 0, kinds: {}, acc: Object.fromEntries(MEASURES.map((k) => [k, []])), centring: [], inside: [] });
+const newRow = () => ({ n: 0, kinds: {}, acc: Object.fromEntries(MEASURES.map((k) => [k, []])), centring: [], inside: [], co: [] });
 
 initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rdkit')), f) }).then((R) => {
   const err = process.stderr.write;
@@ -48,7 +49,7 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     const k = kind(r, want, asked);
     row.n += 1; row.kinds[k] = (row.kinds[k] || 0) + 1;
     measure(strokes, r, row.acc);
-    if (k === 'exact') for (const x of DoubleBonds.sides(r, strokes, false)) { if (x.kind === 'letter') row.centring.push(x.c); else row.inside.push(x.inside ? 1 : 0); }
+    if (k === 'exact') for (const x of DoubleBonds.sides(r, strokes, false)) { if (x.kind === 'letter') { row.centring.push(x.c); if (x.el === 'O' && x.ratio !== null) row.co.push(x.ratio); } else row.inside.push(x.inside ? 1 : 0); }
     return k;
   };
   const fixtures = ['drawings_2026-11-20.json', 'drawings_2026-11-25.json'].flatMap((f) => require(path.join('..', 'test', 'fixtures', f)).drawings);
@@ -98,12 +99,12 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     }
   }
   console.log('Recognizer ' + Recognize.VERSION + ', agent ink ' + Ink.VERSION + ', ' + targets.length + ' structures copied by people, ' + seeds + ' seeds per tester');
-  console.log('| Writer | Read exactly | Atoms differ | Bonds differ | Joint gap | Wobble | Letter height | Stroke length | Double bond to a letter: centring | Ring second lines inside |');
-  console.log('|---|---|---|---|---|---|---|---|---|---|');
+  console.log('| Writer | Read exactly | Atoms differ | Bonds differ | Joint gap | Wobble | Letter height | Stroke length | Double bond to a letter: centring | Ring second lines inside | C=O second line over the other |');
+  console.log('|---|---|---|---|---|---|---|---|---|---|---|');
   for (const [name, r] of Object.entries(rows)) {
     const k = (x) => (r.kinds[x] || 0);
     const inside = r.inside.length ? r.inside.filter(Boolean).length + '/' + r.inside.length + ' (' + Math.round((100 * r.inside.filter(Boolean).length) / r.inside.length) + ' %)' : '–';
-    console.log('| ' + name + ' | ' + k('exact') + '/' + r.n + ' (' + Math.round((100 * k('exact')) / r.n) + ' %) | ' + k('atoms') + ' | ' + k('bonds') + ' | ' + MEASURES.map((m) => median(r.acc[m])).join(' | ') + ' | ' + median(r.centring) + ' (' + r.centring.length + ') | ' + inside + ' |');
+    console.log('| ' + name + ' | ' + k('exact') + '/' + r.n + ' (' + Math.round((100 * k('exact')) / r.n) + ' %) | ' + k('atoms') + ' | ' + k('bonds') + ' | ' + MEASURES.map((m) => median(r.acc[m])).join(' | ') + ' | ' + median(r.centring) + ' (' + r.centring.length + ') | ' + inside + ' | ' + median(r.co) + ' (' + r.co.length + ') |');
   }
   console.log('Medians, in bond lengths of the drawing (wobble: deviation over the chord); the last two columns on drawings read exactly. The fixtures of people include the drawings the recognizer was tuned on.');
 });

@@ -6,7 +6,8 @@
 // one element is left for the handwritten letters (source "target": these are the letters the recognizer misreads).
 // 0.2.0 (decision 81): double bonds of drawings read exactly (tools/double_bonds.js): doubleCentring (a double bond
 // to a letter outside a ring: 0 = its two lines on either side of the axis to the letter, 0.5 = one line on the axis)
-// and ringInside (share of the second lines of ring double bonds drawn inside the ring; { n, share }).
+// and ringInside (share of the second lines of ring double bonds drawn inside the ring; { n, share }). 0.3.0 (decision 85):
+// secondLineLengthCO, the second line of a C=O outside rings over the other line (both measured inside the bond).
 // Run: node tools/ink_stats.js [--write]. Without --write only the counts are printed.
 const fs = require('fs');
 const path = require('path');
@@ -15,7 +16,7 @@ const Scene = require('../src/scene.js');
 const Recognize = require('../src/recognize.js');
 const DoubleBonds = require('./double_bonds.js');
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const pathLen = (s) => s.slice(1).reduce((t, p, i) => t + dist(s[i], p), 0);
@@ -51,6 +52,7 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
       if (exact) {
         for (const x of DoubleBonds.sides(r, strokes, !!d.base)) {
           if (x.kind === 'letter') put(ptr, 'doubleCentring', x.c);
+          if (x.kind === 'letter' && x.el === 'O' && x.ratio !== null) put(ptr, 'secondLineLengthCO', x.ratio);
           else (((shares[ptr] = shares[ptr] || {}).ringInside = shares[ptr].ringInside || [])).push(x.inside ? 1 : 0);
         }
       }
@@ -111,7 +113,7 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     }
   }
   const profile = { version: VERSION, recognizer: Recognize.VERSION, made: new Date().toISOString().slice(0, 10), drawings,
-    note: 'Distributions of the ink of people per pointer type, in bond lengths of the drawing (wobble: largest deviation over the chord; secondLineLength: shorter line over longer; secondLineShift: centre of the second line along the first, 0 = centred; doubleCentring: double bond to a letter outside a ring, 0 = its two lines on either side of the axis to the letter, 0.5 = one line on the axis; ringInside: share of ring second lines drawn inside the ring, drawings read exactly). From test/fixtures/drawings_*.json with tools/ink_stats.js. Few testers: one pen and touch, one mouse.',
+    note: 'Distributions of the ink of people per pointer type, in bond lengths of the drawing (wobble: largest deviation over the chord; secondLineLength: shorter line over longer; secondLineShift: centre of the second line along the first, 0 = centred; doubleCentring: double bond to a letter outside a ring, 0 = its two lines on either side of the axis to the letter, 0.5 = one line on the axis; ringInside: share of ring second lines drawn inside the ring; secondLineLengthCO: second line of a C=O outside rings over the other line; drawings read exactly). From test/fixtures/drawings_*.json with tools/ink_stats.js. Few testers: one pen and touch, one mouse.',
     pointers: Object.fromEntries(Object.keys(stats).sort().map((p) => [p, Object.assign(Object.fromEntries(Object.keys(stats[p]).sort().map((k) => [k, quantiles(stats[p][k])])),
       shares[p] && shares[p].ringInside ? { ringInside: { n: shares[p].ringInside.length, share: r3(shares[p].ringInside.reduce((a, b) => a + b, 0) / shares[p].ringInside.length) } } : {})])) };
   const byLabel = {};

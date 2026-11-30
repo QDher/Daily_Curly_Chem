@@ -1,9 +1,9 @@
 {
- "version": "0.2.0",
+ "version": "0.3.0",
  "recognizer": "0.6.0",
- "made": "2026-11-29",
+ "made": "2026-11-30",
  "drawings": 203,
- "note": "Distributions of the ink of people per pointer type, in bond lengths of the drawing (wobble: largest deviation over the chord; secondLineLength: shorter line over longer; secondLineShift: centre of the second line along the first, 0 = centred; doubleCentring: double bond to a letter outside a ring, 0 = its two lines on either side of the axis to the letter, 0.5 = one line on the axis; ringInside: share of ring second lines drawn inside the ring, drawings read exactly). From test/fixtures/drawings_*.json with tools/ink_stats.js. Few testers: one pen and touch, one mouse.",
+ "note": "Distributions of the ink of people per pointer type, in bond lengths of the drawing (wobble: largest deviation over the chord; secondLineLength: shorter line over longer; secondLineShift: centre of the second line along the first, 0 = centred; doubleCentring: double bond to a letter outside a ring, 0 = its two lines on either side of the axis to the letter, 0.5 = one line on the axis; ringInside: share of ring second lines drawn inside the ring; secondLineLengthCO: second line of a C=O outside rings over the other line; drawings read exactly). From test/fixtures/drawings_*.json with tools/ink_stats.js. Few testers: one pen and touch, one mouse.",
  "pointers": {
   "mouse": {
    "bondLength": {
@@ -53,6 +53,14 @@
     "p50": 0.897,
     "p75": 0.966,
     "p90": 0.973
+   },
+   "secondLineLengthCO": {
+    "n": 10,
+    "p10": 0.817,
+    "p25": 0.837,
+    "p50": 0.881,
+    "p75": 0.901,
+    "p90": 0.954
    },
    "secondLineShift": {
     "n": 13,
@@ -132,6 +140,14 @@
     "p75": 0.931,
     "p90": 0.968
    },
+   "secondLineLengthCO": {
+    "n": 56,
+    "p10": 0.844,
+    "p25": 0.884,
+    "p50": 0.923,
+    "p75": 0.951,
+    "p90": 0.987
+   },
    "secondLineShift": {
     "n": 169,
     "p10": -0.08,
@@ -157,7 +173,7 @@
     "p90": 0.097
    },
    "ringInside": {
-    "n": 83,
+    "n": 85,
     "share": 0.976
    }
   },
@@ -209,6 +225,14 @@
     "p50": 0.883,
     "p75": 0.965,
     "p90": 0.987
+   },
+   "secondLineLengthCO": {
+    "n": 4,
+    "p10": 0.853,
+    "p25": 0.915,
+    "p50": 0.923,
+    "p75": 0.956,
+    "p90": 0.956
    },
    "secondLineShift": {
     "n": 14,
@@ -283,6 +307,14 @@
     "p50": 0.907,
     "p75": 0.978,
     "p90": 0.994
+   },
+   "secondLineLengthCO": {
+    "n": 4,
+    "p10": 0.842,
+    "p25": 0.951,
+    "p50": 0.971,
+    "p75": 0.992,
+    "p90": 0.992
    },
    "secondLineShift": {
     "n": 6,

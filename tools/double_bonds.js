@@ -8,10 +8,12 @@
 // - bond in a ring: the second line is the one of the two strokes that runs along the bond over the shorter length;
 //   inside = it lies, with respect to the other line, on the side of the centre of the smallest ring (judged against
 //   the other line, not the axis, which an imprecise drawing can place between the two lines).
+// 0.2.0 (decision 85): every entry also has `ratio`, the length along the bond (inside the bond) of the shorter of the
+// two lines over that of the longer one: the second line's length as people draw it.
 // Atoms of the reading are in scene units (bond length 1.5) unless the drawing was made on a shown structure.
 'use strict';
 
-const VERSION = '0.1.1';
+const VERSION = '0.2.0';
 
 // atoms of the smallest ring through a bond (shortest other path between its ends, up to 8 atoms), or null
 function ringOf(scene, bond) {
@@ -62,14 +64,16 @@ function sides(result, strokes, base) {
     if (g.length < 2) continue;
     const [d1, d2] = g.map((v) => v.d.reduce((s, x) => s + x, 0) / v.d.length);
     const span = g.map((v) => Math.max(...v.t) - Math.min(...v.t));
+    const inside = g.map((v) => Math.min(1, Math.max(...v.t)) - Math.max(0, Math.min(...v.t)));
+    const ratio = Math.max(...inside) > 0 ? Math.round((1000 * Math.min(...inside)) / Math.max(...inside)) / 1000 : null;
     if (Math.abs(d1 - d2) < 0.03) continue;
     if (ring) {
       const cx = ring.reduce((s, id) => s + at.get(id).x, 0) / ring.length, cy = ring.reduce((s, id) => s + at.get(id).y, 0) / ring.length;
       const toCentre = (cx - A.x) * -uy + (cy - A.y) * ux;
       const [second, main] = span[0] < span[1] ? [d1, d2] : [d2, d1];
-      out.push({ kind: 'ring', inside: Math.sign(second - main) === Math.sign(toCentre), d1, d2, ring: ring.length });
+      out.push({ kind: 'ring', inside: Math.sign(second - main) === Math.sign(toCentre), d1, d2, ring: ring.length, ratio });
     } else {
-      out.push({ kind: 'letter', c: Math.abs(d1 + d2) / (2 * Math.abs(d1 - d2)), d1, d2, el: A.el !== 'C' ? A.el : B.el });
+      out.push({ kind: 'letter', c: Math.abs(d1 + d2) / (2 * Math.abs(d1 - d2)), d1, d2, el: A.el !== 'C' ? A.el : B.el, ratio });
     }
   }
   return out;

@@ -366,7 +366,8 @@ test('ink 0.5.0: boundary attempts in about 20 % (precise) and 40 % (imprecise) 
       ok(out.boundary.value >= lo && out.boundary.value <= hi, name + ' value ' + JSON.stringify(out.boundary));
     }
     ok(Math.abs(b / 400 - rate) < 0.06, name + ': ' + b + ' of 400');
-    ok(seen.size === 3, name + ': measures ' + [...seen].join());
+    // the only double bond of this structure is a C=O: no length boundary on it (ink 0.12.0, decision 85)
+    ok(seen.size === 2 && seen.has('letterGap') && seen.has('secondLineSpacing'), name + ': measures ' + [...seen].join());
   }
   // a structure without labels or multiple bonds has no measure to vary
   const plain = { atoms: [{ id: 'c1', el: 'C', q: 0, h: 3, x: 0, y: 0 }, { id: 'c2', el: 'C', q: 0, h: 3, x: 1.5, y: 0 }], bonds: [{ a: 'c1', b: 'c2', order: 1 }] };
@@ -654,6 +655,35 @@ test('drawing check: finer drawings at the values of phase 1 (6 per value, four 
   const rows = require('../tools/agent_boundaries.js').rulesTable(path.join(out, 'runs'), path.join(out, 'answers'));
   ok(rows.length === 3 && rows.every((r) => r.n === 16 && r.agree === 16), 'agreement table');
   fs.rmSync(out, { recursive: true, force: true });
+});
+
+test('ink 0.12.0: the second line of a C=O is drawn from people\'s C=O lines (not shortened like an inner line); length boundary attempts leave a C=O alone', () => {
+  const DB = require('../tools/double_bonds.js');
+  const Rec = require('../src/recognize.js');
+  // acetone and benzaldehyde laid out with bond length 1.5
+  const acetone = { atoms: [{ id: 'a', el: 'C', h: 3, x: -1.3, y: -0.75 }, { id: 'b', el: 'C', h: 0, x: 0, y: 0 }, { id: 'c', el: 'C', h: 3, x: 1.3, y: -0.75 }, { id: 'o', el: 'O', h: 0, x: 0, y: 1.5 }].map((x) => Object.assign({ q: 0 }, x)),
+    bonds: [{ a: 'a', b: 'b', order: 1 }, { a: 'b', b: 'c', order: 1 }, { a: 'b', b: 'o', order: 2 }] };
+  const ratios = [];
+  for (const name of ['john0006', 'john0007', 'john0008', 'john0009']) for (let seed = 1; seed <= 10; seed++) {
+    const dr = Ink.drawing(Ink.writer(name), Ink.seedOf(name, 'acetone', seed));
+    const s = Ink.structure(dr, acetone, box, {});
+    ok(!s.boundary || s.boundary.name !== 'secondLineLength', 'no length boundary on a C=O');
+    const strokes = s.strokes.map((st) => st.map((p) => (Array.isArray(p) ? { x: p[0], y: p[1] } : p)));
+    const r = Rec.recognize(strokes, { nominal: 1.5, labels: s.typed });
+    for (const x of DB.sides(r, strokes, false)) if (x.kind === 'letter' && x.el === 'O' && x.ratio !== null) ratios.push(x.ratio);
+  }
+  ratios.sort((x, y) => x - y);
+  const med = ratios[Math.floor(ratios.length / 2)];
+  ok(ratios.length >= 20 && med >= 0.8, 'C=O second line over the other: median ' + (med || 0).toFixed(2) + ' of ' + ratios.length);
+  // panel drawings: a C=O that is not the panel bond is drawn at people's C=O median, the panel bond at the value asked
+  const scene = { atoms: acetone.atoms.concat([{ id: 'd', el: 'C', q: 0, h: 2, x: 2.6, y: 0 }, { id: 'e', el: 'C', q: 0, h: 2, x: 3.9, y: -0.75 }]), bonds: acetone.bonds.concat([{ a: 'c', b: 'd', order: 2 }, { a: 'd', b: 'e', order: 1 }]) };
+  const chord = (st) => Math.hypot(st[st.length - 1].x - st[0].x, st[st.length - 1].y - st[0].y);
+  const out = Ink.panelCopy(scene, box, { name: 'secondLineLength', value: 0.3, bond: ['c', 'd'] }, 3);
+  const second = out.strokes.slice(scene.bonds.length);
+  ok(second.length === 2, 'two second lines');
+  const [coLine, ccLine] = [second[0], second[1]];
+  ok(chord(coLine) / chord(out.strokes[2]) > 0.8, 'C=O second line ' + (chord(coLine) / chord(out.strokes[2])).toFixed(2));
+  ok(Math.abs(chord(ccLine) / chord(out.strokes[3]) - 0.3) < 0.05, 'panel C=C second line ' + (chord(ccLine) / chord(out.strokes[3])).toFixed(2));
 });
 
 test('ink 0.11.0: ring second lines inside the ring; a double bond to a letter drawn as a pair around the axis to the letter (measured as people are, tools/double_bonds.js)', () => {

@@ -41,12 +41,15 @@
 // inside the smallest ring (people: 97 % inside; testers with ink 0.10 between 29 and 73 %, mixed in most drawings); a
 // double bond to a letter outside a ring is drawn as its own stroke and the pair of lines is placed around the axis to
 // the letter, by the centring of people (doubleCentring of data/ink_profile.json; 0 = the two lines on either side of
-// the axis, 0.5 = the bond on the axis and the second line beside it, as before).
+// the axis, 0.5 = the bond on the axis and the second line beside it, as before). Ink 0.12.0 (decision 85): a C=O
+// outside rings has no cis or trans side, so its second line is not shortened like an inner line: its length comes from
+// people's C=O lines (secondLineLengthCO of data/ink_profile.json, median about 0.9 of the bond) instead of the lengths
+// of all second lines (which include ring inner lines); boundary attempts on the length vary only the other bonds.
 // Not a model of real handwriting. All randomness comes from seeds: the same writer, task and seed give the
 // same ink. Coordinates are in scene units (bond length of rendered structures 1.5).
 'use strict';
 
-const VERSION = '0.11.0';
+const VERSION = '0.12.0';
 
 // Named testers (john0002, john0003, ...): traits and seed of each, and the daily rotation.
 const TESTERS = require('./agent_testers.json');
@@ -187,7 +190,7 @@ const PROFILE = require('../data/ink_profile.json');
 const SAMPLES = require('../data/letter_samples.json').samples;
 // side of each measure where the ink is cleaner: low (gaps, wobble), high (length of a second line) or the middle of
 // the distribution of people
-const SIDE = { jointGap: 'low', wobble: 'low', secondLineLength: 'high', secondLineShift: 'mid', secondLineSpacing: 'mid', letterHeight: 'mid', letterGap: 'mid', doubleCentring: 'mid' };
+const SIDE = { jointGap: 'low', wobble: 'low', secondLineLength: 'high', secondLineShift: 'mid', secondLineSpacing: 'mid', letterHeight: 'mid', letterGap: 'mid', doubleCentring: 'mid', secondLineLengthCO: 'high' };
 // quantile ranges per precision (request R4: precise p25 to p50, imprecise p50 to p90, on the side of the measure that
 // is worse; whole middle for the measures without a better side)
 const QRANGE = { high: { low: [0.25, 0.5], high: [0.5, 0.75], mid: [0.25, 0.75] }, low: { low: [0.5, 0.9], high: [0.1, 0.5], mid: [0.1, 0.9] } };
@@ -301,6 +304,12 @@ const angleOf = (v) => Math.atan2(v.y, v.x);
 const between = (p, q, f) => add(p, mul(sub(q, p), f));
 const bondKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
 const { ringOf } = require('./double_bonds.js');
+// ink 0.12.0: a double bond C=O outside rings (decision 85)
+const isCO = (scene, b) => {
+  if (b.order !== 2) return false;
+  const el = (id) => (scene.atoms.find((a) => a.id === id) || {}).el;
+  return ((el(b.a) === 'C' && el(b.b) === 'O') || (el(b.a) === 'O' && el(b.b) === 'C')) && !ringOf(scene, b);
+};
 // side of a bond (along nrm) where its neighbours lie: sum of their projections
 function neighbourSide(scene, at, b, nrm) {
   let side = 0;
@@ -871,7 +880,7 @@ function structureProfile(d, scene0, box, opt = {}) {
   const roll = d.rc.u();
   if (d.forceBoundary !== undefined) boundary = d.forceBoundary;
   else if (opt.boundary || roll < BOUNDARY.rate[P.precision]) {
-    const names = [].concat(labelled.size ? ['letterGap'] : [], scene.bonds.some((b) => b.order >= 2) ? ['secondLineLength', 'secondLineSpacing'] : []);
+    const names = [].concat(labelled.size ? ['letterGap'] : [], scene.bonds.some((b) => b.order >= 2) ? ['secondLineSpacing'] : [], scene.bonds.some((b) => b.order >= 2 && !isCO(scene, b)) ? ['secondLineLength'] : []);
     if (names.length) {
       const name = names[Math.floor(d.rc.u() * names.length)];
       boundary = { name, value: Math.round(pickU(d.rc, BOUNDARY[name][0], BOUNDARY[name][1]) * 1000) / 1000 };
@@ -1009,7 +1018,7 @@ function structureProfile(d, scene0, box, opt = {}) {
     const l = len(sub(q, p));
     for (const o of offs) {
       const g = o * (pre ? pre.g : keep('secondLineSpacing', pv('secondLineSpacing'))) * L;
-      const half = (keep('secondLineLength', Math.min(1, pv('secondLineLength'))) * l) / 2;
+      const half = (keep('secondLineLength', Math.min(1, pv(isCO(scene, b) ? 'secondLineLengthCO' : 'secondLineLength'))) * l) / 2;
       const mid = add(add(between(p, q, 0.5), mul(u, pv('secondLineShift') * l)), mul(nrm, g));
       let pts = followBond(line(d, sub(mid, mul(u, half)), add(mid, mul(u, half)), L, OWN_BOW * pv('wobble')), drawn.get(bondKey(b.a, b.b)), p, q);
       if ((pts[pts.length - 1].x >= pts[0].x) !== d.r.u() < s.leftToRight) pts = pts.reverse();
@@ -1165,7 +1174,8 @@ function panelCopy(scene0, box, panel, seed) {
     const value = (m) => (isPanelBond(b) || m !== panel.name ? pv(m) : quantileOf(PANEL_POINTER, m, 0.5));
     const l = len(sub(q, p));
     for (const o of b.order === 2 ? [lineSideOf(b)] : [1, -1]) {
-      const half = (Math.min(1, value('secondLineLength')) * l) / 2;
+      // ink 0.12.0: a C=O (not the panel bond of a length panel) at the median of people's C=O lines
+      const half = (Math.min(1, isCO(scene, b) && !(isPanelBond(b) && panel.name === 'secondLineLength') ? quantileOf(PANEL_POINTER, 'secondLineLengthCO', 0.5) : value('secondLineLength')) * l) / 2;
       const m0 = add(add(between(p, q, 0.5), mul(u, value('secondLineShift') * l)), mul(nrm, o * value('secondLineSpacing') * L));
       // ink 0.10.0: the line follows the drawn bond and is then moved so that its smallest gap to the bond is the
       // spacing value (the value of a spacing drawing is the smallest gap, decision 78)
