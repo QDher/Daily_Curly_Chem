@@ -509,6 +509,17 @@ rounds), the outside-rings chart split in two (user): C=C outside rings (50 % po
 depends on the side of the line, cis or trans) and double bond to a heteroatom (C=O of check 4, C=N of phase 1 and check
 1; 50 % point 0.35, band 0.30 to 0.40, measured on C=O lines shortened on purpose; people's lines median 0.89 of the
 other line). Gap 0.059 (band 0.055 to 0.065) and inside a ring 0.382 (band 0.35 to 0.40) over checks 2 to 4.
+What the C=C outside-rings answers contain (2026-11-30, asked by the user), by the geometry of the marked bond and the side
+its second line was drawn on: (1) ring bonds with the line outside the ring: check 2 only, 5 ring structures, 0.45: 1/7,
+0.55: 7/10, shown hollow and left out of the 50 % point; (2) cis 1,2-disubstituted C=C outside rings: none; (3) trans
+1,2-disubstituted: one structure (`d20261122-c2`), check 3 only, accepted from 0.425 (1/2 there, 1 unsure); (4a) tri-
+substituted C=C with the line between the two substituents (the framed side, as on a cis side): 4 structures, check 1
+and checks 3 and 4 (check 4: 0.3: 0/5, 0.35: 3/5, 0.4: 6/6); (5) terminal C=C (=CH2): 5 structures in all rounds (phase
+1: 0.44: 1/4; check 1: 0.44: 0/2, 0.51: 3/3; check 3: 0.425: 2/2 with 4 unsure; check 4: 0.35: 1/4, 0.4: 5/5). The
+chart pools (3), (4a) and (5); its 50 % point (0.355) uses checks 2 to 4 only. Recognizer 0.7.0 gives the relaxed
+limit (0.25) to (4a) and to the inner side of (2), and 0.46 to (1), (3) and (5). The spread comes from pooling framed
+and open sides, from the earlier rounds (both reviewers in phase 1, drawings not at one scale before check 4) and from
+few drawings per class and value; cis and trans 1,2-disubstituted C=C were not tested.
 
 ## Ink 0.12.0: second line of a C=O (2026-11-30, decision 85)
 
