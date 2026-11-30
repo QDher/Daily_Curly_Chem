@@ -48,11 +48,14 @@
 // Ink 0.12.1: the C=O second line is a share of the main line as drawn (centred on it), not of the bond, at 0.97 of the
 // value drawn from people's middle quantiles, so that its measured length is about 0.90 of the other line for every
 // tester (before: 0.97, 0.92, 0.94, 0.94).
+// Ink 0.13.0 (decisions 94 and 95): a third precision level, medium (noise three quarters of the way from high to low,
+// habits between p40 and p80 of people on the worse side, one rule broken in 30 % of the arrow attempts, 30 % boundary
+// copies), for john0010 and john0011. The ink of the other testers is unchanged.
 // Not a model of real handwriting. All randomness comes from seeds: the same writer, task and seed give the
 // same ink. Coordinates are in scene units (bond length of rendered structures 1.5).
 'use strict';
 
-const VERSION = '0.12.1';
+const VERSION = '0.13.0';
 
 // Named testers (john0002, john0003, ...): traits and seed of each, and the daily rotation.
 const TESTERS = require('./agent_testers.json');
@@ -63,6 +66,9 @@ const TESTERS = require('./agent_testers.json');
 const PRECISION = {
   high: { end: 0.05, geometry: 0.04, wobble: 0.012, arrowStart: 0.07, arrowEnd: 0.07, click: 0.05, angle: 2, care: 0.95, breakRate: 0.2 },
   low: { end: 0.16, geometry: 0.12, wobble: 0.035, arrowStart: 0.22, arrowEnd: 0.25, click: 0.18, angle: 7, care: 0.7, breakRate: 0.4 },
+  // ink 0.13.0 (decision 95): three quarters of the way from high to low, where the copies of a pen tester are read
+  // about as often as those of the pen tester of the fixtures and fail in the same kinds (docs/AGENT_TESTER.md)
+  medium: { end: 0.1325, geometry: 0.1, wobble: 0.02925, arrowStart: 0.1825, arrowEnd: 0.205, click: 0.1475, angle: 5.75, care: 0.7625, breakRate: 0.3 },
 };
 const CONSISTENCY = { high: 0.1, low: 1 };
 
@@ -156,7 +162,7 @@ function drawHabits(r, table = HABITS) {
   return out;
 }
 
-const traitsText = (t) => (t.precision === 'high' ? 'precise' : 'imprecise') + ', ' + (t.consistency === 'high' ? 'consistent' : 'variable');
+const traitsText = (t) => (t.precision === 'high' ? 'precise' : t.precision === 'medium' ? 'middle precision' : 'imprecise') + ', ' + (t.consistency === 'high' ? 'consistent' : 'variable');
 
 // A named tester: its traits and its own habits (fixed by its seed).
 function writer(name) {
@@ -196,7 +202,7 @@ const SAMPLES = require('../data/letter_samples.json').samples;
 const SIDE = { jointGap: 'low', wobble: 'low', secondLineLength: 'high', secondLineShift: 'mid', secondLineSpacing: 'mid', letterHeight: 'mid', letterGap: 'mid', doubleCentring: 'mid', secondLineLengthCO: 'mid' };
 // quantile ranges per precision (request R4: precise p25 to p50, imprecise p50 to p90, on the side of the measure that
 // is worse; whole middle for the measures without a better side)
-const QRANGE = { high: { low: [0.25, 0.5], high: [0.5, 0.75], mid: [0.25, 0.75] }, low: { low: [0.5, 0.9], high: [0.1, 0.5], mid: [0.1, 0.9] } };
+const QRANGE = { high: { low: [0.25, 0.5], high: [0.5, 0.75], mid: [0.25, 0.75] }, low: { low: [0.5, 0.9], high: [0.1, 0.5], mid: [0.1, 0.9] }, medium: { low: [0.4, 0.8], high: [0.2, 0.6], mid: [0.1, 0.9] } };
 // Ink 0.7.0 (request R5): probability to draw on through the next bond (atom without a label) in the same stroke, per
 // pointer type, for testers with a pointer type: the tester's trail habit (HABITS.trail) gives its place in the range.
 // Ranges set so that the bonds per bond stroke (second lines left out) match those of people in
@@ -207,7 +213,7 @@ const TRAIL = { pen: [0.2, 0.45], touch: [0.7, 0.98], mouse: [0.4, 0.7] };
 // ranges: the uncertain zones of tools/review_thresholds.json (ink 0.9.0; before, letter gap 0 to 0.5, second line length
 // 0.3 to 1.0, spacing 0.05 to 0.4)
 const THRESHOLDS = require('./review_thresholds.json');
-const BOUNDARY = Object.assign({ rate: { high: 0.2, low: 0.4 } }, Object.fromEntries(Object.entries(THRESHOLDS.copies).map(([k, v]) => [k, v.zone])));
+const BOUNDARY = Object.assign({ rate: { high: 0.2, low: 0.4, medium: 0.3 } }, Object.fromEntries(Object.entries(THRESHOLDS.copies).map(([k, v]) => [k, v.zone])));
 
 function profileHabits(precision, r) {
   const out = {};

@@ -92,7 +92,7 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
   }
   for (const name of testers) {
     const t0 = Ink.TESTERS.testers[name];
-    const key = name + ' (' + [t0.pointer, t0.precision === 'high' ? 'precise' : 'imprecise'].filter(Boolean).join(', ') + ')';
+    const key = name + ' (' + [t0.pointer, t0.precision === 'high' ? 'precise' : t0.precision === 'medium' ? 'middle' : 'imprecise'].filter(Boolean).join(', ') + ')';
     for (const t of targets) for (let seed = 1; seed <= seeds; seed++) {
       const d = draw(name, t, seed, {});
       if (d) add((rows[key] = rows[key] || newRow()), d.strokes, d.s.typed || [], d.want, t);

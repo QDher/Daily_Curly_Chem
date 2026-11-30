@@ -329,6 +329,9 @@ for phase 3. Its entries (people, and judged agent entries below) are the data f
   From agent ink 0.4.0 (decisions 53 to 55 and 57), arrows follow a written convention and one rule is broken on purpose in
   20 % of the arrow attempts of the precise testers and 40 % of those of the imprecise testers, so that no tester's
   arrows stay always correct; copies have no rule breaking; the bound is computed over all judged attempts as above.
+  From ink 0.13.0 (decisions 94 and 95) the target of the ink is that a tester's copies fail in the kinds people's
+  copies fail in and are not read more often than those of the best person of its pointer type; testers of a middle
+  precision (john0010, john0011) take the places of the precise ones in the rotation.
   From ink 0.5.0 (decision 62) the testers' copies follow the ink of people (`data/ink_profile.json`, handwritten
   letters from `data/letter_samples.json`) and a share of them are boundary attempts; the review page lists every
   boundary attempt and every attempt with a rule broken, every attempt of an imprecise tester and a fifth of the

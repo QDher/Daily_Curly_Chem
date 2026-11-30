@@ -220,7 +220,7 @@ function build() {
     + sections.map((s) => '<section class="cv-case"><h2>' + esc(s.title) + '</h2><ul>' + s.rules.map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>'
       + s.rows.map((row) => '<div class="cv-row">' + row.join('') + '</div>').join('') + '</section>').join('')
     + '<section class="cv-case"><h2>Rules broken on purpose by the agent testers</h2><p>In ' + Math.round(P.high.breakRate * 100) + ' % of the arrow attempts of the precise testers (john0002, john0003) and ' + Math.round(P.low.breakRate * 100)
-    + ' % of those of the imprecise testers (john0004, john0005), exactly one arrow breaks exactly one of these rules; the other arrows follow the convention (decision 55). The rule is drawn among those that apply to the arrows of the step. The run record states it per attempt (<span class="cv-mono">convention</span>); the review page does not show it.</p>'
+    + ' % of those of the imprecise testers (john0004, john0005; ' + Math.round(P.medium.breakRate * 100) + ' % for the testers of middle precision, john0010 and john0011), exactly one arrow breaks exactly one of these rules; the other arrows follow the convention (decision 55). The rule is drawn among those that apply to the arrows of the step. The run record states it per attempt (<span class="cv-mono">convention</span>); the review page does not show it.</p>'
     + '<div class="cv-table"><table><thead><tr><th>Case</th><th>Rule broken</th><th>Code</th></tr></thead><tbody>' + breaks + '</tbody></table></div></section>'
     + '</div>';
   return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Arrow Convention Sheet</title>\n'

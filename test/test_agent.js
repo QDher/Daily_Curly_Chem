@@ -252,9 +252,9 @@ test('the reviewer sheet (tools/agent_convention_sheet.html) is current with the
   ok((cur.match(/class="cv-fig cv-wrong"/g) || []).length === Object.keys(Ink.BREAKS).length, 'one wrong drawing per rule broken on purpose');
 });
 
-test('one tester per day in the order of the rotation from its epoch (john0006 to john0009 from ink 0.5.0); each has its own label', () => {
+test('one tester per day in the order of the rotation from its epoch (john0010, john0007, john0011, john0009 from ink 0.13.0); each has its own label', () => {
   const days = ['2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19'].map(testerFor);
-  ok(days.join() === 'john0006,john0007,john0008,john0009,john0006', 'rotation ' + days.join());
+  ok(days.join() === 'john0010,john0007,john0011,john0009,john0010', 'rotation ' + days.join());
   const labels = Object.keys(Ink.TESTERS.testers).map(labelOf);
   ok(new Set(labels).size === labels.length && labels.every((l) => /^[0-9a-f]{8}$/.test(l)), 'labels');
   ok(labelOf('john0002') === 'cf87ec24', 'label of john0002');
@@ -284,8 +284,19 @@ const profileScene = (() => {
   return { atoms, bonds };
 })();
 
+test('ink 0.13.0: the middle precision lies between high and low in every noise value and rate; john0010 and john0011 have it', () => {
+  const P = Ink.PRECISION;
+  for (const k of Object.keys(P.medium)) {
+    const lo = Math.min(P.high[k], P.low[k]), hi = Math.max(P.high[k], P.low[k]);
+    ok(P.medium[k] > lo && P.medium[k] < hi, k + ' ' + P.medium[k]);
+  }
+  ok(Ink.BOUNDARY.rate.medium > Ink.BOUNDARY.rate.high && Ink.BOUNDARY.rate.medium < Ink.BOUNDARY.rate.low, 'boundary rate');
+  for (const n of ['john0010', 'john0011']) ok(Ink.TESTERS.testers[n].precision === 'medium' && Ink.TESTERS.rotation.includes(n), n);
+  for (const n of ['john0006', 'john0008']) ok(Ink.TESTERS.testers[n].precision === 'high' && !Ink.TESTERS.rotation.includes(n), n + ' kept, out of the rotation');
+});
+
 test('ink 0.5.0: testers with a pointer type take their habits between the quantiles of people that fit their precision', () => {
-  for (const name of ['john0006', 'john0007', 'john0008', 'john0009']) {
+  for (const name of ['john0006', 'john0007', 'john0008', 'john0009', 'john0010', 'john0011']) {
     const w = Ink.writer(name);
     ok(w.profile && w.traits.pointer, name + ': no profile');
     for (const [m, q] of Object.entries(w.profile)) {

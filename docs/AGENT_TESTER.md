@@ -54,9 +54,13 @@ Files: `tools/agent_testers.json` (testers and rotation), `tools/agent_ink.js` (
 | john0007 | `770f7a8b` | low | low | 6607; pen, hand 0.87 |
 | john0008 | `d37c5816` | high | low | 7703; touch, hand 1 |
 | john0009 | `c6a16cb5` | low | high | 8809; mouse, hand 0.04 |
+| john0010 | `c013c4e2` | medium | high | 9901; pen, hand 0.87 |
+| john0011 | `cca3b9fa` | medium | low | 11003; touch, hand 1 |
 
 From 2026-11-26 (request R4, decision 62) the rotation is john0006 to john0009, drawn with ink 0.5.0 (section "Ink of
 people"); john0002 to john0005 have no pointer type, left the rotation and keep their runs and answers.
+From 2026-11-30 (ink 0.13.0, decisions 94 and 95) the rotation is john0010, john0007, john0011, john0009: john0006
+and john0008 left it and keep their runs and answers (section "Ink 0.13.0").
 
 - **Precision** (noise of one drawing, fractions of the bond length L): high = bond ends 0.05, atom positions
   0.04, arrow start and end 0.07, clicks 0.05, rotation 2°; low = 0.16, 0.12, 0.22 and 0.25, 0.18, 7°. From ink
@@ -532,6 +536,72 @@ from the drawing as read): A 62 judgements on 4 structures (50 % point over chec
 C none (the panels drew the line on the side of the substituents); people's C=C lines read exactly: A 2, B 10, C 1, all
 0.71 of the bond or longer. The dashboard shows one chart per group, with recognizer 0.9.0 limits 0.25, 0.34, 0.46;
 ring bonds drawn outside (check 2) moved to the ring chart, hollow and left out of its 50 % point.
+
+## Ink 0.13.0: testers of middle precision (2026-11-30, decisions 94 and 95)
+
+Target (decision 94): per pointer type, the kinds of failure of a tester's copies follow those of people, and no
+tester is read more often than the best person of its pointer type. Measured offline on the 53 structures of the
+fixtures of 2026-11-20, 2026-11-25 and 2026-11-27 (recognizer 0.9.0, 4 seeds per tester and structure; kinds in % of
+the drawings: letter misread = as many heteroatoms as asked with another element or charge; heteroatom added or
+missing; carbons = heteroatoms as asked, another number of carbons; bonds = same atoms, another structure):
+
+| Writer | Drawings | Read exactly | Letter misread | Heteroatom added | Heteroatom missing | Carbons | Bonds |
+|---|---|---|---|---|---|---|---|
+| People, pen | 178 | 47 % | 19 | 23 | 4 | 6 | 1 |
+| People, touch | 16 | 38 % | 19 | 19 | 0 | 25 | 0 |
+| People, mouse | 30 | 57 % | 7 | 10 | 0 | 20 | 7 |
+| john0006 (pen, precise) | 212 | 75 % | 11 | 8 | 2 | 1 | 3 |
+| john0007 (pen, imprecise) | 212 | 34 % | 22 | 24 | 4 | 9 | 7 |
+| john0008 (touch, precise) | 212 | 64 % | 13 | 8 | 9 | 5 | 2 |
+| john0009 (mouse, imprecise) | 212 | 42 % | 1 | 25 | 1 | 18 | 12 |
+| john0010 (pen, middle) | 212 | 46 % | 21 | 21 | 3 | 7 | 3 |
+| john0011 (touch, middle) | 212 | 30 % | 24 | 11 | 12 | 12 | 11 |
+
+- The precise testers were read far more often than any person; the imprecise pen tester already followed the pen
+  tester. The joint gap of john0008 (0.20 L) is that of people's touch ink (median 0.21 L, 142 values), not a fault.
+- Route chosen by the user: new testers, the testers that have run keep their traits. Precision `medium`: noise three
+  quarters of the way from high to low (bond ends 0.1325, atom positions 0.1, wobble 0.029, arrow start 0.1825 and end
+  0.205, clicks 0.1475, rotation 5.75°, care 0.76), habits between p40 and p80 of people on the worse side of a measure
+  (p20 to p60 for the length of a second line, p10 to p90 for the others), one rule of the arrow convention broken in
+  30 % of the arrow attempts, 30 % boundary copies. The noise decides the share read (halfway: 59 %; three quarters:
+  46 %; as low: 41 %, for john0010); the quantile range changes it by about 1 point.
+- The share read depends on the tester's seed: 45 to 59 % for four seeds tried for a pen tester of middle precision;
+  john0010 (seed 9901) is at 46 %. john0011 reads 40 % on the 5 structures the touch tester drew (people 36 %, 16
+  drawings: a weak target).
+- john0010 and john0011 take the places of john0006 and john0008 in the rotation (four testers a day, as before).
+  The ink of every earlier tester is unchanged (same strokes for the same seeds, checked on 120 drawings). All
+  attempts of a tester of middle precision are listed on the review page (the fifth sampled applies to precise
+  testers only).
+- john0009 (mouse): heteroatoms added in 25 % against 10 % for the mouse tester (30 drawings of one person); not
+  changed, the tester has run. The pen target is one person's handwriting.
+- `node tools/compare_ink.js` (43 structures of two fixtures, 2 seeds): john0010 34/86 (40 %), john0007 30/86,
+  john0011 25/86, john0009 34/86; people pen and touch 76/166 (46 %), mouse 13/23.
+
+## Agreement of the reviewers on arrows, recomputed (2026-11-30)
+
+Answers read from the review page on 2026-11-30 (reviewer A 1,404 answers, reviewer B 1,081; `expected`, attempts of
+agent testers judged by both). Reviewer B has answered no daily run after 2026-11-26, so the runs with the arrow
+convention judged by both are those of 2026-11-26 (ink 0.4.0).
+
+| Attempts | Judged by both (yes or no) | Agree | Kappa |
+|---|---|---|---|
+| Arrows, ink 0.2.0 | 94 | 77 | 0.50 |
+| Arrows, ink 0.3.0 | 91 | 80 | 0.75 |
+| Arrows, ink 0.4.0 (convention), all | 44 | 34 | 0.48 |
+| – convention followed | 30 | 27 | 0.67 |
+| – one rule broken on purpose | 14 | 7 | −0.04 |
+| Boundary panel, the 6 arrow measures (both passes) | 149 | 134 | 0.75 |
+| Copies, ink before 0.4.0 / ink 0.4.0 | 223 / 49 | 196 / 42 | 0.76 / 0.71 |
+| Boundary panel, the 3 copy measures | 76 | 64 | 0.59 |
+
+Panel, per arrow measure: pairEnd 0.90 (21), bondStart 0.83 (26), atomEnd 0.78 (25), lpDistance 0.65 (24),
+multipleStart 0.61 (28), lpAngle 0.53 (25). With "unsure" as a third answer the arrows of the runs up to 2026-11-20
+give 0.40 on 108 attempts (0.38 on 92 when first computed; answers were added since).
+- Reviewers agree on arrows that follow the convention and on panel drawings where one measure varies; they do not
+  agree on the daily attempts where one rule is broken on purpose (7 of 14). The disagreement on arrows is there, not
+  in the arrows as a whole.
+- Limits: 44 attempts of one date; the rule broken is known per attempt (`convention`), 14 attempts over several
+  rules are too few for a figure per rule. A second date judged by reviewer B is needed for that.
 
 ## Ink 0.12.0: second line of a C=O (2026-11-30, decision 85)
 
