@@ -1,5 +1,5 @@
 {
- "date": "2026-11-29",
+ "date": "2026-12-01",
  "note": "Daily set built by tools/make_daily.js.",
  "found": {
   "arrows": 5,
@@ -7,234 +7,115 @@
  },
  "versions": {
   "solver": "0.2.0",
-  "recognize": "0.6.0"
+  "recognize": "0.9.0"
  },
  "tasks": [
   {
-   "id": "d20261129-a1",
-   "type": "T1",
-   "source": {
-    "site": "namerxn",
-    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
-    "date": "2026-11-28"
-   },
-   "conditions": "dimethyl malonate, dimethylamine (Me₂NH, catalytic)",
-   "start": [
-    "CC(O)N(C)C"
-   ],
-   "reference": [
-    {
-     "from": {
-      "bond": [
-       "s0a1",
-       "s0a2"
-      ]
-     },
-     "to": {
-      "atom": "s0a2"
-     }
-    }
-   ],
-   "expected": [
-    "CC=[N+](C)C",
-    "C[CH+]N(C)C",
-    "C[CH+]N(C)C.[OH-]"
-   ]
-  },
-  {
-   "id": "d20261129-c1",
-   "type": "T2",
-   "source": {
-    "site": "namerxn",
-    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
-    "date": "2026-11-28"
-   },
-   "target": "CC=C(C(=O)OC)C(=O)OC"
-  },
-  {
-   "id": "d20261129-a2",
-   "type": "T1",
-   "source": {
-    "site": "namerxn",
-    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
-    "date": "2026-11-28"
-   },
-   "conditions": "dimethyl malonate, dimethylamine (Me₂NH, catalytic). Draw the hydrogen you need first (button H).",
-   "start": [
-    "CC([NH+](C)C)C(C(=O)OC)C(=O)OC",
-    "COC(=O)CC(=O)OC"
-   ],
-   "drawH": [
-    "s0a5"
-   ],
-   "reference": [
-    {
-     "from": {
-      "lp": "s1a1"
-     },
-     "to": {
-      "atom": "h1"
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a5",
-       "h1"
-      ]
-     },
-     "to": {
-      "bond": [
-       "s0a1",
-       "s0a5"
-      ]
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a1",
-       "s0a2"
-      ]
-     },
-     "to": {
-      "atom": "s0a2"
-     }
-    }
-   ],
-   "expected": [
-    "CC=C(C(=O)OC)C(=O)OC",
-    "CC=C(C(=O)OC)C(=O)OC.CNC.COC(=O)CC(=O)[OH+]C"
-   ]
-  },
-  {
-   "id": "d20261129-c2",
-   "type": "T2",
-   "source": {
-    "site": "namerxn",
-    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
-    "date": "2026-11-28"
-   },
-   "target": "COC(=O)CC(=O)OC"
-  },
-  {
-   "id": "d20261129-a3",
+   "id": "d20261201-a1",
    "type": "T1",
    "source": {
     "site": "onepot",
-    "problem": "jacs2019-pictet-spengler-diketone-arborisidine",
-    "date": "2026-11-07"
+    "problem": "jacs2026-nbs-bromoetherification-ketal-hydrolysis-nigrosporinol",
+    "date": "2026-11-30"
    },
-   "conditions": "2,3-butanedione; MeOH with acid (see SI), 60 °C",
+   "conditions": "37% aqueous HCl (10 equiv); added dropwise at 0 °C, then 11 h with slow warming to 23 °C; quench with saturated aqueous NaHCO₃",
    "start": [
-    "CC(=O)C(C)=[NH+]CCc1c[nH]c2ccccc12"
+    "CC(O)(OCCO)CCC12OC3C(Br)C(O[Si](C)(C)C(C)(C)C)CC3C1CC2(C)C"
    ],
    "reference": [
-    {
-     "from": {
-      "bond": [
-       "s0a8",
-       "s0a9"
-      ]
-     },
-     "to": {
-      "atom": "s0a3",
-      "via": "s0a9"
-     }
-    },
     {
      "from": {
       "bond": [
        "s0a3",
-       "s0a5"
+       "s0a4"
       ]
      },
      "to": {
-      "atom": "s0a5"
-     }
-    }
-   ],
-   "expected": [
-    "CC(=O)C1(C)NCC[C+]2c3ccccc3NC21",
-    "CC(=O)C1(C)NCCC2=C3C=CC=CC3=[NH+]C21"
-   ]
-  },
-  {
-   "id": "d20261129-c3",
-   "type": "T2",
-   "source": {
-    "site": "namerxn",
-    "problem": "smn-knoevenagel-dimethyl-ethylidenemalonate",
-    "date": "2026-11-28"
-   },
-   "target": "CC(O)N(C)C"
-  },
-  {
-   "id": "d20261129-a4",
-   "type": "T1",
-   "source": {
-    "site": "onepot",
-    "problem": "jacs2019-pictet-spengler-diketone-arborisidine",
-    "date": "2026-11-07"
-   },
-   "conditions": "2,3-butanedione; MeOH with acid (see SI), 60 °C. Draw the hydrogen you need first (button H).",
-   "start": [
-    "CC(=O)C1(C)NCC[C+]2c3ccccc3NC21",
-    "CC(=O)C(C)=O"
-   ],
-   "drawH": [
-    "s0a16"
-   ],
-   "reference": [
-    {
-     "from": {
-      "lp": "s1a2"
-     },
-     "to": {
-      "atom": "h1"
+      "bond": [
+       "s0a1",
+       "s0a3"
+      ]
      }
     },
     {
      "from": {
       "bond": [
-       "s0a16",
-       "h1"
+       "s0a1",
+       "s0a2"
       ]
      },
      "to": {
-      "bond": [
-       "s0a16",
-       "s0a8"
-      ]
+      "atom": "s0a2"
      }
     }
    ],
    "expected": [
-    "CC(=O)C1(C)NCCc2c1[nH]c1ccccc21",
-    "CC(=O)C(C)=[OH+].CC(=O)C1(C)NCCc2c1[nH]c1ccccc21"
+    "CC(=O)CCC12OC3C(Br)C(O[Si](C)(C)C(C)(C)C)CC3C1CC2(C)C",
+    "CC(=O)CCC12OC3C(Br)C(O[Si](C)(C)C(C)(C)C)CC3C1CC2(C)C.[CH2+]CO.[OH-]"
    ]
   },
   {
-   "id": "d20261129-c4",
+   "id": "d20261201-c1",
    "type": "T2",
    "source": {
     "site": "onepot",
-    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
-    "date": "2026-11-27"
+    "problem": "anie2026-pyrrolidine-formaldehyde-alpha-methylenation-diplodiatoxin",
+    "date": "2026-11-30"
    },
-   "target": "COc1cc(O)c(C(=O)CC(C)=O)c(OC)c1C"
+   "target": "CC1CC(C)C2C(C1)C(=O)CC1COC(=O)C12C"
   },
   {
-   "id": "d20261129-a5",
+   "id": "d20261201-a2",
    "type": "T1",
    "source": {
-    "site": "onepot",
-    "problem": "anie2026-saponification-decarboxylation-tetraponerine",
-    "date": "2026-11-07"
+    "site": "namerxn",
+    "problem": "smn-reimer-tiemann-salicylaldehyde",
+    "date": "2026-11-30"
    },
-   "conditions": "NaOH (1 M, aq.); THF, rt, 1 h",
+   "conditions": "chloroform (CHCl₃), potassium hydroxide (KOH)",
    "start": [
-    "COC(=O)C1C2CCCN2C2CCCN2C1=O",
+    "[O-]c1ccccc1C(Cl)Cl"
+   ],
+   "reference": [
+    {
+     "from": {
+      "bond": [
+       "s0a7",
+       "s0a8"
+      ]
+     },
+     "to": {
+      "atom": "s0a8"
+     }
+    }
+   ],
+   "expected": [
+    "O=C1C=CC=CC1=CCl",
+    "[O-]c1ccccc1[CH+]Cl",
+    "[Cl-].[O-]c1ccccc1[CH+]Cl"
+   ]
+  },
+  {
+   "id": "d20261201-c2",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "anie2026-pyrrolidine-formaldehyde-alpha-methylenation-diplodiatoxin",
+    "date": "2026-11-30"
+   },
+   "target": "C=C1C(=O)C2CC(C)CC(C)C2C2(C)C(=O)OCC12"
+  },
+  {
+   "id": "d20261201-a3",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-reimer-tiemann-salicylaldehyde",
+    "date": "2026-11-30"
+   },
+   "conditions": "chloroform (CHCl₃), potassium hydroxide (KOH)",
+   "start": [
+    "O=C1C=CC=CC1=CCl",
     "[OH-]"
    ],
    "reference": [
@@ -243,36 +124,157 @@
       "lp": "s1a0"
      },
      "to": {
-      "atom": "s0a2"
+      "atom": "s0a7"
      }
     },
     {
      "from": {
       "bond": [
-       "s0a2",
-       "s0a3"
+       "s0a6",
+       "s0a7"
       ]
      },
      "to": {
-      "atom": "s0a3"
+      "bond": [
+       "s0a6",
+       "s0a1"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a0",
+       "s0a1"
+      ]
+     },
+     "to": {
+      "atom": "s0a0"
      }
     }
    ],
    "expected": [
-    "COC([O-])(O)C1C2CCCN2C2CCCN2C1=O",
-    "COC(O)(O)C1C2CCCN2C2CCCN2C1=O",
-    "COC([O-])(O)C1C(=O)N2CCCC2N2CCCC12"
+    "[O-]c1ccccc1C(O)Cl",
+    "Oc1ccccc1C(O)Cl"
    ]
   },
   {
-   "id": "d20261129-c5",
+   "id": "d20261201-c3",
    "type": "T2",
    "source": {
     "site": "onepot",
-    "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
-    "date": "2026-11-27"
+    "problem": "anie2026-pyrrolidine-formaldehyde-alpha-methylenation-diplodiatoxin",
+    "date": "2026-11-30"
    },
-   "target": "COc1cc2c(c(OC)c1C)C(=O)CC(C)(O)O2"
+   "target": "C1CCNC1"
+  },
+  {
+   "id": "d20261201-a4",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-bischler-napieralski-3-4-dihydroisoquinoline",
+    "date": "2026-11-29"
+   },
+   "conditions": "phosphoryl chloride (POCl₃)",
+   "start": [
+    "O=P(Cl)(Cl)OC=[NH+]CCc1ccccc1"
+   ],
+   "reference": [
+    {
+     "from": {
+      "bond": [
+       "s0a9",
+       "s0a10"
+      ]
+     },
+     "to": {
+      "atom": "s0a5",
+      "via": "s0a10"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a5",
+       "s0a6"
+      ]
+     },
+     "to": {
+      "atom": "s0a6"
+     }
+    }
+   ],
+   "expected": [
+    "O=P(Cl)(Cl)OC1NCC[C+]2C=CC=CC21",
+    "O=P(Cl)(Cl)OC1NCCC2=CC=C[CH+]C21",
+    "O=P(Cl)(Cl)OC1NCCC2=C[CH+]C=CC21"
+   ]
+  },
+  {
+   "id": "d20261201-c4",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "jacs2026-nbs-bromoetherification-ketal-hydrolysis-nigrosporinol",
+    "date": "2026-11-30"
+   },
+   "target": "CC(=O)CCC12OC3C(Br)C(O)CC3C1CC2(C)C"
+  },
+  {
+   "id": "d20261201-a5",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-bischler-napieralski-3-4-dihydroisoquinoline",
+    "date": "2026-11-29"
+   },
+   "conditions": "phosphoryl chloride (POCl₃). Draw the hydrogen you need first (button H).",
+   "start": [
+    "O=P(Cl)(Cl)OC1NCC[C+]2C=CC=CC21",
+    "O=P(Cl)(Cl)Cl"
+   ],
+   "drawH": [
+    "s0a14"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a0"
+     },
+     "to": {
+      "atom": "h1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a14",
+       "h1"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s0a14",
+       "s0a9"
+      ]
+     }
+    }
+   ],
+   "expected": [
+    "O=P(Cl)(Cl)OC1NCCc2ccccc21",
+    "O=P(Cl)(Cl)OC1NCCc2ccccc21.[OH+]=P(Cl)(Cl)Cl"
+   ]
+  },
+  {
+   "id": "d20261201-c5",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "jacs2026-nbs-bromoetherification-ketal-hydrolysis-nigrosporinol",
+    "date": "2026-11-30"
+   },
+   "target": "O=C1CCC(=O)N1Br"
   }
  ]
 }
