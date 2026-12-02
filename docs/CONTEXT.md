@@ -11,6 +11,9 @@ ink; `node tools/failures.js <entries file>` lists the failures of a person and 
 parts are request R4 of `docs/BOARD.md` (done) and R5. `node tools/compare_ink.js` compares the agent ink with
 people's ink offline; `node tools/measure.js --entries <export>` measures entries exported from the Worker.
 
+Page 0.11.0 (2026-12-02, decision 103): no questions at the end; "Other days" goes back to the list of days at any
+time; after the last task the list comes back and the entries are sent.
+
 ## What a new session does not have
 
 - The tester codes: only their hashes are here. A session uses its own code from the environment variable

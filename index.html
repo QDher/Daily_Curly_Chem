@@ -115,6 +115,11 @@ pre { overflow-x: auto; font-size: 12px; background: var(--bg); border: 1px soli
     <p class="muted">Each day: 5 arrow tasks and 5 structures to copy, new when enough are available; the sets of Saturday and Sunday are listed from Monday. Earlier days stay available in the list. You can skip a task with &ldquo;Next task&rdquo;.</p>
     <p class="muted" id="intro-data"></p>
     <p id="intro-msg" role="status"></p>
+    <div class="row">
+      <button id="resend" hidden>Send again</button>
+      <button id="save" hidden>Save the file again</button>
+      <button id="share" hidden>Send the file…</button>
+    </div>
   </section>
 
   <section class="panel" id="work" hidden>
@@ -122,6 +127,7 @@ pre { overflow-x: auto; font-size: 12px; background: var(--bg); border: 1px soli
       <label for="step">Task</label>
       <select id="step"></select>
       <button id="next">Next task</button>
+      <button id="to-days" title="Back to the list of days">Other days</button>
     </div>
     <p id="instr"></p>
     <p id="cond" class="muted"></p>
@@ -162,27 +168,6 @@ pre { overflow-x: auto; font-size: 12px; background: var(--bg); border: 1px soli
         <span id="remark-msg" role="status"></span>
       </div>
     </div>
-  </section>
-
-  <section class="panel" id="quest" hidden>
-    <h2>Five questions</h2>
-    <div class="row"><label for="q-device">Input used</label>
-      <select id="q-device"><option value="">choose</option><option>mouse</option><option>trackpad</option><option>finger</option><option>stylus</option></select></div>
-    <div class="row"><label for="q-arrows">Drawing arrows was</label>
-      <select id="q-arrows"><option value="">choose</option><option>easy</option><option>acceptable</option><option>difficult</option></select></div>
-    <div class="row"><label for="q-draw">Drawing structures was</label>
-      <select id="q-draw"><option value="">choose</option><option>easy</option><option>acceptable</option><option>difficult</option></select></div>
-    <div class="row"><label for="q-rules">The rules for arrows were clear</label>
-      <select id="q-rules"><option value="">choose</option><option>yes</option><option>partly</option><option>no</option></select></div>
-    <p><label for="q-block">Anything that blocked you or gave a wrong result</label></p>
-    <textarea id="q-block" rows="4" style="width:100%"></textarea>
-    <div class="row">
-      <button id="finish" class="primary">Finish</button>
-      <button id="save" hidden>Save the file again</button>
-      <button id="share" hidden>Send the file…</button>
-      <a id="mail" hidden>Write the e-mail</a>
-    </div>
-    <p id="quest-msg" role="status"></p>
   </section>
 
   <section class="panel" id="reading" hidden>
@@ -411,7 +396,9 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   // a reading that differs and holds handwritten letters says so; drawing entries record `hand` (strokes read as
   // letters or signs).
   // 0.10.0 (2026-12-02): the tester label is shown at the top with a button "Switch tester" (shared tablets).
-  const PAGE = '0.10.0';
+  // 0.11.0 (2026-12-02): no questions at the end: after the last task the list of days comes back and the entries
+  // are sent; "Other days" goes back to the list at any time; a page left open since another day is loaded again.
+  const PAGE = '0.11.0';
   const HELP = {
     arrow: 'Drag from a lone pair (the atom) or a bond to an atom, a bond, or the space between two atoms. Hydrogens on O, N and other atoms that are not carbon are shown with their bond. Hydrogens on carbon are used only when drawn (button H).',
     draw: 'Draw bonds as lines. For atoms other than carbon: choose one in the row above and click where it goes (it snaps to the end of a bond), or with a mouse point at the place and type its letters (B then r for Br; + and \u2212 for charges), or right-click the place and type the symbol in the box (Br, N+, O-), then Enter. Letters written by hand are also read, less reliably.',
@@ -498,7 +485,7 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
     index = i;
     step = tasks[i];
     $('step').value = String(i);
-    $('quest').hidden = true;
+    $('intro').hidden = true;
     $('work').hidden = false;
     const mech = step.type === 'T4' ? data.mechanisms[step.mechanism] : null;
     // Arrow tasks say how many arrows the step asked for uses, so that the tester knows where the step ends
@@ -513,7 +500,7 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
     $('target-wrap').hidden = step.type !== 'T2';
     $('tools-wrap').hidden = step.type === 'T4';
     $('mech').hidden = step.type !== 'T4';
-    $('next').textContent = i === tasks.length - 1 ? 'To the questions' : 'Next task';
+    $('next').textContent = i === tasks.length - 1 ? 'Finish' : 'Next task';
     showRemark();
     if (step.type === 'T2') {
       target.setScene(Scene.fromSpecies(R, step.target.split('.')));
@@ -595,11 +582,12 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   $('next').onclick = () => {
     saveRemark();
     if (index < tasks.length - 1) return selectStep(index + 1);
-    $('work').hidden = true;
-    $('result').hidden = true;
-    $('reading').hidden = true;
-    $('quest').hidden = false;
+    endSet(true);
   };
+  // Back to the list of days: from the button "Other days" at any time, and after the last task (0.11.0; set below,
+  // once the days are known).
+  let endSet = () => {};
+  $('to-days').onclick = () => { saveRemark(); endSet(false); };
 
   // Device tag: four random characters made once per browser, so that the files a tester saves on two devices
   // have different names. It says nothing about the device.
@@ -656,30 +644,6 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   };
   $('who-label').textContent = tester;
   $('who').hidden = false;
-  $('finish').onclick = () => {
-    const old = entries.findIndex((e) => e.kind === 'questionnaire');
-    if (old >= 0) entries.splice(old, 1);
-    entries.push({
-      kind: 'questionnaire', tester, level, tasksDone: Array.from(done),
-      device: $('q-device').value, arrows: $('q-arrows').value, drawing: $('q-draw').value, rules: $('q-rules').value,
-      remark: $('q-block').value,
-    });
-    showLog();
-    $('save').hidden = false;
-    $('share').hidden = !canShare();
-    if (cfg.contact) {
-      $('mail').hidden = false;
-      $('mail').href = 'mailto:' + cfg.contact + '?subject=' + encodeURIComponent('Daily Curly Chem entries ' + tester) + '&body=' + encodeURIComponent('The file ' + fileName() + ' is attached.');
-    }
-    say('quest-msg', 'Sending\u2026');
-    flush().then(() => {
-      if (cfg.worker && !unsent.size) return say('quest-msg', 'Thank you. Your entries were sent.', 'ok');
-      // no database, or sending failed: the file is saved without asking
-      saveFile();
-      say('quest-msg', 'Thank you. ' + (cfg.worker ? unsent.size + ' entries could not be sent. ' : '') + 'The file ' + fileName() + ' was saved in your downloads; please send it back.', cfg.worker ? 'bad' : 'ok');
-    });
-  };
-
   const WHY = {
     octet: 'An arrow ends on an atom that has no room for two more electrons. Add the arrow that breaks one of its bonds, or end the arrow elsewhere.',
     'no-lone-pair': 'An arrow starts on an atom that has no lone pair. Start it on a bond or on another atom.',
@@ -1073,6 +1037,34 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
       begin(set.tasks);
     } catch (e) { say('intro-msg', 'The tasks of this day could not be loaded.', 'err'); }
   };
+  // After the last task, or with "Other days": the list of days again. After the last task the entries are sent; if
+  // that fails (or nothing is sent in this version) the file is saved without asking. No questions at the end (0.11.0).
+  const report = () => {
+    $('save').hidden = false;
+    $('share').hidden = !canShare();
+    say('intro-msg', 'Sending\u2026');
+    flush().then(() => {
+      $('resend').hidden = !(cfg.worker && unsent.size);
+      if (cfg.worker && !unsent.size) return say('intro-msg', 'These tasks are finished. Your entries were sent.', 'ok');
+      saveFile();
+      say('intro-msg', 'These tasks are finished. ' + (cfg.worker ? unsent.size + ' entries could not be sent. ' : '') + 'The file ' + fileName() + ' was saved in your downloads; please send it back.', cfg.worker ? 'bad' : 'ok');
+    });
+  };
+  $('resend').onclick = report;
+  endSet = (finished) => {
+    // a page left open since another day does not know the newer days: it is loaded again (the entries are kept)
+    if (!finished && Tasks.todayNY() !== today) return location.reload();
+    $('work').hidden = true;
+    $('result').hidden = true;
+    $('reading').hidden = true;
+    $('intro').hidden = false;
+    fillDays();
+    showDay();
+    if (finished) report(); else { say('intro-msg', ''); flush(); }
+    window.scrollTo(0, 0);
+  };
+  // coming back to a page left on the list of days since another day (a phone or tablet keeps the page): load again
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('intro').hidden && Tasks.todayNY() !== today) location.reload(); });
   window.__app = { R, input, output, fixer, get tasks() { return tasks; }, daily, days, storeKey, selectStep, getReading: () => reading, flush, unsent };
   document.body.dataset.ready = '1';
 })();

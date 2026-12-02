@@ -196,7 +196,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.waitForSelector('#result:not([hidden])');
     await page.click('#yes');
     const e = await page.evaluate(() => window.__entries[window.__entries.length - 1]);
-    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.10.0', 'page version');
+    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.11.0', 'page version');
     // the entry replays: the stored strokes give the stored readings
     const again = await page.evaluate((en) => {
       const out = Readings.read(en.scene, en.strokes.map((st) => ({ start: st.points[0], end: st.points[st.points.length - 1] })));
@@ -499,7 +499,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.click('#r-no');
     let e = await page.evaluate(() => window.__entries[0]);
     eq(e.accepted, false); eq(e.shown.match, false, 'shown: differs'); eq(e.shown.differences.includes('1 Br missing'), true, 'differences recorded');
-    eq(e.versions.page, '0.10.0', 'page version');
+    eq(e.versions.page, '0.11.0', 'page version');
     // the structure itself
     await page.evaluate((ink) => ink.forEach((pts) => window.__app.input.addInk(pts)), inkFor(tgt, 1));
     await page.click('#read');
@@ -757,17 +757,24 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     eq(errors.length, 0, 'page errors');
   });
 
-  await test('after the last task: questions, then the entries can be saved as a file', async () => {
+  await test('after the last task: the list of days again, and the entries can be saved as a file; "Other days" goes back at any time', async () => {
     const { page } = await open({ width: 1100, height: 900 });
     await page.selectOption('#step', { index: 13 });
-    await page.click('#next');
-    eq(await page.isVisible('#quest'), true, 'questions shown'); eq(await page.isHidden('#work'), true, 'work hidden');
-    await page.selectOption('#q-device', 'mouse');
+    eq(await page.textContent('#next'), 'Finish', 'label on the last task');
+    await page.click('#to-days');
+    eq(await page.isVisible('#intro'), true, 'list of days shown'); eq(await page.isHidden('#work'), true, 'work hidden');
+    eq(await page.textContent('#intro-msg'), '', 'no end message with "Other days"');
+    await page.click('#start');
+    await page.selectOption('#step', { index: 13 });
+    eq(await page.isHidden('#intro'), true, 'list hidden while working');
     failPosts = true; // as when no database answers: the file is saved without asking
-    const [auto] = await Promise.all([page.waitForEvent('download'), page.click('#finish')]);
+    await page.evaluate(() => window.__entries.push({ kind: 'votes', step: 't4-test', votes: [] })); // an entry to send
+    const [auto] = await Promise.all([page.waitForEvent('download'), page.click('#next')]);
     failPosts = false;
+    eq(await page.isVisible('#intro'), true, 'list of days after the last task'); eq(await page.isHidden('#work'), true, 'work hidden');
+    eq(await page.locator('#quest').count(), 0, 'no questions');
     if (!/^curly-entries-[0-9a-f]{8}-[a-z0-9]{4}\.json$/.test(auto.suggestedFilename())) throw new Error('file name ' + auto.suggestedFilename());
-    await page.waitForFunction(() => document.getElementById('quest-msg').textContent.includes('was saved in your downloads'));
+    await page.waitForFunction(() => document.getElementById('intro-msg').textContent.includes('was saved in your downloads'));
     eq(await page.isVisible('#save'), true, 'save button');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
     eq(dl.suggestedFilename(), auto.suggestedFilename(), 'same name for the same browser');
@@ -780,8 +787,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     const other = await open({ width: 1100, height: 900 });
     const tag2 = await other.page.evaluate(() => localStorage.getItem('curly:device'));
     if (!/^[a-z0-9]{4}$/.test(tag2) || tag2 === saved.device) throw new Error('second browser tag ' + tag2);
-    const e = await page.evaluate(() => window.__entries[0]);
-    eq(e.kind, 'questionnaire'); eq(e.device, 'mouse');
+    eq(await page.evaluate(() => window.__entries.some((x) => x.kind === 'questionnaire')), false, 'no questionnaire entry');
   });
 
   await test('entries are kept in the browser: after a reload they are restored and the task is marked done', async () => {
@@ -1189,16 +1195,16 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     eq(posts.length, 2, 'sent again when completed'); eq(posts[1].seq, 0); eq(posts[1].payload.submitted.match, true);
     // the Worker fails: the entry is kept, the end message says so, and it is sent once the Worker answers
     failPosts = true;
+    await page.evaluate(() => window.__entries.push({ kind: 'votes', step: 't4-test', votes: [] }));
     await page.selectOption('#step', { index: 13 });
     await page.click('#next');
-    await page.click('#finish');
-    await page.waitForFunction(() => document.getElementById('quest-msg').textContent.includes('could not be sent'));
+    await page.waitForFunction(() => document.getElementById('intro-msg').textContent.includes('could not be sent'));
     eq(await page.evaluate(() => window.__app.unsent.size), 1, 'kept');
     failPosts = false;
-    await page.click('#finish');
-    await page.waitForFunction(() => document.getElementById('quest-msg').textContent.includes('were sent'));
+    await page.click('#resend');
+    await page.waitForFunction(() => document.getElementById('intro-msg').textContent.includes('were sent'));
     eq(await page.evaluate(() => window.__app.unsent.size), 0, 'sent');
-    eq(posts.filter((x) => x.kind === 'questionnaire').length >= 1, true, 'questionnaire sent');
+    eq(await page.isHidden('#resend'), true, 'nothing left to send');
   });
 
   await browser.close();
