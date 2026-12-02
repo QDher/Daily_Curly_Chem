@@ -577,6 +577,66 @@ missing; carbons = heteroatoms as asked, another number of carbons; bonds = same
 - `node tools/compare_ink.js` (43 structures of two fixtures, 2 seeds): john0010 34/86 (40 %), john0007 30/86,
   john0011 25/86, john0009 34/86; people pen and touch 76/166 (46 %), mouse 13/23.
 
+## Ink 0.14.0: lines and corners as people draw them (2026-12-02, decision 98)
+
+User (2026-12-01): the C-C lines of the agent drawings look wobbly and their corners poorly joined. Measured where
+they apply (`tools/ink_shape.js`, drawings read exactly; corners of carbons, single C-C lines): the agent ink took a
+"wobble" (largest deviation of a whole stroke from its chord) and drew it as a bow along every line, while people's
+deviation is mostly a hook at a line end; and it took a "joint gap" (from a bond end to the nearest end of any other
+bond stroke, ends of second lines included) and left it at every corner drawn as two strokes, in a direction up to 50
+degrees off the line. Medians (gap where a line stops at a corner and line bow in bond lengths, turning of the middle
+of a line in radians per bond length):
+
+| Writer | Corners drawn through | Corner gap | Line bow | Turning |
+|---|---|---|---|---|
+| People, pen (84 drawings, 427 corners, 389 lines) | 25 % | 0.047 | 0.013 | 0.51 |
+| People, mouse (17 drawings) | 32 % | 0.027 | 0.022 | 1.82 |
+| People, touch (6 drawings, 24 corners: a weak target) | 50 % | 0.156 | 0.013 | 0.42 |
+| john0010 (pen, medium), ink 0.13.0 / 0.14.0 | 17 % / 20 % | 0.135 / 0.082 | 0.032 / 0.014 | 1.16 / 0.72 |
+| john0007 (pen, low), ink 0.13.0 / 0.14.0 | 18 % / 16 % | 0.148 / 0.075 | 0.031 / 0.017 | 1.30 / 0.84 |
+| john0011 (touch, medium), ink 0.13.0 / 0.14.0 | 51 % / 44 % | 0.140 / 0.161 | 0.034 / 0.013 | 1.23 / 0.55 |
+| john0009 (mouse, low), ink 0.13.0 / 0.14.0 | 34 % / 33 % | 0.152 / 0.072 | 0.030 / 0.031 | 1.18 / 3.64 |
+
+(ink 0.13.0: 53 structures, 2 seeds; ink 0.14.0: 4 seeds.) Changes:
+- `tools/ink_stats.js` 0.6.0 writes `cornerGap`, `cornerThrough`, `lineBow`, `lineHook` and `lineTurn` per pointer type
+  (`data/ink_profile.json`; `jointGap` and `wobble` kept, no longer used). The profile now includes the fixture of
+  2026-11-27 (238 drawings; letter samples 169 instead of 151, with a second pen tester).
+- `tools/agent_ink.js` 0.14.0: a line bows by the tester's `lineBow` in its middle and turns by its `lineTurn` (a sine
+  arc plus an independent move of each point); a line end at a corner stops short along its own line by a share of the
+  tester's `cornerGap`, with a scatter of up to 15 degrees. `FIT` (bow 0.83, turning 1.16, corner 0.65) was set so that
+  the measured values equal those the habits ask for (measured over asked: bow 1.06, turning 1.00, corner gap 1.03 to
+  1.04 for the pen testers, 0.86 for the mouse tester). Panel drawings use the same lines and corners at people's median.
+  The new measures are added at the end of `SIDE`, so the habits drawn before keep their values. The testers' values
+  stay on the worse side of people by design (medium: p40 to p80, low: p50 to p90), so their medians lie above people's.
+- Precision medium recalibrated (the user): the noise of the level, from high to low, set where john0010 is read about
+  as often as the pen testers of the fixtures (47 %, 178 drawings), on the 53 structures, 4 seeds:
+
+| Medium at | 0.6 | 0.75 (ink 0.13.0) | 0.825 (ink 0.14.0) | 0.9 |
+|---|---|---|---|---|
+| john0010 (pen) read exactly | 56 % | 50 % | 46 % | 44 % |
+| john0011 (touch) read exactly | 35 % | 27 % | 28 % | 25 % |
+
+Ink 0.14.0 at 0.825, kinds of failure in % of the drawings (as in "Ink 0.13.0"):
+
+| Writer | Drawings | Read exactly | Letter misread | Heteroatom added | Heteroatom missing | Carbons | Bonds |
+|---|---|---|---|---|---|---|---|
+| People, pen | 178 | 47 % | 16 | 19 | 9 | 7 | 2 |
+| People, touch | 16 | 38 % | 6 | 6 | 13 | 31 | 6 |
+| People, mouse | 30 | 57 % | 7 | 3 | 0 | 20 | 13 |
+| john0010 (pen, medium) | 212 | 46 % | 25 | 8 | 7 | 11 | 2 |
+| john0007 (pen, low) | 212 | 42 % | 21 | 7 | 10 | 10 | 10 |
+| john0011 (touch, medium) | 212 | 28 % | 21 | 5 | 23 | 13 | 10 |
+| john0009 (mouse, low) | 212 | 34 % | 1 | 9 | 0 | 40 | 15 |
+
+- Not changed: corners drawn through (pen testers 16 to 20 % against 25 %; `TRAIL` matches people's bonds per stroke,
+  ink 0.7.0); the low level (john0007, john0009 have run); letter misreads above people's and heteroatoms added below
+  (letters, not precision). The touch targets come from 6 drawings of one person; john0011's corner gaps measure half
+  of what its habits ask (0.161 against 0.297), on the drawings read exactly only. john0009 stays far below the mouse
+  person (34 % against 57 %, 30 drawings), with more carbon failures (40 % against 20 %).
+- `node tools/compare_ink.js` (43 structures of two fixtures, 2 seeds) shows these measures in place of the joint gap
+  and wobble: john0010 35/86 (41 %), john0007 40/86, john0011 23/86, john0009 26/86; people pen and touch 76/166 (46 %),
+  mouse 13/23.
+
 ## Agreement of the reviewers on arrows, recomputed (2026-11-30)
 
 Answers read from the review page on 2026-11-30 (reviewer A 1,404 answers, reviewer B 1,081; `expected`, attempts of

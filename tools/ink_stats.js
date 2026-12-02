@@ -8,6 +8,10 @@
 // to a letter outside a ring: 0 = its two lines on either side of the axis to the letter, 0.5 = one line on the axis)
 // and ringInside (share of the second lines of ring double bonds drawn inside the ring; { n, share }). 0.3.0 (decision 85):
 // secondLineLengthCO, the second line of a C=O outside rings over the other line (both measured inside the bond).
+// 0.6.0 (decision 98): corners and single C-C lines of drawings read exactly (tools/ink_shape.js): cornerGap (gap where a
+// line stops at a corner), cornerThrough (share of the corners drawn through in one stroke; { n, share }), lineBow
+// (deviation of the middle of a line from its chord), lineHook (of its ends), lineTurn (turning of its middle, radians
+// per bond length). jointGap and wobble are kept for reference; agent ink 0.14.0 no longer uses them.
 // Run: node tools/ink_stats.js [--write]. Without --write only the counts are printed.
 const fs = require('fs');
 const path = require('path');
@@ -15,8 +19,9 @@ const initRDKit = require('@rdkit/rdkit');
 const Scene = require('../src/scene.js');
 const Recognize = require('../src/recognize.js');
 const DoubleBonds = require('./double_bonds.js');
+const InkShape = require('./ink_shape.js');
 
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 // most strokes of one handwritten letter (O: a loop, sometimes closed with a second stroke; N and H: up to three)
 const MAX_STROKES = { O: 2, N: 3, H: 3, S: 2, F: 3, P: 2, I: 3 };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -52,6 +57,12 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
       drawings += 1;
       const exact = smi(r.scene) === d.asked;
       if (exact) {
+        const sh = InkShape.shape(strokes, r, d.base ? 1 : L / 1.5);
+        for (const c of sh.corners) {
+          (((shares[ptr] = shares[ptr] || {}).cornerThrough = shares[ptr].cornerThrough || [])).push(c.through ? 1 : 0);
+          if (!c.through) put(ptr, 'cornerGap', c.gap);
+        }
+        for (const l of sh.lines) { put(ptr, 'lineBow', l.bow); put(ptr, 'lineHook', l.hook); if (l.turn !== null) put(ptr, 'lineTurn', l.turn); }
         for (const x of DoubleBonds.sides(r, strokes, !!d.base)) {
           if (x.kind === 'letter') put(ptr, 'doubleCentring', x.c);
           if (x.kind === 'letter' && x.el === 'O' && x.ratio !== null) put(ptr, 'secondLineLengthCO', x.ratio);
@@ -121,9 +132,9 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     }
   }
   const profile = { version: VERSION, recognizer: Recognize.VERSION, made: new Date().toISOString().slice(0, 10), drawings,
-    note: 'Distributions of the ink of people per pointer type, in bond lengths of the drawing (wobble: largest deviation over the chord; secondLineLength: shorter line over longer; secondLineShift: centre of the second line along the first, 0 = centred; doubleCentring: double bond to a letter outside a ring, 0 = its two lines on either side of the axis to the letter, 0.5 = one line on the axis; ringInside: share of ring second lines drawn inside the ring; secondLineLengthCO: second line of a C=O outside rings over the other line; drawings read exactly). From test/fixtures/drawings_*.json with tools/ink_stats.js. Few testers: one pen and touch, one mouse.',
+    note: 'Distributions of the ink of people per pointer type, in bond lengths of the drawing (wobble: largest deviation over the chord; secondLineLength: shorter line over longer; secondLineShift: centre of the second line along the first, 0 = centred; doubleCentring: double bond to a letter outside a ring, 0 = its two lines on either side of the axis to the letter, 0.5 = one line on the axis; ringInside: share of ring second lines drawn inside the ring; secondLineLengthCO: second line of a C=O outside rings over the other line; cornerGap: gap where a line stops at a corner of carbons, cornerThrough: share of such corners drawn through in one stroke; lineBow, lineHook: deviation of the middle and of the ends of a single C-C line from the chord of its middle, lineTurn: turning of its middle in radians per bond length (tools/ink_shape.js); drawings read exactly). From test/fixtures/drawings_*.json with tools/ink_stats.js. Few testers: one pen and touch, one mouse.',
     pointers: Object.fromEntries(Object.keys(stats).sort().map((p) => [p, Object.assign(Object.fromEntries(Object.keys(stats[p]).sort().map((k) => [k, quantiles(stats[p][k])])),
-      shares[p] && shares[p].ringInside ? { ringInside: { n: shares[p].ringInside.length, share: r3(shares[p].ringInside.reduce((a, b) => a + b, 0) / shares[p].ringInside.length) } } : {})])) };
+      Object.fromEntries(['ringInside', 'cornerThrough'].filter((m) => shares[p] && shares[p][m]).map((m) => [m, { n: shares[p][m].length, share: r3(shares[p][m].reduce((a, b) => a + b, 0) / shares[p][m].length) }])))])) };
   const byLabel = {};
   for (const s of samples) { const b = byLabel[s.label] || (byLabel[s.label] = { reading: 0, target: 0, misread: 0 }); b[s.source] += 1; if (s.read !== s.label) b.misread += 1; }
   const letters = { version: VERSION, recognizer: Recognize.VERSION, made: profile.made, counts: byLabel,

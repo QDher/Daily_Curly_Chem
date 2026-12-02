@@ -697,6 +697,31 @@ test('ink 0.12.0: the second line of a C=O is drawn from people\'s C=O lines (no
   ok(Math.abs(chord(ccLine) / chord(out.strokes[3]) - 0.3) < 0.05, 'panel C=C second line ' + (chord(ccLine) / chord(out.strokes[3])).toFixed(2));
 });
 
+test('ink 0.14.0: lines bow and turn, and stop short of corners, as people\'s lines do (measured as people are, tools/ink_shape.js)', () => {
+  const Shape = require('../tools/ink_shape.js');
+  const Rec = require('../src/recognize.js');
+  const prof = require('../data/ink_profile.json').pointers.pen;
+  // a chain of six carbons and a cyclohexane, laid out with bond length 1.5
+  const zig = { atoms: [0, 1, 2, 3, 4, 5].map((i) => ({ id: 'z' + i, el: 'C', q: 0, h: 2, x: 1.3 * i, y: i % 2 ? 0.75 : 0 })), bonds: [0, 1, 2, 3, 4].map((i) => ({ a: 'z' + i, b: 'z' + (i + 1), order: 1 })) };
+  const ring = { atoms: [0, 1, 2, 3, 4, 5].map((i) => ({ id: 'r' + i, el: 'C', q: 0, h: 2, x: 1.5 * Math.cos((Math.PI / 3) * i), y: 1.5 * Math.sin((Math.PI / 3) * i) })), bonds: [0, 1, 2, 3, 4, 5].map((i) => ({ a: 'r' + i, b: 'r' + ((i + 1) % 6), order: 1 })) };
+  const m = { bow: [], turn: [], gap: [] };
+  for (const sc of [zig, ring]) for (let seed = 1; seed <= 12; seed++) {
+    const s = Ink.structure(Ink.drawing(Ink.writer('john0010'), Ink.seedOf('john0010', 'shape' + sc.atoms[0].id, seed)), sc, box, {});
+    const strokes = s.strokes.map((st) => st.map((p) => (Array.isArray(p) ? { x: p[0], y: p[1] } : p)));
+    const r = Rec.recognize(strokes, { nominal: 1.5, labels: s.typed });
+    if (r.scene.atoms.length !== 6) continue;
+    const sh = Shape.shape(strokes, r, r.L / 1.5);
+    for (const l of sh.lines) { m.bow.push(l.bow); if (l.turn !== null) m.turn.push(l.turn); }
+    for (const c of sh.corners) if (!c.through) m.gap.push(c.gap);
+  }
+  const med = (v) => v.slice().sort((x, y) => x - y)[Math.floor(v.length / 2)];
+  // within people's p10 to p90 of the pen, and below the values of ink 0.13.0 (bow 0.032, turning 1.16, gap 0.135)
+  for (const [k, key, old] of [['bow', 'lineBow', 0.032], ['turn', 'lineTurn', 1.16], ['gap', 'cornerGap', 0.135]]) {
+    const v = med(m[k]);
+    ok(m[k].length >= 20 && v >= prof[key].p10 && v <= prof[key].p90 && v < old, k + ': median ' + (v || 0).toFixed(3) + ' of ' + m[k].length + ', people p10 ' + prof[key].p10 + ' p90 ' + prof[key].p90);
+  }
+});
+
 test('ink 0.11.0: ring second lines inside the ring; a double bond to a letter drawn as a pair around the axis to the letter (measured as people are, tools/double_bonds.js)', () => {
   const DB = require('../tools/double_bonds.js');
   const Rec = require('../src/recognize.js');

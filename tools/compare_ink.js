@@ -6,37 +6,36 @@
 // Decision 81: two columns on double bonds of the drawings read exactly (tools/double_bonds.js): centring of a double
 // bond to a letter outside a ring (median; 0 = the two lines on either side of the axis to the letter, 0.5 = one line
 // on it) and the share of ring second lines drawn inside the ring. Decision 85: the length of the second line of a C=O
-// outside rings over the other line (median).
+// outside rings over the other line (median). Decision 98 (ink 0.14.0): corners and single C-C lines measured where they
+// apply (tools/ink_shape.js, drawings read exactly) in place of the joint gap and wobble of whole strokes: gap where a
+// line stops at a corner, share of corners drawn through, middle bow of a line, turning of its middle.
 const path = require('path');
 const initRDKit = require('@rdkit/rdkit');
 const Scene = require('../src/scene.js');
 const Recognize = require('../src/recognize.js');
 const Ink = require('./agent_ink.js');
 const DoubleBonds = require('./double_bonds.js');
+const InkShape = require('./ink_shape.js');
 
 const arg = (name, def) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : def; };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const chord = (s) => dist(s[0], s[s.length - 1]);
 const pathLen = (s) => s.slice(1).reduce((t, p, i) => t + dist(s[i], p), 0);
-const deviation = (s) => { const a = s[0], b = s[s.length - 1], c = chord(s) || 1e-9; return Math.max(...s.map((p) => Math.abs((b.x - a.x) * (a.y - p.y) - (a.x - p.x) * (b.y - a.y)) / c)); };
-const median = (v) => { const s = v.slice().sort((a, b) => a - b); return s.length ? (s[Math.floor(s.length / 2)]).toFixed(2) : '–'; };
+const median = (v, d) => { const s = v.slice().sort((a, b) => a - b); return s.length ? (s[Math.floor(s.length / 2)]).toFixed(d || 2) : '–'; };
 const BOX = { x: 0, y: 0, w: 16, h: 9 };
-const MEASURES = ['jointGap', 'wobble', 'letterHeight', 'strokeLength'];
+const MEASURES = ['letterHeight', 'strokeLength'];
 
 function measure(strokes, r, acc) {
   const L = r.L;
   if (!L || !r.bondInk) return;
   const bonds = strokes.filter((s, i) => r.bondInk[i] && s.length > 1);
   for (const s of bonds) acc.strokeLength.push(pathLen(s) / L);
-  for (const s of bonds.filter((x) => chord(x) > 0.4 * L && pathLen(x) < 1.15 * chord(x))) acc.wobble.push(deviation(s) / chord(s));
-  const ends = bonds.flatMap((s, i) => [{ p: s[0], i }, { p: s[s.length - 1], i }]);
-  for (const e of ends) { const g = Math.min(...ends.filter((o) => o.i !== e.i).map((o) => dist(o.p, e.p))); if (g < 0.5 * L) acc.jointGap.push(g / L); }
   for (const l of r.labels.filter((x) => !x.typed && x.ink.length && !x.sign)) {
     const ys = [].concat(...l.ink.map((i) => strokes[i])).map((p) => p.y);
     acc.letterHeight.push((Math.max(...ys) - Math.min(...ys)) / L);
   }
 }
-const newRow = () => ({ n: 0, kinds: {}, acc: Object.fromEntries(MEASURES.map((k) => [k, []])), centring: [], inside: [], co: [] });
+const newRow = () => ({ n: 0, kinds: {}, acc: Object.fromEntries(MEASURES.map((k) => [k, []])), centring: [], inside: [], co: [], gap: [], through: [], bow: [], turn: [] });
 
 initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rdkit')), f) }).then((R) => {
   const err = process.stderr.write;
@@ -49,6 +48,11 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     const k = kind(r, want, asked);
     row.n += 1; row.kinds[k] = (row.kinds[k] || 0) + 1;
     measure(strokes, r, row.acc);
+    if (k === 'exact') {
+      const sh = InkShape.shape(strokes, r, r.L / 1.5);
+      for (const c of sh.corners) { row.through.push(c.through ? 1 : 0); if (!c.through) row.gap.push(c.gap); }
+      for (const l of sh.lines) { row.bow.push(l.bow); if (l.turn !== null) row.turn.push(l.turn); }
+    }
     if (k === 'exact') for (const x of DoubleBonds.sides(r, strokes, false)) { if (x.kind === 'letter') { row.centring.push(x.c); if (x.el === 'O' && x.ratio !== null) row.co.push(x.ratio); } else row.inside.push(x.inside ? 1 : 0); }
     return k;
   };
@@ -99,12 +103,12 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     }
   }
   console.log('Recognizer ' + Recognize.VERSION + ', agent ink ' + Ink.VERSION + ', ' + targets.length + ' structures copied by people, ' + seeds + ' seeds per tester');
-  console.log('| Writer | Read exactly | Atoms differ | Bonds differ | Joint gap | Wobble | Letter height | Stroke length | Double bond to a letter: centring | Ring second lines inside | C=O second line over the other |');
-  console.log('|---|---|---|---|---|---|---|---|---|---|---|');
+  console.log('| Writer | Read exactly | Atoms differ | Bonds differ | Corner gap | Corners drawn through | Line bow | Line turning | Letter height | Stroke length | Double bond to a letter: centring | Ring second lines inside | C=O second line over the other |');
+  console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (const [name, r] of Object.entries(rows)) {
     const k = (x) => (r.kinds[x] || 0);
     const inside = r.inside.length ? r.inside.filter(Boolean).length + '/' + r.inside.length + ' (' + Math.round((100 * r.inside.filter(Boolean).length) / r.inside.length) + ' %)' : '–';
-    console.log('| ' + name + ' | ' + k('exact') + '/' + r.n + ' (' + Math.round((100 * k('exact')) / r.n) + ' %) | ' + k('atoms') + ' | ' + k('bonds') + ' | ' + MEASURES.map((m) => median(r.acc[m])).join(' | ') + ' | ' + median(r.centring) + ' (' + r.centring.length + ') | ' + inside + ' | ' + median(r.co) + ' (' + r.co.length + ') |');
+    console.log('| ' + name + ' | ' + k('exact') + '/' + r.n + ' (' + Math.round((100 * k('exact')) / r.n) + ' %) | ' + k('atoms') + ' | ' + k('bonds') + ' | ' + median(r.gap, 3) + ' | ' + (r.through.length ? Math.round((100 * r.through.filter(Boolean).length) / r.through.length) + ' %' : '–') + ' | ' + median(r.bow, 3) + ' | ' + median(r.turn) + ' | ' + MEASURES.map((m) => median(r.acc[m])).join(' | ') + ' | ' + median(r.centring) + ' (' + r.centring.length + ') | ' + inside + ' | ' + median(r.co) + ' (' + r.co.length + ') |');
   }
-  console.log('Medians, in bond lengths of the drawing (wobble: deviation over the chord); the last two columns on drawings read exactly. The fixtures of people include the drawings the recognizer was tuned on.');
+  console.log('Medians, in bond lengths of the drawing (corner gap: where a line stops at a corner; line bow: middle of a single C-C line from its chord; turning: radians per bond length; tools/ink_shape.js); corners, lines and the last three columns on drawings read exactly. The fixtures of people include the drawings the recognizer was tuned on.');
 });

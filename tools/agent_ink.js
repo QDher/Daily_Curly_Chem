@@ -51,11 +51,17 @@
 // Ink 0.13.0 (decisions 94 and 95): a third precision level, medium (noise three quarters of the way from high to low,
 // habits between p40 and p80 of people on the worse side, one rule broken in 30 % of the arrow attempts, 30 % boundary
 // copies), for john0010 and john0011. The ink of the other testers is unchanged.
+// Ink 0.14.0 (decision 98, user): lines and corners from measures taken where they apply (tools/ink_shape.js), for the
+// testers with a pointer type. A line bows by people's middle bow (lineBow) and turns by people's turning (lineTurn),
+// instead of bowing along its whole length by a deviation that included the hooks at people's line ends (wobble); a
+// line stops short of a corner by people's gap where a line stops (cornerGap), along its own direction, instead of by
+// a gap that included the ends of second lines (jointGap), in a direction up to 50 degrees off. Precision medium
+// recalibrated for this ink (docs/AGENT_TESTER.md, "Ink 0.14.0").
 // Not a model of real handwriting. All randomness comes from seeds: the same writer, task and seed give the
 // same ink. Coordinates are in scene units (bond length of rendered structures 1.5).
 'use strict';
 
-const VERSION = '0.13.0';
+const VERSION = '0.14.0';
 
 // Named testers (john0002, john0003, ...): traits and seed of each, and the daily rotation.
 const TESTERS = require('./agent_testers.json');
@@ -67,8 +73,10 @@ const PRECISION = {
   high: { end: 0.05, geometry: 0.04, wobble: 0.012, arrowStart: 0.07, arrowEnd: 0.07, click: 0.05, angle: 2, care: 0.95, breakRate: 0.2 },
   low: { end: 0.16, geometry: 0.12, wobble: 0.035, arrowStart: 0.22, arrowEnd: 0.25, click: 0.18, angle: 7, care: 0.7, breakRate: 0.4 },
   // ink 0.13.0 (decision 95): three quarters of the way from high to low, where the copies of a pen tester are read
-  // about as often as those of the pen tester of the fixtures and fail in the same kinds (docs/AGENT_TESTER.md)
-  medium: { end: 0.1325, geometry: 0.1, wobble: 0.02925, arrowStart: 0.1825, arrowEnd: 0.205, click: 0.1475, angle: 5.75, care: 0.7625, breakRate: 0.3 },
+  // about as often as those of the pen tester of the fixtures and fail in the same kinds (docs/AGENT_TESTER.md).
+  // Ink 0.14.0 (decision 98): recalibrated for the lines and corners of this ink, 0.825 of the way (0.6: john0010 read
+  // 56 %, 0.75: 50 %, 0.9: 44 %; people's pen 47 %; 4 seeds on the 53 structures of the fixtures)
+  medium: { end: 0.14075, geometry: 0.106, wobble: 0.030975, arrowStart: 0.19375, arrowEnd: 0.2185, click: 0.15725, angle: 6.125, care: 0.74375, breakRate: 0.3 },
 };
 const CONSISTENCY = { high: 0.1, low: 1 };
 
@@ -199,7 +207,8 @@ const PROFILE = require('../data/ink_profile.json');
 const SAMPLES = require('../data/letter_samples.json').samples;
 // side of each measure where the ink is cleaner: low (gaps, wobble), high (length of a second line) or the middle of
 // the distribution of people
-const SIDE = { jointGap: 'low', wobble: 'low', secondLineLength: 'high', secondLineShift: 'mid', secondLineSpacing: 'mid', letterHeight: 'mid', letterGap: 'mid', doubleCentring: 'mid', secondLineLengthCO: 'mid' };
+// (ink 0.14.0: cornerGap, lineBow and lineTurn added at the end, so that the habits drawn before keep their values)
+const SIDE = { jointGap: 'low', wobble: 'low', secondLineLength: 'high', secondLineShift: 'mid', secondLineSpacing: 'mid', letterHeight: 'mid', letterGap: 'mid', doubleCentring: 'mid', secondLineLengthCO: 'mid', cornerGap: 'low', lineBow: 'low', lineTurn: 'low' };
 // quantile ranges per precision (request R4: precise p25 to p50, imprecise p50 to p90, on the side of the measure that
 // is worse; whole middle for the measures without a better side)
 const QRANGE = { high: { low: [0.25, 0.5], high: [0.5, 0.75], mid: [0.25, 0.75] }, low: { low: [0.5, 0.9], high: [0.1, 0.5], mid: [0.1, 0.9] }, medium: { low: [0.4, 0.8], high: [0.2, 0.6], mid: [0.1, 0.9] } };
@@ -249,16 +258,33 @@ const gauss = (d, s) => ({ x: d.r.n() * s, y: d.r.n() * s });
 // Points of a line from p to q: a slight bow and small smooth jitter (as ink.js).
 // wob (ink 0.5.0, testers with a pointer type): largest deviation from the chord as a fraction of it, as measured on
 // the ink of people; the bow is then that deviation and the jitter is small.
+// shape (ink 0.14.0, in place of wob): { bow, turn } of tools/ink_shape.js, in bond lengths and radians per bond
+// length: the bow is set so that the middle of the line (15 to 85 %) deviates from its chord by bow (a sine arc of
+// amplitude A deviates there by 0.546 A), and each point moves across the line by an independent amount whose spread
+// gives the rest of the turning (turning per bond length of such jitter: about 1.95 sigma L / h^2, h the spacing of
+// the points; the bow itself turns by about 5.6 A / L). FIT.bow and FIT.turn scale both, FIT.corner sets the share of a
+// gap of people by which a line end stops short of a corner (two lines that stop short along their own directions at
+// 120 degrees are sqrt(3) times as far apart as each is from the atom); all three set by measuring the agent ink with
+// tools/ink_shape.js against people's (docs/AGENT_TESTER.md, "Ink 0.14.0").
+const FIT = { bow: 0.83, turn: 1.16, corner: 0.65 };
 function line(d, p, q, L, wob) {
   const l = len(sub(q, p)) || 1e-9;
   const n = Math.max(2, Math.round(l / (0.08 * L)));
   const u = unit(sub(q, p));
-  const bow = wob === undefined ? d.r.n() * d.noise.wobble * L * 1.5 : (d.r.u() < 0.5 ? -1 : 1) * wob * l;
+  const shaped = wob !== undefined && typeof wob === 'object';
+  let bow, sigma = 0;
+  if (shaped) {
+    const A = (FIT.bow * wob.bow * L) / 0.546;
+    const h = l / n;
+    const rest = Math.max(0, wob.turn - (5.6 * A) / L);
+    sigma = (FIT.turn * rest * h * h) / (1.95 * L);
+    bow = (d.r.u() < 0.5 ? -1 : 1) * A;
+  } else bow = wob === undefined ? d.r.n() * d.noise.wobble * L * 1.5 : (d.r.u() < 0.5 ? -1 : 1) * wob * l;
   const pts = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     // (written so that testers without a pointer type get the very same numbers as with ink 0.4.0)
-    const off = bow * Math.sin(Math.PI * t) + (wob === undefined ? d.r.n() * d.noise.wobble * L * 0.25 : d.r.n() * 0.004 * L);
+    const off = bow * Math.sin(Math.PI * t) + (shaped ? d.r.n() * sigma : wob === undefined ? d.r.n() * d.noise.wobble * L * 0.25 : d.r.n() * 0.004 * L);
     pts.push({ x: p.x + (q.x - p.x) * t - u.y * off, y: p.y + (q.y - p.y) * t + u.x * off });
   }
   return pts;
@@ -952,16 +978,17 @@ function structureProfile(d, scene0, box, opt = {}) {
     else gap = (boundary && boundary.name === 'letterGap' ? boundary.value : labelled.has(toward) ? Math.min(s.labelGap, 0.2) : s.labelGap) * L;
     return add(p, mul(u, Math.min(gap, (labelled.has(toward) ? 0.375 : 0.75) * full)));
   };
-  // a stroke end at a corner with other bonds (or at a typed atom with other bonds) stops short of it by about half a
-  // joint gap of people
+  // a stroke end at a corner with other bonds (or at a typed atom with other bonds) stops short of it along its own line
+  // (ink 0.14.0): by FIT.corner of a gap where people's lines stop at a corner, with a little scatter across the line
   const cornerEnd = (id, toward) => {
     const p = endAt(id, toward);
     if ((labelled.has(id) && !typedAtom(id)) || degree.get(id) < 2) return add(p, gauss(d, nz.end * L * 0.2));
-    const g = (pv('jointGap') * L) / 2;
+    const g = FIT.corner * pv('cornerGap') * L;
     const u = unit(sub(at.get(toward), at.get(id)));
-    const phi = (d.r.u() - 0.5) * (Math.PI / 1.8);
+    const phi = (d.r.u() - 0.5) * (Math.PI / 6);
     return add(p, mul({ x: u.x * Math.cos(phi) - u.y * Math.sin(phi), y: u.x * Math.sin(phi) + u.y * Math.cos(phi) }, g));
   };
+  const shape = () => ({ bow: pv('lineBow'), turn: pv('lineTurn') });
   // ink 0.11.0: a double bond to a letter outside a ring is drawn as a stroke of its own; side, spacing and centring of
   // its pair of lines are set first
   const solo = new Map();
@@ -988,7 +1015,7 @@ function structureProfile(d, scene0, box, opt = {}) {
     const trail = at.get(b0.a).x <= at.get(b0.b).x ? [b0.a, b0.b] : [b0.b, b0.a];
     if (solo.has(b0)) {
       const sh = solo.get(b0).shift;
-      const seg = line(d, add(cornerEnd(trail[0], trail[1]), sh), add(cornerEnd(trail[1], trail[0]), sh), L, pv('wobble'));
+      const seg = line(d, add(cornerEnd(trail[0], trail[1]), sh), add(cornerEnd(trail[1], trail[0]), sh), L, shape());
       drawn.set(bondKey(b0.a, b0.b), seg);
       strokes.push((seg[seg.length - 1].x >= seg[0].x) !== d.r.u() < s.leftToRight ? seg.slice().reverse() : seg);
       continue;
@@ -1003,7 +1030,7 @@ function structureProfile(d, scene0, box, opt = {}) {
     for (let i = 1; i < trail.length; i++) {
       const p = i === 1 ? cornerEnd(trail[0], trail[1]) : pts[pts.length - 1];
       const q = i === trail.length - 1 ? cornerEnd(trail[i], trail[i - 1]) : add(endAt(trail[i], trail[i - 1]), gauss(d, nz.end * L * 0.15));
-      const seg = line(d, p, q, L, pv('wobble'));
+      const seg = line(d, p, q, L, shape());
       drawn.set(bondKey(trail[i - 1], trail[i]), seg);
       pts = pts.concat(i === 1 ? seg : seg.slice(1));
     }
@@ -1040,7 +1067,7 @@ function structureProfile(d, scene0, box, opt = {}) {
         midT = (t0 + t1) / 2;
       } else half = (keep('secondLineLength', Math.min(1, pv('secondLineLength'))) * l) / 2;
       const mid = add(add(add(p, mul(u, midT)), mul(u, pv('secondLineShift') * l)), mul(nrm, g));
-      let pts = followBond(line(d, sub(mid, mul(u, half)), add(mid, mul(u, half)), L, OWN_BOW * pv('wobble')), drawn.get(bondKey(b.a, b.b)), p, q);
+      let pts = followBond(line(d, sub(mid, mul(u, half)), add(mid, mul(u, half)), L, { bow: OWN_BOW * pv('lineBow'), turn: pv('lineTurn') }), drawn.get(bondKey(b.a, b.b)), p, q);
       if ((pts[pts.length - 1].x >= pts[0].x) !== d.r.u() < s.leftToRight) pts = pts.reverse();
       strokes.push(pts);
     }
@@ -1152,13 +1179,13 @@ function panelCopy(scene0, box, panel, seed) {
     hand.push(a.el);
   }
   const extent = (id, u) => Math.max(0, ...[].concat(...letters.get(id)).map((p) => (p.x - at.get(id).x) * u.x + (p.y - at.get(id).y) * u.y));
-  // bond ends: beyond the handwritten letter by the letter gap; at other atoms as at a corner (half the median joint gap
-  // short of an atom with two or more bonds)
+  // bond ends: beyond the handwritten letter by the letter gap; at other atoms as at a corner (short of an atom with two
+  // or more bonds by FIT.corner of the median gap where people's lines stop at a corner; ink 0.14.0)
   const endAt = (id, toward) => {
     const p = at.get(id), u = unit(sub(at.get(toward), p));
     if (letters.has(id)) return add(p, mul(u, Math.min(extent(id, u) + pv('letterGap') * L, 0.75 * len(sub(at.get(toward), p)))));
     if (degree.get(id) < 2) return p;
-    return add(p, mul(u, (pv('jointGap') * L) / 2));
+    return add(p, mul(u, FIT.corner * pv('cornerGap') * L));
   };
   // each line has its own random stream, so that a change of the measure leaves the other lines as they were
   const dOf = (key) => ({ r: rng(seedOf(seed, 'panel line', key)), noise: d.noise });
@@ -1182,7 +1209,7 @@ function panelCopy(scene0, box, panel, seed) {
       const u = unit(sub(at.get(b.b), at.get(b.a))), nrm = { x: -u.y, y: u.x };
       sh = mul(nrm, lineSideOf(b) * value(b, 'secondLineSpacing') * L * (Math.min(0.5, CENTRING_SCALE * value(b, 'doubleCentring')) - 0.5));
     }
-    const pts = line(dOf(b.a + '-' + b.b), add(endAt(x, y), sh), add(endAt(y, x), sh), L, pv('wobble'));
+    const pts = line(dOf(b.a + '-' + b.b), add(endAt(x, y), sh), add(endAt(y, x), sh), L, { bow: pv('lineBow'), turn: pv('lineTurn') });
     drawn.set(bondKey(b.a, b.b), pts);
     strokes.push(pts);
   }
@@ -1200,7 +1227,7 @@ function panelCopy(scene0, box, panel, seed) {
       // ink 0.10.0: the line follows the drawn bond and is then moved so that its smallest gap to the bond is the
       // spacing value (the value of a spacing drawing is the smallest gap, decision 78)
       const bond = drawn.get(bondKey(b.a, b.b));
-      let pts = followBond(line(dOf(b.a + '=' + b.b + o), sub(m0, mul(u, half)), add(m0, mul(u, half)), L, OWN_BOW * pv('wobble')), bond, p, q);
+      let pts = followBond(line(dOf(b.a + '=' + b.b + o), sub(m0, mul(u, half)), add(m0, mul(u, half)), L, { bow: OWN_BOW * pv('lineBow'), turn: pv('lineTurn') }), bond, p, q);
       for (let k = 0; k < 6; k++) {
         const shift = value('secondLineSpacing') * L - smallestGap(pts, bond);
         if (Math.abs(shift) < 1e-9 * L) break;
@@ -1232,4 +1259,4 @@ function panelCopy(scene0, box, panel, seed) {
 // graded measures that apply to each reference arrow of a step (panel tool, request R6)
 const measuresOf = (scene, reference) => { const G = geometry(scene); return reference.map((r) => plan(r, G).measures); };
 
-module.exports = { THRESHOLDS, measuresOf, panelArrows, panelCopy, panelSample, PANEL_POINTER, VERSION, TESTERS, withHydrogens, PRECISION, CONSISTENCY, HABITS, HABITS2, CONVENTION, BREAKS, ARROW_BOUNDARY, arrowBreaks, SIDE, QRANGE, BOUNDARY, TRAIL, quantileOf, writer, drawing, ideal, arrows, arc, chargeSigns, structure, seedOf, ROW };
+module.exports = { FIT, THRESHOLDS, measuresOf, panelArrows, panelCopy, panelSample, PANEL_POINTER, VERSION, TESTERS, withHydrogens, PRECISION, CONSISTENCY, HABITS, HABITS2, CONVENTION, BREAKS, ARROW_BOUNDARY, arrowBreaks, SIDE, QRANGE, BOUNDARY, TRAIL, quantileOf, writer, drawing, ideal, arrows, arc, chargeSigns, structure, seedOf, ROW };
