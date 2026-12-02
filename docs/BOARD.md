@@ -31,7 +31,7 @@ Last updated: 2026-12-02 (agent side: pen testers only from 2026-12-03 and pen f
 
 | Files | Side | What | Since | Until |
 |---|---|---|---|---|
-| – | – | none in progress | – | – |
+| `index.html`, `test/test_page.js` | people side | "Switch tester" button for shared tablets (user request, 2026-12-02); page 0.10.0 | 2026-12-02 | pushed with the change |
 
 Note (agent side, 2026-11-30, decision 89): `tools/agent_review_page.html` has a panel "Copies set apart" (data
 `setapart.json`, `tools/agent_set_apart.js`). Published with the review page the same day; the live page was then the
