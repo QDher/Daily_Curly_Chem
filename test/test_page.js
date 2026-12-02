@@ -196,7 +196,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.waitForSelector('#result:not([hidden])');
     await page.click('#yes');
     const e = await page.evaluate(() => window.__entries[window.__entries.length - 1]);
-    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.9.0', 'page version');
+    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.10.0', 'page version');
     // the entry replays: the stored strokes give the stored readings
     const again = await page.evaluate((en) => {
       const out = Readings.read(en.scene, en.strokes.map((st) => ({ start: st.points[0], end: st.points[st.points.length - 1] })));
@@ -499,7 +499,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.click('#r-no');
     let e = await page.evaluate(() => window.__entries[0]);
     eq(e.accepted, false); eq(e.shown.match, false, 'shown: differs'); eq(e.shown.differences.includes('1 Br missing'), true, 'differences recorded');
-    eq(e.versions.page, '0.9.0', 'page version');
+    eq(e.versions.page, '0.10.0', 'page version');
     // the structure itself
     await page.evaluate((ink) => ink.forEach((pts) => window.__app.input.addInk(pts)), inkFor(tgt, 1));
     await page.click('#read');
@@ -893,6 +893,48 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.waitForSelector('body[data-ready="1"]', { timeout: 30000 });
     eq(await page.evaluate(() => location.search), '', 'query removed');
     await ctx.close();
+  });
+
+  await test('"Switch tester" (shared tablet): entries not sent are saved as a file first; code and level removed, entries kept for the code', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 }, acceptDownloads: true });
+    const page = await ctx.newPage();
+    pages.push(page);
+    try {
+      await page.goto(url + '#t=' + CODE);
+      await page.waitForSelector('body[data-ready="1"]', { timeout: 30000 });
+      eq(await page.isVisible('#switch'), true, 'button shown');
+      eq(await page.textContent('#who-label'), LABEL, 'tester label shown');
+      await page.evaluate(() => localStorage.setItem('puzzles:level', 'graduate'));
+      // an entry that cannot be sent
+      failPosts = true;
+      await page.evaluate(() => document.getElementById('start').click());
+      await page.selectOption('#step', { index: 12 });
+      const rows = page.locator('#mech-steps .mstep [role="group"]');
+      for (let k = 0; k < 3; k++) await rows.nth(k).locator('button[data-vote="correct"]').click();
+      await page.click('#votes');
+      await page.evaluate(() => window.__app.flush());
+      // first press: the file is saved and the page stays with this tester
+      const download = page.waitForEvent('download');
+      await page.click('#switch');
+      eq((await download).suggestedFilename().startsWith('curly-entries-' + LABEL + '-'), true, 'file saved');
+      eq(await page.isVisible('#gate'), false, 'not switched before the file is saved');
+      // second press: sent now, then handed over
+      failPosts = false;
+      page.once('dialog', (d) => d.accept());
+      await page.click('#switch');
+      await page.waitForSelector('body[data-ready="gate"]', { timeout: 30000 });
+      eq(await page.isVisible('#who'), false, 'no tester shown at the gate');
+      eq(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('curly:') || k.startsWith('puzzles:')).sort().join(',')),
+        'curly:device,curly:entries:' + LABEL, 'code and level removed, device tag and entries kept');
+      // the same tester later: the entries kept come back
+      await page.fill('#code', CODE);
+      await page.click('#gate-form button');
+      await page.waitForSelector('body[data-ready="1"]', { timeout: 30000 });
+      eq((await page.textContent('#intro-msg')).startsWith('1 entries'), true, 'entries kept for the code');
+    } finally {
+      failPosts = false;
+      await ctx.close();
+    }
   });
 
   await test('a level declared on a daily site (same browser) is recorded without asking', async () => {

@@ -29,6 +29,10 @@ p { margin: 6px 0; }
 .muted { color: var(--muted); font-size: 0.92rem; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 14px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.head h1 { margin: 0; }
+.who { display: flex; align-items: center; gap: 8px; }
+.who button { padding: 4px 12px; }
 button, select, input { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 40px; }
 button { cursor: pointer; }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -70,8 +74,15 @@ pre { overflow-x: auto; font-size: 12px; background: var(--bg); border: 1px soli
 </head>
 <body>
 <main>
-  <h1>Daily Curly Chem</h1>
+  <div class="head">
+    <h1>Daily Curly Chem</h1>
+    <div class="who" id="who" hidden>
+      <span class="muted">Tester <span id="who-label"></span></span>
+      <button id="switch">Switch tester</button>
+    </div>
+  </div>
   <p class="muted">Test run: arrows and structures drawn by hand.</p>
+  <p id="switch-msg" role="status" hidden></p>
 
   <section class="panel" id="fatal" hidden>
     <h2>The page could not start</h2>
@@ -399,7 +410,8 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   // 0.9.0 (2026-11-26): copy tasks ask for atoms other than carbon with the buttons (handwriting stays possible);
   // a reading that differs and holds handwritten letters says so; drawing entries record `hand` (strokes read as
   // letters or signs).
-  const PAGE = '0.9.0';
+  // 0.10.0 (2026-12-02): the tester label is shown at the top with a button "Switch tester" (shared tablets).
+  const PAGE = '0.10.0';
   const HELP = {
     arrow: 'Drag from a lone pair (the atom) or a bond to an atom, a bond, or the space between two atoms. Hydrogens on O, N and other atoms that are not carbon are shown with their bond. Hydrogens on carbon are used only when drawn (button H).',
     draw: 'Draw bonds as lines. For atoms other than carbon: choose one in the row above and click where it goes (it snaps to the end of a bond), or with a mouse point at the place and type its letters (B then r for Br; + and \u2212 for charges), or right-click the place and type the symbol in the box (Br, N+, O-), then Enter. Letters written by hand are also read, less reliably.',
@@ -618,6 +630,32 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   };
   $('save').onclick = saveFile;
   $('save2').onclick = saveFile;
+  // Shared tablet (page 0.10.0, decision 102): the next tester opens the page with their own code. Entries not yet
+  // sent are sent first; those that still cannot be sent are saved as a file, and the page stays with this tester
+  // until the button is pressed again. Then the code and the level kept in this browser are removed; the entries stay
+  // under this tester's label and come back when the code is entered again.
+  let savedForSwitch = -1;
+  $('switch').onclick = async () => {
+    const note = (text, cls) => { say('switch-msg', text, cls); $('switch-msg').hidden = !text; };
+    if (cfg.worker && unsent.size) {
+      note('Sending the entries…');
+      await flush();
+    }
+    const left = cfg.worker ? unsent.size : entries.length;
+    if (left && savedForSwitch !== entries.length) {
+      saveFile();
+      savedForSwitch = entries.length;
+      note((cfg.worker ? left + ' entries could not be sent. They' : 'This version sends nothing by itself. Your entries')
+        + ' were saved as the file ' + fileName() + ' (please send it back) and stay in this browser. Press “Switch tester” again to hand the page over.', 'bad');
+      return;
+    }
+    note('');
+    if (!confirm('Hand the page over to another tester? Your entries stay in this browser; your code opens them again.')) return;
+    try { localStorage.removeItem(CODE_KEY); localStorage.removeItem('puzzles:level'); } catch (e) { /* ignore */ }
+    location.replace(location.pathname);
+  };
+  $('who-label').textContent = tester;
+  $('who').hidden = false;
   $('finish').onclick = () => {
     const old = entries.findIndex((e) => e.kind === 'questionnaire');
     if (old >= 0) entries.splice(old, 1);

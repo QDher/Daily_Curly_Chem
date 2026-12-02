@@ -61,6 +61,12 @@ people's ink offline; `node tools/measure.js --entries <export>` measures entrie
   spaces and punctuation around a pasted code are ignored. If the page itself fails (old browser, blocked file), a
   panel "The page could not start" shows the error text and the browser, to be sent back (`showFailure`).
 - "Forget me on this device" (bottom of the page) removes the code and the entries kept in that browser.
+- "Switch tester" (top of the page, next to the tester label; page 0.10.0, decision 102) hands a shared tablet to
+  the next tester: entries not yet sent are sent, or saved as a file when sending fails (a second press then
+  switches); the code and the level (`puzzles:level`) kept in the browser are removed and the code form comes back.
+  The entries stay under the earlier label and come back when that code is entered again. Testers who share a
+  browser share its device tag; their files differ by label. On the puzzle sites everyone on one browser is still
+  one visitor (`puzzles:client`); clearing the site data of qdher.github.io separates them.
 - The label in entries is the first 8 hex digits of the SHA-256 of the code. New codes: put their SHA-256 in
   `data/testers.json` and their labels in `MECH_TESTERS` (`feedback-worker/wrangler.toml` on the One-Pot branch).
 - The check runs in the page: it identifies testers and keeps the page unlisted; it is not access control.

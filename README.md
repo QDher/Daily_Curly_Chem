@@ -77,7 +77,8 @@ sample steps, kept as a fixture of `test/test_readings.js` and `test/test_recogn
 
 Site: GitHub Pages, unlisted (decided 2026-11-13): deployed by `.github/workflows/pages.yml`, not linked from the
 daily sites, `noindex`. Each tester has a personal link (`#t=CODE`); the browser remembers the code after the first
-visit and removes it from the address bar ("Forget me on this device" clears it). `data/testers.json` holds the
+visit and removes it from the address bar ("Forget me on this device" clears it; "Switch tester" hands a shared
+tablet to the next tester, decision 102). `data/testers.json` holds the
 SHA-256 of the codes; no code of a person is in the repository (the agent testers' codes, `agent-<name>`, open
 only the page served locally by `tools/agent_tester.js` and are not in `data/testers.json`). The check runs in the page: it identifies testers (entries carry
 the first 8 hex digits of the hash) and keeps the page unlisted; it is not access control, since the repository is
