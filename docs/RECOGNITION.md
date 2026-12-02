@@ -259,7 +259,8 @@ letters 13/29); on the export before rounding 19/35, the same with recognizer 0.
 changed no count on it. What the testers did after the 16 failures (`tools/failures.js`): flagged and drew again 8,
 flagged and left the task 4, corrected by tapping 2 (1 then right), confirmed as read 1, drew again 1. The table
 has one row per held-out fixture. A recognizer change is accepted when it loses no drawing of the tuning set and
-gains on a held-out fixture (decision 92).
+gains on a held-out fixture (decision 92); pen drawings come first: a change that gains touch or mouse drawings is not
+accepted if it loses pen drawings (decision 100).
 
 Recognizer 0.9.0, 2026-11-30: no reading of people changed (tuning set 88/182, held-out 5/21): people's C=C lines
 outside rings are 0.71 of their bond or longer (13 read exactly: A 2, B 10, C 1).

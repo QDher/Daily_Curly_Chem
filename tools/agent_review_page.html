@@ -148,7 +148,7 @@ svg.scaled { display: block; margin: 0 auto; max-width: none; }
   <header class="intro">
     <h1>Agent tester review</h1>
     <p class="muted">Agent testers john0002, john0003, and so on: synthetic entries, never tester data. Every run is kept here; new runs are added, none is replaced.</p>
-    <p>The arrows next to “Runs” go from one run date to another; the runs of the date shown are listed, and each task shows them side by side, with the ink of each attempt as the page recorded it. For each attempt, mark it if a person would not draw it, and say whether it should have given the right structure. When the right structure was not found, the structure the page gave (or its message) is shown: say whether that outcome is right for this ink. Your answers are saved with this page under your account, apart from those of other reviewers, who do not see them; the owner sees everyone's answers and can read them back in the Claude session. Below the runs, an open “Boundary panel” shows drawings that each vary one thing, with one question about the marked element, and “Drawings of people” shows five structures copied by people each weekday, with the same questions. All drawings and structures are shown at one scale: a bond has the same length on screen in each of them.</p>
+    <p>The arrows next to “Runs” go from one run date to another; the runs of the date shown are listed, and each task shows them side by side, with the ink of each attempt as the page recorded it. For each attempt, mark it if a person would not draw it, and say whether it should have given the right structure. When the right structure was not found, the structure the page gave (or its message) is shown: say whether that outcome is right for this ink. Your answers are saved with this page under your account, apart from those of other reviewers, who do not see them; the owner sees everyone's answers and can read them back in the Claude session. Below the runs, an open “Boundary panel” shows drawings that each vary one thing, with one question about the marked element, and “Drawings of people” shows five structures copied by people each weekday, with the same questions. All drawings and structures are shown at one scale: a bond has the same length on screen in each of them; the widest drawings scroll sideways in their box.</p>
   </header>
 
   <details class="panel convention" id="convention-panel">
@@ -430,7 +430,9 @@ svg.scaled { display: block; margin: 0 auto; max-width: none; }
     svg.classList.add('scaled');
     return svg;
   }
-  const PX = { min: 22, max: 44 };
+  // ZOOM (user, 2026-12-02, second request): 1.2 times the scale at which the widest tester drawing fills its box;
+  // the widest drawings then scroll in their box.
+  const PX = { min: 26, max: 53 }, ZOOM = 1.2;
   let pxNow = null;
   function layout() {
     const svgs = [...document.querySelectorAll('svg.scaled')];
@@ -439,7 +441,7 @@ svg.scaled { display: block; margin: 0 auto; max-width: none; }
     const avail = (box ? box.clientWidth : 260) - 4;
     const inks = svgs.filter((s) => s.dataset.kind === 'ink');
     const widest = Math.max(1, ...(inks.length ? inks : svgs).map((s) => +s.dataset.wl || 1));
-    const px = Math.max(PX.min, Math.min(PX.max, Math.floor(avail / widest)));
+    const px = Math.max(PX.min, Math.min(PX.max, Math.floor((ZOOM * avail) / widest)));
     pxNow = px;
     for (const s of svgs) { s.style.width = Math.round((+s.dataset.wl || 1) * px) + 'px'; s.style.height = Math.round((+s.dataset.hl || 1) * px) + 'px'; }
   }

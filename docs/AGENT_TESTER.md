@@ -56,11 +56,16 @@ Files: `tools/agent_testers.json` (testers and rotation), `tools/agent_ink.js` (
 | john0009 | `c6a16cb5` | low | high | 8809; mouse, hand 0.04 |
 | john0010 | `c013c4e2` | medium | high | 9901; pen, hand 0.87 |
 | john0011 | `cca3b9fa` | medium | low | 11003; touch, hand 1 |
+| john0012 | `3458fc1d` | medium | low | 12107; pen, hand 0.87 |
+| john0013 | `a85e7e53` | low | high | 13209; pen, hand 0.87 |
 
 From 2026-11-26 (request R4, decision 62) the rotation is john0006 to john0009, drawn with ink 0.5.0 (section "Ink of
 people"); john0002 to john0005 have no pointer type, left the rotation and keep their runs and answers.
 From 2026-11-30 (ink 0.13.0, decisions 94 and 95) the rotation is john0010, john0007, john0011, john0009: john0006
 and john0008 left it and keep their runs and answers (section "Ink 0.13.0").
+From 2026-12-03 (decision 100, user: pen testers only for now; the page is tuned for pen users first) the rotation
+is john0010, john0007, john0012, john0013, all with a pen: john0012 and john0013 have the traits of john0011 (touch)
+and john0009 (mouse), which left it and keep their runs and answers (section "Pen testers only").
 
 - **Precision** (noise of one drawing, fractions of the bond length L): high = bond ends 0.05, atom positions
   0.04, arrow start and end 0.07, clicks 0.05, rotation 2°; low = 0.16, 0.12, 0.22 and 0.25, 0.18, 7°. From ink
@@ -653,6 +658,59 @@ Answers of reviewer B on 2026-12-02 (New York date; reviewer A none): 65, of whi
 structure: yes", 17 no, 4 unsure. Copies: 14 answered, 1 yes, 12 no, 1 unsure; of the 12, 10 readings judged wrong. The
 copies answered "no" are mostly copies the page read with a bond missing (reason `bond-missing`), the open corners of
 ink 0.13.0 that ink 0.14.0 narrows. No note and no "a person would not draw this" on that day.
+
+## Answers on the runs made again with ink 0.14.0; pen testers only (2026-12-02)
+
+Answers of reviewer B on the four runs `2026-12-02_<tester>_ink0.14.0` (58, between 15:42 and 16:09 UTC; reviewer A
+none; no note), set against the same reviewer's answers on the morning runs of that date (ink 0.13.0, same tasks, same
+seeds). "Should give the right structure":
+
+| Attempts | Ink 0.13.0: yes / no / unsure | Ink 0.14.0: yes / no / unsure |
+|---|---|---|
+| Arrows (46 and 46) | 25 / 17 / 4 | 27 / 13 / 6 |
+| Copies (14 and 12) | 1 / 12 / 1 | 7 / 4 / 1 |
+| Copies, john0010 (pen, medium) | 1 / 2 / 1 | 4 / 0 / 0 |
+| Copies, john0007 (pen, low) | 0 / 3 / 0 | 1 / 1 / 1 |
+| Copies, john0011 (touch, medium) | 0 / 4 / 0 | 2 / 2 / 0 |
+| Copies, john0009 (mouse, low) | 0 / 3 / 0 | 0 / 1 / 0 |
+
+Arrows answered on both runs (46): 28 unchanged (18 yes, 10 no), 9 from no or unsure to yes, 7 from yes to no or
+unsure, 2 between no and unsure. Copies answered on both runs (10): 6 from no or unsure to yes, 4 unchanged (3 no,
+1 yes). Of the 12 copies answered on the new runs, 9 readings judged wrong (10 of 14 in the morning), 4 of them on
+copies answered "yes" (drawn right, read wrong). One day and one reviewer: a small sample. The arrows are
+drawn on a shown structure; ink 0.14.0 changed only copies, so the change on arrows comes from new drawings of the
+same attempts, not from the ink.
+
+The same day (user): the structures of the review page were too small at the one scale of decision 99 (31 px per bond
+on a 1280 px window); the scale is 1.2 times the one at which the widest tester drawing fills its box (38 px per bond
+on that window, bounds 26 to 53 px), and the widest drawings scroll sideways in their box (decision 101).
+
+### Pen testers only (decision 100)
+
+User, 2026-12-02: agent drawings use a pen only for now; touch and mouse are planned later; the page is tuned for pen
+users first, and improving touch or mouse drawings must not be done to the detriment of pen users. From 2026-12-03 the
+rotation is john0010 (pen, medium, high consistency), john0007 (pen, low, low consistency), john0012 (pen, medium,
+low consistency, seed 12107) and john0013 (pen, low, high consistency, seed 13209): the two new testers have the
+precision and consistency of john0011 and john0009, which leave the rotation, so that four testers a day still cover
+the four pairs of traits. Hand 0.87 (people with a pen). Offline (`ink2/cal.js` of the session, 53 structures of the
+fixtures × 4 seeds, recognizer 0.9.0, ink 0.14.0):
+
+| Writer | Drawings | Read exactly | Letter misread | Heteroatom added | Heteroatom missing | Carbons | Bonds |
+|---|---|---|---|---|---|---|---|
+| People, pen | 178 | 47 % | 16 | 19 | 9 | 7 | 2 |
+| john0010 (pen, medium) | 212 | 46 % | 25 | 8 | 7 | 11 | 2 |
+| john0007 (pen, low) | 212 | 42 % | 21 | 7 | 10 | 10 | 10 |
+| john0012 (pen, medium) | 212 | 50 % | 16 | 7 | 10 | 10 | 6 |
+| john0013 (pen, low) | 212 | 50 % | 17 | 5 | 8 | 13 | 8 |
+
+(kinds in % of drawings). No new tester is read more often than people with a pen by more than 3 points (decision 94).
+Line bow, turning and corner gap measured on their copies read exactly: 0.93, 0.97 and 0.97 of what their habits ask
+(mean of the four pen testers). The touch and mouse testers keep their traits; when touch and mouse are planned, a
+tester of those types is added again or put back in the rotation.
+
+Pen priority for changes (decision 100): a change of the recognizer or of the agent ink is judged on pen drawings
+first. A change that gains touch or mouse drawings is not accepted if it loses pen drawings (tuning set or held-out),
+in addition to the rule of decision 92.
 
 ## Agreement of the reviewers on arrows, recomputed (2026-11-30)
 
