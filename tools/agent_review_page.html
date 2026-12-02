@@ -137,13 +137,18 @@ details.apart > summary h2 { display: inline; }
 details.apart[open] > summary { margin-bottom: 8px; }
 details.apart .cols { margin-top: 10px; }
 .note.apart-note { border-left: 3px solid var(--warn); padding-left: 8px; color: var(--warn); }
+/* one scale for every drawing and structure (2026-12-02): sizes set by layout(); a drawing wider than its box scrolls */
+.ink, .mol, .readings figure { overflow-x: auto; }
+svg.scaled { display: block; margin: 0 auto; max-width: none; }
+.target .mol { width: auto; min-width: 120px; }
+.readings.one { grid-template-columns: minmax(0, 1fr); }
 </style>
 
 <div class="wrap">
   <header class="intro">
     <h1>Agent tester review</h1>
     <p class="muted">Agent testers john0002, john0003, and so on: synthetic entries, never tester data. Every run is kept here; new runs are added, none is replaced.</p>
-    <p>The arrows next to “Runs” go from one run date to another; the runs of the date shown are listed, and each task shows them side by side, with the ink of each attempt as the page recorded it. For each attempt, mark it if a person would not draw it, and say whether it should have given the right structure. When the right structure was not found, the structure the page gave (or its message) is shown: say whether that outcome is right for this ink. Your answers are saved with this page under your account, apart from those of other reviewers, who do not see them; the owner sees everyone's answers and can read them back in the Claude session. Below the runs, an open “Boundary panel” shows drawings that each vary one thing, with one question about the marked element, and “Drawings of people” shows five structures copied by people each weekday, with the same questions.</p>
+    <p>The arrows next to “Runs” go from one run date to another; the runs of the date shown are listed, and each task shows them side by side, with the ink of each attempt as the page recorded it. For each attempt, mark it if a person would not draw it, and say whether it should have given the right structure. When the right structure was not found, the structure the page gave (or its message) is shown: say whether that outcome is right for this ink. Your answers are saved with this page under your account, apart from those of other reviewers, who do not see them; the owner sees everyone's answers and can read them back in the Claude session. Below the runs, an open “Boundary panel” shows drawings that each vary one thing, with one question about the marked element, and “Drawings of people” shows five structures copied by people each weekday, with the same questions. All drawings and structures are shown at one scale: a bond has the same length on screen in each of them.</p>
   </header>
 
   <details class="panel convention" id="convention-panel">
@@ -206,6 +211,10 @@ details.apart .cols { margin-top: 10px; }
      used only to draw the readings of people's arrows on the tester's structure (decision 59) -->
 <script src="src/arrows.js"></script>
 <script src="src/readings.js"></script>
+<!-- the recognizer (src/glyphs.js, src/recognize.js, published with this page): only to find the bond length of a copy,
+     so that every drawing is shown at one scale (2026-12-02) -->
+<script src="src/glyphs.js"></script>
+<script src="src/recognize.js"></script>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -389,11 +398,58 @@ details.apart .cols { margin-top: 10px; }
     }
     return { g, pts };
   }
+  // ---------- one scale (user, 2026-12-02; as on the drawing checks) ----------
+  // Every drawing and every structure shown is drawn with the same number of pixels per bond length, so that a small or
+  // large structure does not look different to a reviewer. Bond length of a drawing: its marked bond (panels), the
+  // median bond of the structure it is drawn on (arrows), else the bond length the recognizer finds in the copy; 1.5
+  // (a bond of a shown structure) when none is found. layout() sets the pixels per bond length so that the widest
+  // drawing shown fits a card (between 22 and 44); a wider drawing or structure scrolls in its box.
+  const sceneBond = (sc) => {
+    const A = new Map(sc.atoms.map((x) => [x.id, x]));
+    const ls = sc.bonds.map((b) => { const p = A.get(b.a), q = A.get(b.b); return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 0; }).filter((v) => v > 1e-6).sort((x, y) => x - y);
+    return ls.length ? ls[Math.floor(ls.length / 2)] : 1.5;
+  };
+  const bondCache = new WeakMap();
+  function bondOf(a) {
+    if (bondCache.has(a)) return bondCache.get(a);
+    let L = 0;
+    const m = a.mark && a.mark.bonds && a.mark.bonds[0];
+    if (m) L = Math.hypot(m[0][0] - m[1][0], m[0][1] - m[1][1]);
+    else if (a.scene && a.scene.bonds && a.scene.bonds.length) L = sceneBond(a.scene);
+    else if (window.Recognize && a.ink && a.ink.length) {
+      try { const r = Recognize.recognize(a.ink.map((st) => st.map((p) => ({ x: p[0], y: p[1] }))), { nominal: 1.5, labels: a.typed || [] }); L = r && r.L ? r.L : 0; } catch (e) { L = 0; }
+    }
+    if (!(L > 1e-6)) L = 1.5;
+    bondCache.set(a, L);
+    return L;
+  }
+  // size of a drawing in bond lengths, read by layout(); kind 'ink' (drawn by a tester) sets the scale
+  function scaled(svg, L, kind) {
+    const vb = svg.getAttribute('viewBox').split(' ').map(Number);
+    svg.dataset.wl = String(vb[2] / L); svg.dataset.hl = String(vb[3] / L); svg.dataset.kind = kind;
+    svg.classList.add('scaled');
+    return svg;
+  }
+  const PX = { min: 22, max: 44 };
+  let pxNow = null;
+  function layout() {
+    const svgs = [...document.querySelectorAll('svg.scaled')];
+    if (!svgs.length) return;
+    const box = document.querySelector('.attempt .ink');
+    const avail = (box ? box.clientWidth : 260) - 4;
+    const inks = svgs.filter((s) => s.dataset.kind === 'ink');
+    const widest = Math.max(1, ...(inks.length ? inks : svgs).map((s) => +s.dataset.wl || 1));
+    const px = Math.max(PX.min, Math.min(PX.max, Math.floor(avail / widest)));
+    pxNow = px;
+    for (const s of svgs) { s.style.width = Math.round((+s.dataset.wl || 1) * px) + 'px'; s.style.height = Math.round((+s.dataset.hl || 1) * px) + 'px'; }
+  }
+  let resizeTimer = null;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 120); });
   function drawStructure(sc, marks) {
     const { g, pts } = structureGroup(sc, marks);
     const svg = sv('svg', { viewBox: bbox(pts, 0.55).join(' '), role: 'img', 'aria-label': 'structure' });
     svg.appendChild(g);
-    return svg;
+    return scaled(svg, sceneBond(sc), 'structure');
   }
   function drawArrows(a, color) {
     const { g, pts } = structureGroup(a.scene);
@@ -403,7 +459,7 @@ details.apart .cols { margin-top: 10px; }
     for (const r of a.refArrows || []) svg.appendChild(sv('line', { x1: r[0], y1: r[1], x2: r[2], y2: r[3], stroke: 'var(--ref)', 'stroke-width': 0.035, 'stroke-dasharray': '0.12 0.1', 'marker-end': refM }));
     const m = markerFor(svg, color);
     for (const st of a.ink || []) svg.appendChild(sv('polyline', { points: st.map((p) => p.join(',')).join(' '), fill: 'none', stroke: color, 'stroke-width': 0.07, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'marker-end': m }));
-    return svg;
+    return scaled(svg, bondOf(a), 'ink');
   }
   function drawCopy(a, color) {
     const pts = [].concat(...(a.ink || [])).concat((a.typed || []).map((t) => [t.x, t.y]));
@@ -414,7 +470,7 @@ details.apart .cols { margin-top: 10px; }
       tx.textContent = t.el ? t.el + (t.q ? (t.q > 0 ? '+' : '−') : '') : (t.q > 0 ? '+' : '−');
       svg.appendChild(tx);
     }
-    return svg;
+    return scaled(svg, bondOf(a), 'ink');
   }
   // the runs shown first, then every run read (the people's runs of the panel "Drawings of people")
   const lookup = (field, smi) => { for (const id of selected.concat([...loaded.keys()])) { const L = loaded.get(id); if (L && L[field] && L[field][smi]) return L[field][smi]; } return null; };
@@ -942,6 +998,7 @@ details.apart .cols { margin-top: 10px; }
     }
     if (!shown && chosen.every((id) => loaded.has(id))) main.appendChild(el('p', { class: 'empty panel', text: F.show === 'open' ? 'Every attempt in this selection has been reviewed.' : 'No attempt matches this selection.' }));
     setProgress();
+    layout();
   }
   render();
 
@@ -1017,6 +1074,7 @@ details.apart .cols { margin-top: 10px; }
     if (b.state === 'loading') { $('people-status').textContent = 'Loading the drawings of people…'; loadPeople(); return; }
     for (const a of b.items) box.appendChild(peopleCard(a));
     peopleStatus();
+    layout();
   }
   function peopleStatus() {
     if (!peopleShown.length) return;
@@ -1051,6 +1109,7 @@ details.apart .cols { margin-top: 10px; }
     for (const x of c.atoms) marks.appendChild(sv('circle', { cx: x.x, cy: x.y, r: 0.5, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 0.05, 'stroke-dasharray': '0.12 0.08' }));
     svg.setAttribute('viewBox', bbox([].concat(...c.strokes).concat(c.typed.map((t) => [t.x, t.y]), c.atoms.map((x) => [x.x, x.y])), 0.7).join(' '));
     svg.insertBefore(marks, svg.firstChild);
+    scaled(svg, bondOf(c.copyRef || (c.copyRef = { ink: c.strokes, typed: c.typed })), 'ink');
     const [cls, txt] = OUT[c.outcome] || ['warn', () => c.outcome || 'outcome not recorded'];
     const fig = (smi, cap) => el('figure', {}, [smi && apartDoc.scenes[smi] ? el('div', { class: 'mol', title: smi }, drawStructure(apartDoc.scenes[smi])) : el('p', { class: 'note muted', text: smi || 'no valid structure' }), el('figcaption', { text: cap })]);
     const ans = el('p', { class: 'note' });
@@ -1091,6 +1150,7 @@ details.apart .cols { margin-top: 10px; }
     apartStatus();
     const box = $('apart');
     if (panel.open && !box.childElementCount) for (const c of apartDoc.copies) box.appendChild(apartCard(c));
+    layout();
   }
   $('apart-panel').addEventListener('toggle', renderApart);
   refreshers.set('a:status', apartStatus);
@@ -1152,13 +1212,13 @@ details.apart .cols { margin-top: 10px; }
         const asked = i + 1 === m.arrow;
         svg.appendChild(sv('polyline', { points: st.map((p) => p.join(',')).join(' '), fill: 'none', stroke: asked ? 'var(--accent)' : 'var(--muted)', 'stroke-width': asked ? 0.08 : 0.05, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'marker-end': asked ? on : off }));
       });
-      return svg;
+      return scaled(svg, bondOf(a), 'ink');
     }
     const svg = drawCopy(a, 'var(--t5)');
     const vb = bbox([].concat(...(a.ink || [])).concat((a.typed || []).map((t) => [t.x, t.y]), markPts), 0.7);
     svg.setAttribute('viewBox', vb.join(' '));
     svg.insertBefore(marks, svg.firstChild);
-    return svg;
+    return scaled(svg, bondOf(a), 'ink');
   }
   function panelCard(a) {
     const k = keyOf(a);
@@ -1193,6 +1253,7 @@ details.apart .cols { margin-top: 10px; }
       }
     }
     panelStatus();
+    layout();
   }
   function panelStatus() {
     const list = panelAttempts();

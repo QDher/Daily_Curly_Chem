@@ -637,6 +637,23 @@ Ink 0.14.0 at 0.825, kinds of failure in % of the drawings (as in "Ink 0.13.0"):
   and wobble: john0010 35/86 (41 %), john0007 40/86, john0011 23/86, john0009 26/86; people pen and touch 76/166 (46 %),
   mouse 13/23.
 
+## Runs of 2026-12-02 made again with ink 0.14.0; answers of 2026-12-02
+
+The daily runs of 2026-12-02 were made at 03:30 UTC with ink 0.13.0, before ink 0.14.0 was pushed. At the user's request
+the four testers were run again for that date with ink 0.14.0 (`2026-12-02_<tester>_ink0.14.0`, source "made again
+with agent ink 0.14.0"); the morning runs stay listed with the answers given on them, and the review page shows the
+newest run of each tester by default. All entries replay (23, 25, 26 and 23). Copy attempts flagged, morning (0.13.0)
+against this run: john0010 6 of 12 and 6 of 12, john0007 9 of 14 and 10 of 14, john0011 10 of 15 and 12 of 16, john0009
+7 of 14 and 6 of 12 (one day, 9 copy tasks: a small sample; the offline figures of "Ink 0.14.0" are the reference).
+john0011 (touch) keeps the most readings with a bond missing (8 of 16): its corner gaps come from 12 corners of one
+person drawn by touch (median 0.156 L).
+
+Answers of reviewer B on 2026-12-02 (New York date; reviewer A none): 65, of which 60 on the morning runs of that day
+(ink 0.13.0) and 5 on copies of a person (file of 2026-11-25). Arrows: 46 answered, 25 "should give the right
+structure: yes", 17 no, 4 unsure. Copies: 14 answered, 1 yes, 12 no, 1 unsure; of the 12, 10 readings judged wrong. The
+copies answered "no" are mostly copies the page read with a bond missing (reason `bond-missing`), the open corners of
+ink 0.13.0 that ink 0.14.0 narrows. No note and no "a person would not draw this" on that day.
+
 ## Agreement of the reviewers on arrows, recomputed (2026-11-30)
 
 Answers read from the review page on 2026-11-30 (reviewer A 1,404 answers, reviewer B 1,081; `expected`, attempts of
@@ -790,6 +807,13 @@ https://claude.ai/artifact/FBAAfPecNh2iYkYfb7Fbi4 (claude.ai artifact, private t
 - Boundary panels (decision 84, 2026-11-30): a panel is shown only on the date it was published; it has a line with a
   tick box in the runs table of that date (ticked while the panel is open, a closed panel can be ticked), and the
   button "Boundary panel (n)" of "Not reviewed by you" goes to that date.
+- One scale (decision 99, 2026-12-02, user; as on the drawing checks): every drawing and every structure on the page is
+  drawn with the same number of pixels per bond length, so that a small or large structure does not look different to
+  a reviewer. Bond length of a drawing: its marked bond (panels), the median bond of the structure it is drawn on
+  (arrows), else the bond length the recognizer finds in the copy (`src/glyphs.js` and `src/recognize.js` are published
+  with the page for this only; 1.5 when they are missing or find none). The pixels per bond length (22 to 44) are set
+  so that the widest drawing shown fits a card; a wider drawing or structure scrolls in its box. Checked locally on the
+  runs of 2026-12-02: 58 drawings and 24 structures at 31 px per bond length, no sideways scroll of the page.
 - "Copies set apart" (decision 89, 2026-11-30): a closed panel below "Drawings of people", from `setapart.json`
   (`node tools/agent_set_apart.js <runs dir> --out setapart.json`, published with the page). It lists the copies of
   the agent testers in which recognizer 0.8.0 finds a letter written with hydrogens its atom cannot hold (`writtenH`,
