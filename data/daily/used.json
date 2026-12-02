@@ -89,7 +89,12 @@
   "[O-]c1ccccc1C(Cl)Cl>[Cl-].[O-]c1ccccc1[CH+]Cl",
   "O=C1C=CC=CC1=CCl.[OH-]>[O-]c1ccccc1C(O)Cl",
   "O=P(Cl)(Cl)OC=[NH+]CCc1ccccc1>O=P(Cl)(Cl)OC1NCC[C+]2C=CC=CC21",
-  "O=P(Cl)(Cl)Cl.O=P(Cl)(Cl)OC1NCC[C+]2C=CC=CC21>O=P(Cl)(Cl)OC1NCCc2ccccc21.[OH+]=P(Cl)(Cl)Cl"
+  "O=P(Cl)(Cl)Cl.O=P(Cl)(Cl)OC1NCC[C+]2C=CC=CC21>O=P(Cl)(Cl)OC1NCCc2ccccc21.[OH+]=P(Cl)(Cl)Cl",
+  "C1=CCCCC1.O=[O+][O-]>C1CCC2OOOC2C1",
+  "C1CCC2OOOC2C1>O=CCCCCC=[O+][O-]",
+  "CCCCC(C(C)=O)C(=O)OCC.[OH-]>CCCCC(C(C)=O)C([O-])(O)OCC",
+  "CCCCC(C(C)=O)C([O-])(O)OCC>CCCCC(C(C)=O)C(=O)O.CC[O-]",
+  "C=O.CCOC(=O)C(CO)C(C)=O>C=C(C(C)=O)C(=O)OCC.C=[OH+].[OH-]"
  ],
  "copies": [
   "CC(=O)OC1CC2OC(=O)CC2C1C=O",
@@ -186,6 +191,11 @@
   "C=C1C(=O)C2CC(C)CC(C)C2C2(C)C(=O)OCC12",
   "C1CCNC1",
   "CC(=O)CCC12OC3C(Br)C(O)CC3C1CC2(C)C",
-  "O=C1CCC(=O)N1Br"
+  "O=C1CCC(=O)N1Br",
+  "COC(=O)CCCCC=O",
+  "C1CCC2OOOC2C1",
+  "COC(CCCCC=O)OO",
+  "CCCCC(C(C)=O)C(=O)OCC",
+  "CCCCCC(C)=O"
  ]
 }

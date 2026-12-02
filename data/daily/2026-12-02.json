@@ -1,0 +1,306 @@
+{
+ "date": "2026-12-02",
+ "note": "Daily set built by tools/make_daily.js.",
+ "found": {
+  "arrows": 5,
+  "copies": 5
+ },
+ "versions": {
+  "solver": "0.2.0",
+  "recognize": "0.9.0"
+ },
+ "tasks": [
+  {
+   "id": "d20261202-a1",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "os1986-schreiber-ozonolysis-cyclohexene-methyl-oxohexanoate",
+    "date": "2026-12-01"
+   },
+   "conditions": "O₃ (from an ozone generator, bubbled until the solution turns blue), MeOH, NaHCO₃; CH₂Cl₂/MeOH (5:1), −78 °C; then N₂ purge, filtration and concentration",
+   "start": [
+    "C1=CCCCC1",
+    "[O-][O+]=O"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a0"
+     },
+     "to": {
+      "atom": "s0a0"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a0",
+       "s0a1"
+      ]
+     },
+     "to": {
+      "atom": "s1a2",
+      "via": "s0a1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s1a1",
+       "s1a2"
+      ]
+     },
+     "to": {
+      "atom": "s1a1"
+     }
+    }
+   ],
+   "expected": [
+    "C1CCC2OOOC2C1"
+   ]
+  },
+  {
+   "id": "d20261202-c1",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1986-schreiber-ozonolysis-cyclohexene-methyl-oxohexanoate",
+    "date": "2026-12-01"
+   },
+   "target": "COC(=O)CCCCC=O"
+  },
+  {
+   "id": "d20261202-a2",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "os1986-schreiber-ozonolysis-cyclohexene-methyl-oxohexanoate",
+    "date": "2026-12-01"
+   },
+   "conditions": "O₃ (from an ozone generator, bubbled until the solution turns blue), MeOH, NaHCO₃; CH₂Cl₂/MeOH (5:1), −78 °C; then N₂ purge, filtration and concentration",
+   "start": [
+    "C1CCC2OOOC2C1"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s0a4"
+     },
+     "to": {
+      "bond": [
+       "s0a3",
+       "s0a4"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a7",
+       "s0a3"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s0a6",
+       "s0a7"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a5",
+       "s0a6"
+      ]
+     },
+     "to": {
+      "atom": "s0a5"
+     }
+    }
+   ],
+   "expected": [
+    "O=CCCCCC=[O+][O-]",
+    "O=CCCCC[CH+]O[O-]"
+   ]
+  },
+  {
+   "id": "d20261202-c2",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1986-schreiber-ozonolysis-cyclohexene-methyl-oxohexanoate",
+    "date": "2026-12-01"
+   },
+   "target": "C1CCC2OOOC2C1"
+  },
+  {
+   "id": "d20261202-a3",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "os1927-acetoacetic-ester-ketonic-cleavage-methyl-amyl-ketone",
+    "date": "2026-12-01"
+   },
+   "conditions": "NaOH, 5% aqueous solution; H₂O, room temperature, 4 h (stirred)",
+   "start": [
+    "CCCCC(C(C)=O)C(=O)OCC",
+    "[OH-]"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a0"
+     },
+     "to": {
+      "atom": "s0a8"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a8",
+       "s0a9"
+      ]
+     },
+     "to": {
+      "atom": "s0a9"
+     }
+    }
+   ],
+   "expected": [
+    "CCCCC(C(C)=O)C([O-])(O)OCC",
+    "CCCCC(C(C)=O)C(O)(O)OCC"
+   ]
+  },
+  {
+   "id": "d20261202-c3",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1986-schreiber-ozonolysis-cyclohexene-methyl-oxohexanoate",
+    "date": "2026-12-01"
+   },
+   "target": "COC(CCCCC=O)OO"
+  },
+  {
+   "id": "d20261202-a4",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "os1927-acetoacetic-ester-ketonic-cleavage-methyl-amyl-ketone",
+    "date": "2026-12-01"
+   },
+   "conditions": "NaOH, 5% aqueous solution; H₂O, room temperature, 4 h (stirred)",
+   "start": [
+    "CCCCC(C(C)=O)C([O-])(O)OCC"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s0a9"
+     },
+     "to": {
+      "bond": [
+       "s0a8",
+       "s0a9"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a8",
+       "s0a11"
+      ]
+     },
+     "to": {
+      "atom": "s0a11"
+     }
+    }
+   ],
+   "expected": [
+    "CCCCC(C(C)=O)C(=O)[O-]",
+    "CCCCC(C(C)=O)C(=O)O",
+    "CCCCC(C(C)=O)C(=O)O.CC[O-]"
+   ]
+  },
+  {
+   "id": "d20261202-c4",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1927-acetoacetic-ester-ketonic-cleavage-methyl-amyl-ketone",
+    "date": "2026-12-01"
+   },
+   "target": "CCCCC(C(C)=O)C(=O)OCC"
+  },
+  {
+   "id": "d20261202-a5",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-biginelli-dihydropyrimidinone",
+    "date": "2026-12-01"
+   },
+   "conditions": "formaldehyde (HCHO), urea, acid (H⁺, catalytic); heat. Draw the hydrogen you need first (button H).",
+   "start": [
+    "CC(=O)C(CO)C(=O)OCC",
+    "C=O"
+   ],
+   "drawH": [
+    "s0a3"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a1"
+     },
+     "to": {
+      "atom": "h1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a3",
+       "h1"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s0a3",
+       "s0a4"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a4",
+       "s0a5"
+      ]
+     },
+     "to": {
+      "atom": "s0a5"
+     }
+    }
+   ],
+   "expected": [
+    "CC(=O)C(=C)C(=O)OCC",
+    "C=C(C(C)=O)C(=O)OCC.C=[OH+].[OH-]"
+   ]
+  },
+  {
+   "id": "d20261202-c5",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1927-acetoacetic-ester-ketonic-cleavage-methyl-amyl-ketone",
+    "date": "2026-12-01"
+   },
+   "target": "CCCCCC(C)=O"
+  }
+ ]
+}
