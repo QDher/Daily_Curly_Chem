@@ -92,9 +92,9 @@ pre { overflow-x: auto; font-size: 12px; background: var(--bg); border: 1px soli
 
   <section class="panel" id="gate" hidden>
     <h2>Tester code</h2>
-    <p class="muted">This page is a test run for invited testers. Open the personal link you received, or enter its code here. This browser will remember you.</p>
+    <p class="muted">This page is a test run for invited testers. Enter your tester code of 7 characters (the longer code or the personal link received earlier still work). This browser will remember you.</p>
     <form class="row" id="gate-form">
-      <input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Tester code">
+      <input id="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Tester code" placeholder="7 characters">
       <button class="primary">Open</button>
     </form>
     <p id="gate-msg" role="status"></p>
@@ -252,13 +252,20 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   let retiredUsed = false;
   async function testerOf(code) {
     if (!clean(code)) return null;
-    const h = await sha256(clean(code));
+    // 0.14.0: a tester identifier of 7 characters (data/testers.json, short: the first 7 hex digits of the label)
+    // opens the page under the same label as the long code; it is easier to enter on a tablet
+    const id = clean(code);
+    if ((testers.short || []).includes(id)) {
+      const full = allowed.find((x) => x.startsWith(id));
+      if (full) { retiredUsed = false; return full.slice(0, 8); }
+    }
+    const h = await sha256(id);
     retiredUsed = (testers.retired || []).includes(h);
     return allowed.includes(h) ? h.slice(0, 8) : null;
   }
   const whyNot = () => (retiredUsed
     ? 'This code was replaced on 13 November 2026 and no longer works. Use the personal link you received since then.'
-    : 'This code is not valid. Check that the whole link or code was copied.');
+    : 'This code is not valid. Check the 7 characters (digits and the letters a to f).');
   // Personal link: .../#t=CODE (the part after # is not sent to the server). The code is checked, kept in this
   // browser and removed from the address bar; later visits need no code. ?t=CODE is still accepted.
   const CODE_KEY = 'curly:code';
@@ -405,7 +412,8 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   // 0.12.0 (2026-12-03): ?set=<name> offers a one-off set (data/sets/<name>.json) beside the days.
   // 0.13.0 (2026-12-03): a task of a one-off set can carry its own instruction (text) and ask for letters by hand
   // (atoms: "hand"), for which the remark on handwritten letters is not shown.
-  const PAGE = '0.13.0';
+  // 0.14.0 (2026-12-03): tester identifiers of 7 characters are accepted beside the long codes.
+  const PAGE = '0.14.0';
   const HELP = {
     arrow: 'Drag from a lone pair (the atom) or a bond to an atom, a bond, or the space between two atoms. Hydrogens on O, N and other atoms that are not carbon are shown with their bond. Hydrogens on carbon are used only when drawn (button H).',
     draw: 'Draw bonds as lines. For atoms other than carbon: choose one in the row above and click where it goes (it snaps to the end of a bond), or with a mouse point at the place and type its letters (B then r for Br; + and \u2212 for charges), or right-click the place and type the symbol in the box (Br, N+, O-), then Enter. Letters written by hand are also read, less reliably.',

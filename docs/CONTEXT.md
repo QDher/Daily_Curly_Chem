@@ -33,6 +33,10 @@ Page 0.13.0 and recognizer 0.10.0 (2026-12-03, decision 105): pen run-back rule;
 
 ## Tester access (personal links)
 
+- From page 0.14.0 (2026-12-03, decision 107) each tester also has an identifier of 7 characters, the first 7 hex
+  digits of the label (`short` in `data/testers.json`): `4f7c82a` (creator; mouse until 2026-11-27, then pen on an
+  Android tablet), `3005a30` (pen tester), `c7eda04`, `1d94777`, `cb9ecc7`, `6527e5a` (not used yet). Typed in the form
+  or given as `#t=<identifier>`; same label as the long code. Not secret.
 - Seven codes are valid (state of 2026-11-13). `data/testers.json` holds only their SHA-256, in the order of this
   table. All have 20 characters. No code is written in this repository; the user holds them and knows which tester
   received which.

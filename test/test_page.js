@@ -11,7 +11,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 const crypto = require('crypto');
 const CODE = 'local-test-code';
 const OLD_CODE = 'old-public-code';
-const TESTERS = JSON.stringify({ sha256: [crypto.createHash('sha256').update(CODE).digest('hex')], retired: [crypto.createHash('sha256').update(OLD_CODE).digest('hex')] });
+const TESTERS = JSON.stringify({ short: [crypto.createHash('sha256').update(CODE).digest('hex').slice(0, 7)], sha256: [crypto.createHash('sha256').update(CODE).digest('hex')], retired: [crypto.createHash('sha256').update(OLD_CODE).digest('hex')] });
 const LABEL = crypto.createHash('sha256').update(CODE).digest('hex').slice(0, 8);
 let remarkLabels = [LABEL]; // labels served as "remarks" in data/config.json
 
@@ -196,7 +196,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.waitForSelector('#result:not([hidden])');
     await page.click('#yes');
     const e = await page.evaluate(() => window.__entries[window.__entries.length - 1]);
-    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.13.0', 'page version');
+    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.14.0', 'page version');
     // the entry replays: the stored strokes give the stored readings
     const again = await page.evaluate((en) => {
       const out = Readings.read(en.scene, en.strokes.map((st) => ({ start: st.points[0], end: st.points[st.points.length - 1] })));
@@ -499,7 +499,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.click('#r-no');
     let e = await page.evaluate(() => window.__entries[0]);
     eq(e.accepted, false); eq(e.shown.match, false, 'shown: differs'); eq(e.shown.differences.includes('1 Br missing'), true, 'differences recorded');
-    eq(e.versions.page, '0.13.0', 'page version');
+    eq(e.versions.page, '0.14.0', 'page version');
     // the structure itself
     await page.evaluate((ink) => ink.forEach((pts) => window.__app.input.addInk(pts)), inkFor(tgt, 1));
     await page.click('#read');
@@ -941,6 +941,33 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
       failPosts = false;
       await ctx.close();
     }
+  });
+
+  await test('a tester identifier of 7 characters opens the page under the label of the long code; other identifiers do not', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+    const page = await ctx.newPage();
+    pages.push(page);
+    await page.goto(url);
+    await page.waitForSelector('body[data-ready="gate"]', { timeout: 30000 });
+    for (const bad of [LABEL.slice(0, 6), 'abcdef0', LABEL]) {
+      await page.fill('#code', bad);
+      await page.click('#gate-form button');
+      await page.waitForFunction(() => document.getElementById('gate-msg').textContent.includes('not valid'));
+      eq(await page.isVisible('#gate'), true, 'refused: ' + bad);
+      await page.evaluate(() => { document.getElementById('gate-msg').textContent = ''; });
+    }
+    await page.fill('#code', ' ' + LABEL.slice(0, 7).toUpperCase() + ' ');
+    await page.click('#gate-form button');
+    await page.waitForSelector('body[data-ready="1"]', { timeout: 30000 });
+    eq(await page.textContent('#who-label'), LABEL, 'label of the long code');
+    await page.reload();
+    await page.waitForSelector('body[data-ready="1"]', { timeout: 30000 });
+    eq(await page.textContent('#who-label'), LABEL, 'remembered');
+    const p2 = await (await browser.newContext()).newPage();
+    pages.push(p2);
+    await p2.goto(url + '#t=' + LABEL.slice(0, 7));
+    await p2.waitForSelector('body[data-ready="1"]', { timeout: 30000 });
+    eq(await p2.textContent('#who-label'), LABEL, 'identifier in the link');
   });
 
   await test('a level declared on a daily site (same browser) is recorded without asking', async () => {
