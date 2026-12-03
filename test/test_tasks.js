@@ -142,6 +142,22 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     eq(Math.hypot(Math.cos(tp) * 0.36 - 0, Math.sin(tp) * 0.36 + 0.9) >= 0.8, true, 'pair clear of the other atom');
   });
 
+  test('one-off sets (data/sets): copies only, unique ids, every structure to copy is valid and has a layout', () => {
+    const fs = require('fs');
+    const dir = path.join(__dirname, '..', 'data', 'sets');
+    for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => x.endsWith('.json')) : []) {
+      const set = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+      eq(set.name + '.json', f, 'name of ' + f);
+      eq(new Set(set.tasks.map((t) => t.id)).size, set.tasks.length, 'ids of ' + f);
+      for (const t of set.tasks) {
+        eq(t.type, 'T2', t.id);
+        const sc = Scene.fromSpecies(R, t.target.split('.'));
+        if (!sc || !Scene.canonical(R, sc)) throw new Error(f + ' ' + t.id + ': ' + t.target);
+        if (Scene.canonical(R, sc) !== Scene.canonicalSmiles(R, t.target)) throw new Error(f + ' ' + t.id + ': layout differs from the structure');
+      }
+    }
+  });
+
   test('shown structures of all tasks and daily sets: no crossing, no atom on a bond; shown hydrogens clear of their own molecule', () => {
     const fs = require('fs');
     const sets = [data.tasks];

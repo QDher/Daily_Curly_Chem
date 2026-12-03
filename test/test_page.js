@@ -196,7 +196,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.waitForSelector('#result:not([hidden])');
     await page.click('#yes');
     const e = await page.evaluate(() => window.__entries[window.__entries.length - 1]);
-    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.11.0', 'page version');
+    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.12.0', 'page version');
     // the entry replays: the stored strokes give the stored readings
     const again = await page.evaluate((en) => {
       const out = Readings.read(en.scene, en.strokes.map((st) => ({ start: st.points[0], end: st.points[st.points.length - 1] })));
@@ -499,7 +499,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.click('#r-no');
     let e = await page.evaluate(() => window.__entries[0]);
     eq(e.accepted, false); eq(e.shown.match, false, 'shown: differs'); eq(e.shown.differences.includes('1 Br missing'), true, 'differences recorded');
-    eq(e.versions.page, '0.11.0', 'page version');
+    eq(e.versions.page, '0.12.0', 'page version');
     // the structure itself
     await page.evaluate((ink) => ink.forEach((pts) => window.__app.input.addInk(pts)), inkFor(tgt, 1));
     await page.click('#read');
@@ -1081,6 +1081,28 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     eq(marks.filter((t) => t.includes('✓ done')).length, 1, 'one day marked done');
     if (!marks[index.length - 2].includes('✓ done')) throw new Error('the wrong day is marked');
     await ctx.close();
+  });
+
+  await test('?set=pen-check offers the one-off set beside the days; without it, or with an unknown name, no such button', async () => {
+    const go = async (query) => {
+      const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+      const page = await ctx.newPage();
+      pages.push(page);
+      await page.goto(url + query + '#t=' + CODE);
+      await page.waitForSelector('body[data-ready="1"]', { timeout: 30000 });
+      return page;
+    };
+    const page = await go('?set=pen-check');
+    eq(await page.isVisible('#start-set'), true, 'button shown');
+    eq(await page.isHidden('#start'), true, 'standard set not offered');
+    await page.click('#start-set');
+    const set = require('../data/sets/pen-check.json');
+    eq(await page.locator('#step option').count(), set.tasks.length, 'tasks of the set');
+    eq(await page.evaluate(() => window.__app.tasks.every((x) => x.type === 'T2')), true, 'copies only');
+    eq(await page.evaluate(() => window.__app.tasks[0].id), 'pen1-c01', 'first task');
+    eq(await page.isHidden('#start-set', { timeout: 1000 }).catch(() => true), true, 'list hidden while working');
+    eq(await (await go('')).isHidden('#start-set'), true, 'no button without the parameter');
+    eq(await (await go('?set=no-such-set')).isHidden('#start-set'), true, 'no button for an unknown set');
   });
 
   await test('days dated Saturday or Sunday are listed from the next Monday; ?ahead=1 lists them at once', async () => {

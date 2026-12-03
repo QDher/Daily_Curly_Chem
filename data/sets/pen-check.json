@@ -1,0 +1,17 @@
+{
+ "name": "pen-check",
+ "title": "Pen check: 10 structures to copy",
+ "note": "One-off set of 2026-12-03 (decision 104), opened with ?set=pen-check. Ten structures to copy, made for the check of pen ink (weakness case 23): six without any letter (chains, rings, double and triple bonds), so that the reading of bonds is seen apart from handwritten letters, and four with atoms other than carbon and no hydrogen to write. Not a daily set; entries carry the step ids below.",
+ "tasks": [
+  { "id": "pen1-c01", "type": "T2", "target": "CCCCC(C)C" },
+  { "id": "pen1-c02", "type": "T2", "target": "C1CCCCC1" },
+  { "id": "pen1-c03", "type": "T2", "target": "CC=CCC" },
+  { "id": "pen1-c04", "type": "T2", "target": "CC(C)CC1CCCC1" },
+  { "id": "pen1-c05", "type": "T2", "target": "Cc1ccccc1" },
+  { "id": "pen1-c06", "type": "T2", "target": "C#CCC(C)C" },
+  { "id": "pen1-c07", "type": "T2", "target": "CCC(C)=O" },
+  { "id": "pen1-c08", "type": "T2", "target": "CCOCC" },
+  { "id": "pen1-c09", "type": "T2", "target": "O=C1CCCCC1" },
+  { "id": "pen1-c10", "type": "T2", "target": "ClCCCBr" }
+ ]
+}

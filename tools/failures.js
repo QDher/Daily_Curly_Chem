@@ -15,6 +15,8 @@ function targets() {
   const out = {};
   const data = path.join(__dirname, '..', 'data');
   const files = [path.join(data, 'tasks.json')].concat(fs.readdirSync(path.join(data, 'daily')).filter((f) => /^\d{4}-\d\d-\d\d\.json$/.test(f)).map((f) => path.join(data, 'daily', f)));
+  const sets = path.join(data, 'sets'); // one-off sets (?set=<name>)
+  if (fs.existsSync(sets)) for (const f of fs.readdirSync(sets).filter((x) => x.endsWith('.json'))) files.push(path.join(sets, f));
   for (const f of files) for (const t of JSON.parse(fs.readFileSync(f, 'utf8')).tasks || []) if (t.type === 'T2' && t.target) out[t.id] = t.target;
   return out;
 }

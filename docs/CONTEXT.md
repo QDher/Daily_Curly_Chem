@@ -14,6 +14,9 @@ people's ink offline; `node tools/measure.js --entries <export>` measures entrie
 Page 0.11.0 (2026-12-02, decision 103): no questions at the end; "Other days" goes back to the list of days at any
 time; after the last task the list comes back and the entries are sent.
 
+Page 0.12.0 (2026-12-03, decision 104): `?set=<name>` offers a one-off set (`data/sets/<name>.json`) beside the days;
+`pen-check` is the first (pen ink, weakness case 23).
+
 ## What a new session does not have
 
 - The tester codes: only their hashes are here. A session uses its own code from the environment variable
