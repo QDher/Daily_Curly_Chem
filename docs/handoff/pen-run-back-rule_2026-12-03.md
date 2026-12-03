@@ -65,3 +65,17 @@ and no hydrogen to write. Step ids `pen1-c01` to `pen1-c10`. Wanted: the tablet 
 person on the same tablet or the same person on another device, to tell the device from the hand.
 
 Read afterwards with `node tools/measure.js --entries <export>` and `node tools/failures.js <export>`.
+
+## Result of the one-off set (2026-12-03, tablet tester, pen, page 0.12.0)
+
+Ten drawings, one attempt each, all read exactly by recognizer 0.9.0 on the first attempt (10 of 10; the same with
+the revised rule). Six had no letter; one had an O written by hand, read correctly; three had their atoms placed with
+the buttons. 50 strokes, 39 line-shaped, 8 of them doubling back (21 %, the same share as in this tester's daily
+sets), 9 strokes of several bonds.
+
+Reading: with a pen on this tablet the bonds are read, run-back included, when there is no handwritten letter beside
+them. The run-back turns a bond into letter ink where letter ink is close; the 3 of 26 of the daily sets come from
+handwritten letters together with the run-back, not from the bonds alone. One tester and one attempt per structure;
+the structures are smaller (5 to 9 atoms) than most of the daily ones. Device or hand: not settled (no second person
+or device yet).
+
