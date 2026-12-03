@@ -33,6 +33,8 @@ Last updated: 2026-12-02 (people side: "Switch tester" button for shared tablets
 |---|---|---|---|---|
 | – | – | none in progress | – | – |
 
+Note (people side, 2026-12-03, decision 105): recognizer 0.10.0 is pushed (pen run-back). `data/ink_profile.json` and `data/letter_samples.json` were rebuilt with the new fixture of tablet drawings (234 samples); the agent side should run `node tools/compare_ink.js` and check its judged copies against 0.10.0.
+
 Note (people side, 2026-12-02, decision 102): page 0.10.0 shows the tester label at the top with a button "Switch
 tester" for shared tablets (`index.html`; test in `test/test_page.js`). Only the header line and the button's handler
 changed; the drawing frames and the entry format are unchanged (`versions.page` is now 0.10.0). The frames sit about
@@ -134,7 +136,7 @@ tester's structure (decision 59): 62 of 62 accepted readings and 266 of 272 othe
 | B28 | Limits of second lines: rounds kept open (decision 96) | user, agent side | open: waits for a second tester and a second pen | Checks 1 to 4 answered by reviewer B; recognizers 0.6.0 to 0.9.0 changed no count on the new held-out fixture (decision 91); a recognizer change follows decision 92 |
 | B29 | Agent lines wobbly and corners poorly joined (user, 2026-12-01) | agent side | done 2026-12-02 (ink 0.14.0, decision 98; today's runs made again with it and published; review page at one scale, decision 99) | Lines and corners from people's measures where they apply (`tools/ink_shape.js`); precision medium recalibrated (john0010 46 % read exactly, people's pen 47 %). Open: corners drawn through (pen testers 16 to 20 % against 25 %), letters (misread 25 % against 16 %), the mouse tester (34 % against 57 %); `docs/AGENT_TESTER.md` "Ink 0.14.0" |
 | B30 | Pen testers only; pen first for changes (user, 2026-12-02, decision 100) | agent side, user | done 2026-12-02: rotation john0010, john0007, john0012, john0013 from 2026-12-03 (john0012 and john0013 new, traits of john0011 and john0009; offline 50 % and 50 % read exactly, people with a pen 47 %). Open: touch and mouse testers, planned later by the user | `docs/AGENT_TESTER.md` "Pen testers only"; acceptance of a change: `docs/PLAN.md` F |
-| B31 | Pen on a Samsung tablet (weakness case 23) | people side, user | revised rule proposed 2026-12-03 (decision 104), waiting for the user's go; one-off set `?set=pen-check` published with page 0.12.0, done by the tablet tester on 2026-12-03: 10 of 10 read (bonds are read with this pen when no handwritten letter is near; 3 with atoms from the buttons) | `docs/handoff/pen-run-back-rule_2026-12-03.md`. Revised rule: no loss on any set, held-out fixtures 5 → 6 and 18 → 21, tablet 8 → 14 of 46; the 32 left all involve handwritten letters |
+| B31 | Pen on a Samsung tablet (weakness case 23) | people side, user | run-back rule implemented in recognizer 0.10.0 (decision 105); one-off set `?set=pen-check` read 10 of 10; second set `?set=pen-check-2` published with page 0.13.0, waiting for drawings | `docs/handoff/pen-run-back-rule_2026-12-03.md`. Open: handwritten letters (the 33 tablet copies still not read all involve them); device or hand not settled |
 
 ## Requests between the sides
 

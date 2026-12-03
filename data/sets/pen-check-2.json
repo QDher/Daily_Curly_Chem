@@ -1,0 +1,17 @@
+{
+ "name": "pen-check-2",
+ "title": "Pen check 2: 5 larger structures, each drawn twice",
+ "note": "One-off set of 2026-12-03 (decision 105), opened with ?set=pen-check-2. Five structures of 11 to 19 atoms with rings and atoms other than carbon (no hydrogen to write), each copied twice: once with the atoms placed with the buttons (ids ending in b) and once with the letters written by hand (ids ending in h); the order of the two alternates. It measures, on the same structures and by the same person, what the buttons gain over handwritten letters on the sizes that fail in the daily sets (weakness case 23). Each task carries its own instruction (text) and the way atoms are asked (atoms).",
+ "tasks": [
+  { "id": "pen2-c01b", "type": "T2", "target": "COc1ccc(C(C)=O)cc1", "atoms": "buttons", "text": "Copy the structure. Draw the bonds, and place every atom other than carbon with the buttons above the frame." },
+  { "id": "pen2-c01h", "type": "T2", "target": "COc1ccc(C(C)=O)cc1", "atoms": "hand", "text": "Copy the same structure again. This time write every atom other than carbon by hand, as on paper, without the buttons." },
+  { "id": "pen2-c02h", "type": "T2", "target": "CC1CCC(=O)OC2CCCCC12", "atoms": "hand", "text": "Copy the structure. Write every atom other than carbon by hand, as on paper, without the buttons." },
+  { "id": "pen2-c02b", "type": "T2", "target": "CC1CCC(=O)OC2CCCCC12", "atoms": "buttons", "text": "Copy the same structure again. This time place every atom other than carbon with the buttons above the frame." },
+  { "id": "pen2-c03b", "type": "T2", "target": "CN(C)c1ccc(C(C)=O)c(Br)c1", "atoms": "buttons", "text": "Copy the structure. Draw the bonds, and place every atom other than carbon with the buttons above the frame." },
+  { "id": "pen2-c03h", "type": "T2", "target": "CN(C)c1ccc(C(C)=O)c(Br)c1", "atoms": "hand", "text": "Copy the same structure again. This time write every atom other than carbon by hand, as on paper, without the buttons." },
+  { "id": "pen2-c04h", "type": "T2", "target": "COC(=O)C1CCC(=O)C(C)(C)C1", "atoms": "hand", "text": "Copy the structure. Write every atom other than carbon by hand, as on paper, without the buttons." },
+  { "id": "pen2-c04b", "type": "T2", "target": "COC(=O)C1CCC(=O)C(C)(C)C1", "atoms": "buttons", "text": "Copy the same structure again. This time place every atom other than carbon with the buttons above the frame." },
+  { "id": "pen2-c05b", "type": "T2", "target": "CC(=O)OC1CCC2C(CCC3CCCCC23)C1", "atoms": "buttons", "text": "Copy the structure. Draw the bonds, and place every atom other than carbon with the buttons above the frame." },
+  { "id": "pen2-c05h", "type": "T2", "target": "CC(=O)OC1CCC2C(CCC3CCCCC23)C1", "atoms": "hand", "text": "Copy the same structure again. This time write every atom other than carbon by hand, as on paper, without the buttons." }
+ ]
+}

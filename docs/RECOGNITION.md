@@ -1,4 +1,4 @@
-# Hand-drawn structure recognition, version 0.9.0 (component R0)
+# Hand-drawn structure recognition, version 0.10.0 (component R0)
 
 Implemented by `src/recognize.js` (letter shapes in `src/glyphs.js`), tested by `test/test_recognize.js`.
 No training: geometry and templates. Thresholds are in `Recognize.P`, as fractions of the bond length L.
@@ -132,7 +132,8 @@ the smallest-gap rule: the two lines of a double bond in `src/ink.js` bow indepe
 people's (second lines with a smallest gap below 0.045 L: level 2 4.8 %, level 3 16 %, people 1.1 %). The limit
 was not changed for the benchmark (rule of `CLAUDE.md`); the floor of level 2 (55 %) still holds. Version 0.7.0 (gap
 limit 0.059) lowers level 2 to 51.6 %; its floor was set to 50 % (decision 87), for the same reason. Version 0.8.0:
-the same figures (it adds marks only); version 0.9.0: level 3 125 of 752 (16.6 %), the others the same.
+the same figures (it adds marks only); version 0.9.0: level 3 125 of 752 (16.6 %), the others the same; version
+0.10.0 (pen run-back): level 1 620 of 752 (82.4 %), the others the same.
 
 The letters of the synthetic ink are the recognizer's own templates with distortion: these figures say that the
 method is consistent, not how it performs on real handwriting. That is measured in the test run.
@@ -156,6 +157,7 @@ reading changes or fewer than 5 are exact. Read as exactly the structure asked:
 | 0.7.0 | 4 of 14 | drawing 14 (a C=O drawn with its two lines 0.05 to 0.055 L apart) read with a single bond; floor of the test 4 |
 | 0.8.0 | 4 of 14 | no reading changed; drawing 9 (H read for N, with a written H and a count) marked to check |
 | 0.9.0 | 4 of 14 | no reading changed |
+| 0.10.0 | 4 of 14 | no reading changed |
 
 Of the other 6: three drawings are incomplete (a letter alone, or a bond that does not reach the letter), one writes
 methyl groups as "Me", two write "NH2+" with a subscript. Main causes found in version 0.1.1: letters written as
@@ -183,6 +185,7 @@ the aromatic ones). Read as exactly the structure asked:
 | 0.7.0 | 84 | 35 | 49 | 71 | 13 |
 | 0.8.0 | 84 | 35 | 49 | 71 | 13 |
 | 0.9.0 | 84 | 35 | 49 | 71 | 13 |
+| 0.10.0 | 85 | – | – | – | – |
 
 Version 0.4.1 changed one reading (drawing 47, wrong before and after); version 0.4.2 changed two (drawings 15 and
 166, wrong before and after). Version 0.5.0 (people side, improvement cycle 2) changed 42 readings: 19 became
@@ -261,6 +264,27 @@ flagged and left the task 4, corrected by tapping 2 (1 then right), confirmed as
 has one row per held-out fixture. A recognizer change is accepted when it loses no drawing of the tuning set and
 gains on a held-out fixture (decision 92); pen drawings come first: a change that gains touch or mouse drawings is not
 accepted if it loses pen drawings (decision 100).
+
+Recognizer 0.10.0, 2026-12-03 (decision 105, pen run-back, weakness case 23). A pen often lands with a short run
+against the direction of the line; the path is then longer than the line and a bond was not straight any more.
+Rule: the bond length is estimated on the strokes as drawn; then, for a stroke that is not straight, the points before
+the one farthest from the end (among the first 40 %) and after the one farthest from the start (among the last 40 %)
+are removed when each removed run is at most 0.4 of the line kept and that line is straight; not when another stroke
+with a corner starts or ends on the inside of the line (the upright of an H written in two strokes). New fixture
+`drawings_2026-12-02.json` (56 copies of one tester with a pen on a tablet; the rule was found on its first 26).
+
+| Set | 0.9.0 | 0.10.0 |
+|---|---|---|
+| Fixture 2026-11-13 (14) | 4 | 4 |
+| Fixture 2026-11-20 (168, tuning) | 84 | 85 |
+| Fixture 2026-11-25 (21, held-out) | 5 | 6 |
+| Fixture 2026-11-27 (35, held-out) | 18 | 21 |
+| Tablet, daily copies (46; 26 of them tuning) | 8 | 13 |
+| Tablet, one-off set pen-check (10) | 10 | 10 |
+
+No drawing of people is lost. `node tools/measure.js`: tuning set 112/238 (47 %; with handwritten letters 84/200),
+held-out 2026-11-25 6/21, held-out 2026-11-27 21/35. The tablet copies still not read all involve handwritten
+letters; the pen-check set (no letter, or atoms from the buttons) is read 10 of 10.
 
 Recognizer 0.9.0, 2026-11-30: no reading of people changed (tuning set 88/182, held-out 5/21): people's C=C lines
 outside rings are 0.71 of their bond or longer (13 read exactly: A 2, B 10, C 1).

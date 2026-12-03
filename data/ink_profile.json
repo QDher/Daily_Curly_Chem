@@ -1,8 +1,8 @@
 {
  "version": "0.6.0",
- "recognizer": "0.9.0",
- "made": "2026-12-02",
- "drawings": 238,
+ "recognizer": "0.10.0",
+ "made": "2026-12-03",
+ "drawings": 294,
  "note": "Distributions of the ink of people per pointer type, in bond lengths of the drawing (wobble: largest deviation over the chord; secondLineLength: shorter line over longer; secondLineShift: centre of the second line along the first, 0 = centred; doubleCentring: double bond to a letter outside a ring, 0 = its two lines on either side of the axis to the letter, 0.5 = one line on the axis; ringInside: share of ring second lines drawn inside the ring; secondLineLengthCO: second line of a C=O outside rings over the other line; cornerGap: gap where a line stops at a corner of carbons, cornerThrough: share of such corners drawn through in one stroke; lineBow, lineHook: deviation of the middle and of the ends of a single C-C line from the chord of its middle, lineTurn: turning of its middle in radians per bond length (tools/ink_shape.js); drawings read exactly). From test/fixtures/drawings_*.json with tools/ink_stats.js. Few testers: one pen and touch, one mouse.",
  "pointers": {
   "mouse": {
@@ -19,7 +19,7 @@
     "p10": 0,
     "p25": 0.015,
     "p50": 0.027,
-    "p75": 0.055,
+    "p75": 0.054,
     "p90": 0.105
    },
    "doubleCentring": {
@@ -68,7 +68,7 @@
     "p25": 0.032,
     "p50": 0.106,
     "p75": 0.228,
-    "p90": 0.292
+    "p90": 0.284
    },
    "lineTurn": {
     "n": 104,
@@ -129,124 +129,124 @@
   },
   "pen": {
    "bondLength": {
-    "n": 1369,
-    "p10": 0.495,
-    "p25": 0.588,
-    "p50": 0.695,
-    "p75": 0.856,
-    "p90": 1.035
+    "n": 1875,
+    "p10": 0.497,
+    "p25": 0.593,
+    "p50": 0.712,
+    "p75": 0.869,
+    "p90": 1.003
    },
    "cornerGap": {
-    "n": 320,
-    "p10": 0.017,
-    "p25": 0.027,
-    "p50": 0.047,
-    "p75": 0.075,
-    "p90": 0.116
+    "n": 425,
+    "p10": 0.018,
+    "p25": 0.029,
+    "p50": 0.052,
+    "p75": 0.084,
+    "p90": 0.14
    },
    "doubleCentring": {
-    "n": 66,
-    "p10": 0.021,
-    "p25": 0.06,
-    "p50": 0.132,
+    "n": 85,
+    "p10": 0.024,
+    "p25": 0.065,
+    "p50": 0.138,
     "p75": 0.226,
-    "p90": 0.291
+    "p90": 0.31
    },
    "jointGap": {
-    "n": 2671,
+    "n": 3908,
     "p10": 0.023,
-    "p25": 0.043,
-    "p50": 0.087,
-    "p75": 0.197,
-    "p90": 0.307
+    "p25": 0.041,
+    "p50": 0.081,
+    "p75": 0.184,
+    "p90": 0.298
    },
    "letterGap": {
-    "n": 401,
+    "n": 541,
     "p10": 0.027,
-    "p25": 0.068,
-    "p50": 0.146,
-    "p75": 0.221,
-    "p90": 0.307
+    "p25": 0.058,
+    "p50": 0.126,
+    "p75": 0.201,
+    "p90": 0.286
    },
    "letterHeight": {
-    "n": 401,
-    "p10": 0.259,
-    "p25": 0.335,
-    "p50": 0.435,
-    "p75": 0.575,
-    "p90": 0.75
+    "n": 541,
+    "p10": 0.203,
+    "p25": 0.283,
+    "p50": 0.382,
+    "p75": 0.514,
+    "p90": 0.671
    },
    "lineBow": {
-    "n": 389,
-    "p10": 0.006,
-    "p25": 0.009,
+    "n": 532,
+    "p10": 0.005,
+    "p25": 0.008,
     "p50": 0.013,
-    "p75": 0.021,
+    "p75": 0.02,
     "p90": 0.029
    },
    "lineHook": {
-    "n": 389,
-    "p10": 0.012,
+    "n": 532,
+    "p10": 0.011,
     "p25": 0.022,
-    "p50": 0.046,
-    "p75": 0.137,
-    "p90": 0.228
+    "p50": 0.045,
+    "p75": 0.145,
+    "p90": 0.256
    },
    "lineTurn": {
-    "n": 389,
-    "p10": 0.183,
-    "p25": 0.322,
-    "p50": 0.508,
-    "p75": 0.88,
-    "p90": 1.391
+    "n": 532,
+    "p10": 0.186,
+    "p25": 0.327,
+    "p50": 0.52,
+    "p75": 0.903,
+    "p90": 1.339
    },
    "secondLineLength": {
-    "n": 188,
-    "p10": 0.577,
-    "p25": 0.718,
-    "p50": 0.846,
-    "p75": 0.937,
-    "p90": 0.976
+    "n": 235,
+    "p10": 0.616,
+    "p25": 0.742,
+    "p50": 0.858,
+    "p75": 0.941,
+    "p90": 0.979
    },
    "secondLineLengthCO": {
-    "n": 64,
-    "p10": 0.844,
-    "p25": 0.884,
-    "p50": 0.923,
-    "p75": 0.958,
-    "p90": 0.987
+    "n": 83,
+    "p10": 0.839,
+    "p25": 0.883,
+    "p50": 0.927,
+    "p75": 0.965,
+    "p90": 0.991
    },
    "secondLineShift": {
-    "n": 188,
-    "p10": -0.085,
-    "p25": -0.045,
-    "p50": 0.008,
-    "p75": 0.065,
-    "p90": 0.133
+    "n": 235,
+    "p10": -0.093,
+    "p25": -0.05,
+    "p50": 0.003,
+    "p75": 0.059,
+    "p90": 0.119
    },
    "secondLineSpacing": {
-    "n": 188,
-    "p10": 0.135,
-    "p25": 0.164,
-    "p50": 0.201,
-    "p75": 0.243,
-    "p90": 0.287
+    "n": 235,
+    "p10": 0.132,
+    "p25": 0.16,
+    "p50": 0.193,
+    "p75": 0.233,
+    "p90": 0.276
    },
    "wobble": {
-    "n": 1369,
-    "p10": 0.017,
-    "p25": 0.024,
-    "p50": 0.037,
-    "p75": 0.055,
-    "p90": 0.09
+    "n": 1875,
+    "p10": 0.016,
+    "p25": 0.023,
+    "p50": 0.035,
+    "p75": 0.054,
+    "p90": 0.083
    },
    "ringInside": {
-    "n": 89,
-    "share": 0.978
+    "n": 94,
+    "share": 0.968
    },
    "cornerThrough": {
-    "n": 427,
-    "share": 0.251
+    "n": 561,
+    "share": 0.242
    }
   },
   "touch": {
@@ -275,15 +275,15 @@
     "p90": 0.164
    },
    "jointGap": {
-    "n": 142,
+    "n": 144,
     "p10": 0.072,
-    "p25": 0.117,
-    "p50": 0.209,
-    "p75": 0.307,
+    "p25": 0.127,
+    "p50": 0.208,
+    "p75": 0.294,
     "p90": 0.419
    },
    "letterGap": {
-    "n": 26,
+    "n": 25,
     "p10": 0.036,
     "p25": 0.079,
     "p50": 0.123,
@@ -291,9 +291,9 @@
     "p90": 0.206
    },
    "letterHeight": {
-    "n": 26,
+    "n": 25,
     "p10": 0.354,
-    "p25": 0.418,
+    "p25": 0.436,
     "p50": 0.548,
     "p75": 0.621,
     "p90": 0.705

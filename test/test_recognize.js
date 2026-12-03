@@ -306,6 +306,35 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     if (changed.length) throw new Error('readings changed (update the fixture and docs/RECOGNITION.md if intended): ' + changed.join('; '));
   });
 
+  // Drawings of one tester with a pen on a tablet (2026-12-02 and 2026-12-03, weakness case 23): many lines start
+  // with a run against their direction. The run-back rule of 0.10.0 was found on the first 26 of them. The ten
+  // drawings of the one-off set pen-check (no letter, or atoms from the buttons) must all be read.
+  const tablet = require('./fixtures/drawings_2026-12-02.json');
+  test('tablet pen drawings of 2026-12-02: same readings as recorded, at least 12 of the 46 daily copies and the 10 of the pen check exact', () => {
+    let daily = 0, check = 0;
+    const changed = [];
+    for (const d of tablet.drawings) {
+      const strokes = d.strokes.map((st) => st.map((p) => ({ x: p[0], y: p[1] })));
+      const got = smi(Rec.recognize(strokes, { nominal: 1.5, labels: d.typed || [] }).scene);
+      if (got === d.asked) { if (/^pen1-/.test(d.task)) check += 1; else daily += 1; }
+      if (got !== d.reads) changed.push(d.n + ': ' + got + ' instead of ' + d.reads);
+    }
+    console.log('tablet pen drawings read exactly: daily ' + daily + '/' + tablet.drawings.filter((d) => !/^pen1-/.test(d.task)).length + ', pen check ' + check + '/10 (fixture made with recognizer ' + tablet.recognizer + ')');
+    if (daily < 12 || check < 10) throw new Error('exact: daily ' + daily + ', pen check ' + check);
+    if (changed.length) throw new Error('readings changed (update the fixture and docs/RECOGNITION.md if intended): ' + changed.slice(0, 8).join('; '));
+  });
+
+  test('pen run-back: a bond whose first points run back along the line is still a bond; the upright of an H written in two strokes is not', () => {
+    const line = (x0, y0, x1, y1, n) => Array.from({ length: n + 1 }, (_, i) => ({ x: x0 + ((x1 - x0) * i) / n, y: y0 + ((y1 - y0) * i) / n }));
+    // a vertical bond drawn downwards after a run of 0.3 upwards, between two other bonds, next to a letter O
+    const back = line(4, 3.3, 4, 3.0, 4).concat(line(4, 3.05, 4, 4.5, 14));
+    const circle = Array.from({ length: 25 }, (_, i) => ({ x: 4.45 + 0.22 * Math.cos((2 * Math.PI * i) / 24), y: 2.75 + 0.22 * Math.sin((2 * Math.PI * i) / 24) }));
+    const strokes = [line(2.7, 2.25, 4, 3.0, 12), back, line(4, 4.5, 5.3, 5.25, 12), circle];
+    if (Rec.isStraight && Rec.isStraight(back)) throw new Error('the stroke of the test is straight without the rule');
+    const r = Rec.recognize(strokes, { nominal: 1.5 });
+    if (!r.bondInk[1]) throw new Error('the bond with a run-back is read as letter ink');
+  });
+
   // Benchmark: structures of the published problems redrawn as synthetic ink. Exact structure required.
   const rate = {};
   let used = 0;

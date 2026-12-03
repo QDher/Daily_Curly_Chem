@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Glyphs) {
   'use strict';
 
-  const VERSION = '0.9.0';
+  const VERSION = '0.10.0';
   // All lengths are fractions of the bond length L of the drawing.
   const P = {
     labelMax: 0.7, // a curved stroke with a smaller bounding-box diagonal is label ink
@@ -18,6 +18,9 @@
     pointReach: 0.5,
     corner: 0.15, // tolerance used when the bond length is estimated
     straight: 0.88, // a stroke is straight when its end-to-end distance is at least this share of its length
+    runBack: 0.4, // a run against the line at an end of a stroke is removed when it is at most this share of the line kept (0.10.0)
+    runBackSpan: 0.4, // and lies within this share of the points from that end
+    runBackInside: 0.12, // not when another stroke with a corner ends this close to the inside of the line (share of its length)
     straightTurn: 40, // degrees: a stroke with a larger turning at one place is not straight
     cornerTurn: 25, // degrees: smallest turning of the direction that is a corner between two bonds
     letterMax: 1.3, // a curved stroke with a larger bounding-box diagonal is never a letter
@@ -619,6 +622,24 @@
   // strokes: [[{x, y}, ...], ...] or [{ points }]. options: { scene, L, nominal, labels }.
   // labels: atoms and charges entered without handwriting, [{ el | null, q, x, y }] (el null: a charge alone).
   // Returns { scene, L, unknown: [atom ids], edits, counts }.
+  // A pen often lands or lifts with a short run against the direction of the line: the first or last points run back
+  // along it. The path is then longer than the line and a bond is not straight any more (weakness case 23, 0.10.0).
+  // Returns the line without these runs when it is straight and the stroke was not; else the stroke itself.
+  function withoutRunBack(s) {
+    const n = s.length;
+    if (n < 5 || isStraight(s)) return s;
+    const last = s[n - 1];
+    let i0 = 0, d0 = dist(s[0], last);
+    for (let i = 1; i < Math.floor(n * P.runBackSpan); i++) { const d = dist(s[i], last); if (d > d0) { d0 = d; i0 = i; } }
+    let i1 = n - 1, d1 = dist(s[i0], last);
+    for (let i = n - 2; i > Math.ceil(n * (1 - P.runBackSpan)); i--) { const d = dist(s[i], s[i0]); if (d > d1) { d1 = d; i1 = i; } }
+    if (!i0 && i1 === n - 1) return s;
+    const cut = s.slice(i0, i1 + 1);
+    const lim = P.runBack * dist(cut[0], cut[cut.length - 1]);
+    if (pathLength(s.slice(0, i0 + 1)) > lim || pathLength(s.slice(i1)) > lim) return s;
+    return isStraight(cut) ? cut : s;
+  }
+
   function recognize(strokesIn, options) {
     const opt = options || {};
     const strokes = strokesIn.map((s) => (Array.isArray(s) ? s : s.points)).filter((s) => s && s.length > 0);
@@ -644,6 +665,23 @@
     // Bond ink or label ink. Curved strokes: by size. Straight strokes: long ones are bonds; shorter ones are
     // bonds when both ends point at something (a label, the end of a bond, an atom of the scene) or when they
     // run along a bond (second line of a double bond); otherwise they are parts of letters or signs.
+    // Pen run-back (0.10.0): removed once the bond length is known (it is estimated on the strokes as drawn), except
+    // on the upright of an H written in two strokes (another stroke with a corner starts or ends on its inside).
+    for (let i = 0; i < strokes.length; i++) {
+      const cut = withoutRunBack(strokes[i]);
+      if (cut === strokes[i]) continue;
+      const A = cut[0], B = cut[cut.length - 1], len = dist(A, B) || 1e-9;
+      let inside = false;
+      for (let j = 0; j < strokes.length && !inside; j++) {
+        if (j === i || isStraight(strokes[j])) continue;
+        for (const p of [strokes[j][0], strokes[j][strokes[j].length - 1]]) {
+          const t = ((p.x - A.x) * (B.x - A.x) + (p.y - A.y) * (B.y - A.y)) / (len * len);
+          const d = Math.abs((p.x - A.x) * (B.y - A.y) - (p.y - A.y) * (B.x - A.x)) / len;
+          if (t > 0.2 && t < 0.8 && d < P.runBackInside * len) { inside = true; break; }
+        }
+      }
+      if (!inside) { strokes[i] = cut; boxes[i] = boxOf(cut); }
+    }
     const straight = strokes.map(isStraight);
     const lens = strokes.map((s) => dist(s[0], s[s.length - 1]));
     // H and F: a short bar ends on the inside of the stroke

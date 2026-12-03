@@ -18,7 +18,7 @@ const Recognize = require('../src/recognize.js');
 const { GROUP_SAMPLES_UNTIL } = require('./agent_set_apart.js');
 
 // fixture -> first recognizer version tuned on it (null: none yet, held-out)
-const TUNED = { 'drawings_2026-11-13.json': '0.2.0', 'drawings_2026-11-20.json': '0.4.0', 'drawings_2026-11-25.json': null, 'drawings_2026-11-27.json': null };
+const TUNED = { 'drawings_2026-11-13.json': '0.2.0', 'drawings_2026-11-20.json': '0.4.0', 'drawings_2026-11-25.json': null, 'drawings_2026-11-27.json': null, 'drawings_2026-12-02.json': '0.10.0' };
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));

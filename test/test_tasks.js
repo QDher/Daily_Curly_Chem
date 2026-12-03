@@ -151,6 +151,8 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
       eq(new Set(set.tasks.map((t) => t.id)).size, set.tasks.length, 'ids of ' + f);
       for (const t of set.tasks) {
         eq(t.type, 'T2', t.id);
+        if (t.atoms !== undefined && t.atoms !== 'buttons' && t.atoms !== 'hand') throw new Error(f + ' ' + t.id + ': atoms ' + t.atoms);
+        if (t.text !== undefined && (typeof t.text !== 'string' || t.text.length < 10 || t.text.length > 200)) throw new Error(f + ' ' + t.id + ': text');
         const sc = Scene.fromSpecies(R, t.target.split('.'));
         if (!sc || !Scene.canonical(R, sc)) throw new Error(f + ' ' + t.id + ': ' + t.target);
         if (Scene.canonical(R, sc) !== Scene.canonicalSmiles(R, t.target)) throw new Error(f + ' ' + t.id + ': layout differs from the structure');

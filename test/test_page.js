@@ -196,7 +196,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.waitForSelector('#result:not([hidden])');
     await page.click('#yes');
     const e = await page.evaluate(() => window.__entries[window.__entries.length - 1]);
-    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.12.0', 'page version');
+    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.13.0', 'page version');
     // the entry replays: the stored strokes give the stored readings
     const again = await page.evaluate((en) => {
       const out = Readings.read(en.scene, en.strokes.map((st) => ({ start: st.points[0], end: st.points[st.points.length - 1] })));
@@ -499,7 +499,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.click('#r-no');
     let e = await page.evaluate(() => window.__entries[0]);
     eq(e.accepted, false); eq(e.shown.match, false, 'shown: differs'); eq(e.shown.differences.includes('1 Br missing'), true, 'differences recorded');
-    eq(e.versions.page, '0.12.0', 'page version');
+    eq(e.versions.page, '0.13.0', 'page version');
     // the structure itself
     await page.evaluate((ink) => ink.forEach((pts) => window.__app.input.addInk(pts)), inkFor(tgt, 1));
     await page.click('#read');
@@ -1101,6 +1101,14 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     eq(await page.evaluate(() => window.__app.tasks.every((x) => x.type === 'T2')), true, 'copies only');
     eq(await page.evaluate(() => window.__app.tasks[0].id), 'pen1-c01', 'first task');
     eq(await page.isHidden('#start-set', { timeout: 1000 }).catch(() => true), true, 'list hidden while working');
+    eq(await page.isVisible('#copy-how'), true, 'fixed line on how to copy');
+    const p2 = await go('?set=pen-check-2');
+    await p2.click('#start-set');
+    const set2 = require('../data/sets/pen-check-2.json');
+    eq(await p2.textContent('#instr'), set2.tasks[0].text, 'instruction of the task');
+    eq(await p2.isHidden('#copy-how'), true, 'fixed line left out when the task has its own');
+    await p2.selectOption('#step', { index: 1 });
+    eq(await p2.textContent('#instr'), set2.tasks[1].text, 'instruction of the second task');
     eq(await (await go('')).isHidden('#start-set'), true, 'no button without the parameter');
     eq(await (await go('?set=no-such-set')).isHidden('#start-set'), true, 'no button for an unknown set');
   });

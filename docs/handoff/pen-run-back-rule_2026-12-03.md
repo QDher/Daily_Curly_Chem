@@ -79,3 +79,7 @@ handwritten letters together with the run-back, not from the bonds alone. One te
 the structures are smaller (5 to 9 atoms) than most of the daily ones. Device or hand: not settled (no second person
 or device yet).
 
+## Implemented (2026-12-03, decision 105)
+
+Recognizer 0.10.0 holds the revised rule (`withoutRunBack`, `P.runBack`, `P.runBackSpan`, `P.runBackInside`); figures in
+`docs/RECOGNITION.md`. Second one-off set: `data/sets/pen-check-2.json` (`?set=pen-check-2`, page 0.13.0).

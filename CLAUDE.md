@@ -65,6 +65,8 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   `test/fixtures/drawings_2026-11-27.json` (35 copies of two testers sent to the Worker, held-out for recognizers up
   to 0.9.0, decision 91); a recognizer change is accepted when it loses nothing on the tuning set and gains on a
   held-out fixture (decision 92).
+  `test/fixtures/drawings_2026-12-02.json` (56 copies with a pen on a tablet, with the 10 of the one-off set
+  pen-check; tuning data from recognizer 0.10.0 on, decision 105).
   `test/fixtures/drawings_2026-11-25.json` (21 copies, held-out for recognizers up to 0.5.0): when a recognizer is
   tuned on it, set its entry in `TUNED` of `tools/measure.js`. After a change of the recognizer also run
   `node tools/measure.js` (table of `docs/RECOGNITION.md`) and `node tools/ink_stats.js --write` (ink profile and
