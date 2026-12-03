@@ -190,8 +190,8 @@ What it changes, when implemented:
 - `src/canvas.js` highlights the atom found on the path. A change of what the page shows raises `PAGE`.
 - The arrow convention of the agent testers (decisions 53 to 55) gains this case; the agent ink draws both variants
   and the review page asks which atom the arrow shows.
-- To measure first on the arrows already recorded: in how many attempts of people on such steps the stroke passes
-  near one of the two atoms, and whether that atom is the one of the reading they accepted.
+- No measure on the arrows already recorded (user, 2026-12-03): testers and agents did not know this rule, so their
+  strokes do not use it. The rule is told to the testers when it is implemented, and measured on arrows drawn after.
 
 Settled by the user (2026-12-03, decision 109):
 
@@ -201,7 +201,7 @@ Settled by the user (2026-12-03, decision 109):
 - Pen is a supported way of drawing. Touch (finger) is seldom used and is not a priority: the page is not developed
   for it, here or elsewhere.
 
-Still open: nothing in the principle; the measure on recorded arrows comes first.
+Still open: nothing in the principle. Next: implementation, when the user asks for it.
 
 ### D. Data recorded
 
