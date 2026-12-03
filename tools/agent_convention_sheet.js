@@ -1,7 +1,7 @@
 // Reviewer sheet of the arrow convention (decisions 53 to 55, docs/handoff/arrow-convention_2026-11-26.md; board
 // item B10, request R3). Draws, with the agent ink itself (tools/agent_ink.js, arrows without noise), right and wrong
 // arrows for the three cases of the convention: from a lone pair or a charge; from or to a single bond; from or to a
-// multiple bond. Each wrong drawing breaks one rule exactly as the agent testers do on purpose. The place each rule
+// multiple bond; and for rule 4 (ink 0.15.0, decision 111): the atom an arrow from a bond passes through. Each wrong drawing breaks one rule exactly as the agent testers do on purpose. The place each rule
 // allows is shaded.
 //
 // Writes tools/agent_convention_sheet.html, a complete page published with the review page as convention.html; the
@@ -54,6 +54,30 @@ const ALDOL = {
   ],
 };
 
+// Rule 4 (ink 0.15.0, request R8): an arrow from the S–S bond to the carbon of C=O; the upper sulfur, farther from the
+// carbon, forms the new bond, so the arrow passes through it (the user's example of docs/img/).
+const DISULFIDE = {
+  name: 'a disulfide and formaldehyde',
+  scene: {
+    atoms: [
+      { id: 'c1', el: 'C', q: 0, h: 3, x: -1.3, y: -0.75 },
+      { id: 's1', el: 'S', q: 0, h: 0, x: 0, y: 0 },
+      { id: 's2', el: 'S', q: 0, h: 0, x: 0, y: 1.5 },
+      { id: 'c2', el: 'C', q: 0, h: 3, x: -1.3, y: 2.25 },
+      { id: 'c3', el: 'C', q: 0, h: 2, x: 2.6, y: 1.9 },
+      { id: 'o1', el: 'O', q: 0, h: 0, x: 3.9, y: 1.15 },
+    ],
+    bonds: [
+      { id: 'b1', a: 'c1', b: 's1', order: 1 }, { id: 'b2', a: 's1', b: 's2', order: 1 },
+      { id: 'b3', a: 's2', b: 'c2', order: 1 }, { id: 'b4', a: 'c3', b: 'o1', order: 2 },
+    ],
+  },
+  reference: [
+    { from: { bond: ['s1', 's2'] }, to: { atom: 'c3', via: 's1' } },
+    { from: { bond: ['c3', 'o1'] }, to: { atom: 'o1' } },
+  ],
+};
+
 // ---------- geometry of the places allowed ----------
 const A = (sc, id) => sc.atoms.find((a) => a.id === id);
 const dirsOf = (sc, id) => {
@@ -96,6 +120,8 @@ function sectorPath(sc, id, rIn, rOut, gapDeg) {
 }
 const lpZone = (sc, id) => sectorPath(sc, id, (g) => Math.max(C.lpR[0] * L, dirsOf(sc, id).length ? (C.lpClear * L) / Math.sin(Math.min(Math.PI / 2, Math.max(g, 1e-3))) : 0), C.lpR[1] * L, C.lpGap);
 const atomZone = (sc, id) => sectorPath(sc, id, () => 0, C.atomEnd * L, C.atomGap);
+// rule 4: the disc the path passes through around the atom that forms the new bond
+const pathZone = (sc, id) => sectorPath(sc, id, () => 0, C.pathR * L, 0);
 // band along a bond from fraction f0 to f1 (measured from atom p to atom q), half width w
 function bandPath(sc, p, q, f0, f1, w) {
   const P = A(sc, p), Q = A(sc, q);
@@ -164,7 +190,7 @@ function figure(step, opt) {
 }
 
 function build() {
-  for (const step of [SN2, ALDOL]) {
+  for (const step of [SN2, ALDOL, DISULFIDE]) {
     const res = Arrows.apply(step.scene, Tasks.resolve(step.scene, step.reference));
     if (!res.ok) throw new Error('reference of ' + step.name + ' is not valid: ' + JSON.stringify(res.errors));
   }
@@ -200,7 +226,7 @@ function build() {
     {
       title: '3. From or to a multiple bond',
       rules: [
-        'From a multiple bond to another atom: the start lies 55 % to 75 % of the way toward the atom that forms the new bond, and the arc bulges on that atom’s side.',
+        'From a multiple bond to another atom: the start lies 55 % to 75 % of the way toward the atom that forms the new bond, and the arrow passes through that atom (case 4).',
         'A new single bond ends at the middle between the two atoms (45 % to 55 %) or on the receiving atom (within 0.2 of a bond length); both are right (decision 55), nothing in between.',
         'An end on a bond that gains an order lies on the middle of its line (30 % to 70 %), never on one of its atoms.',
       ],
@@ -210,12 +236,24 @@ function build() {
         [figure(ALDOL, { arrow: 0, zones: [bondStart('o1', 'c1', 0.3, 0.7)], text: 'end on the middle of the bond O–C that becomes C=O' })],
       ],
     },
+    {
+      title: '4. From a bond to another atom: the atom on the path',
+      rules: [
+        'An arrow from a bond to a distant atom, or to the place of a new bond to it, passes through the atom of its bond that forms the new bond: within 0.2 of a bond length of it, inside the ring the page draws around an atom (0.38 units, a quarter of a bond length). The page rings that atom in green and ranks its reading first (readings 0.2.0, decision 110); the other reading stays offered.',
+        'The start lies on the bond as in cases 2 and 3, at least 0.3 of a bond length from the other atom: a start inside that atom’s ring would mark it. The path may hook off the bond and come back through the atom.',
+        'An arrow that passes through neither atom is read as before: both readings, the atom nearer the target first.',
+      ],
+      rows: [
+        [figure(DISULFIDE, { arrow: 0, zones: [(sc) => pathZone(sc, 's1'), bondStart('s2', 's1', C.pathClear, 0.75)], text: 'through the upper S, which forms the bond to C (the farther one)' }), figure(DISULFIDE, { arrow: 0, zones: [(sc) => pathZone(sc, 's1'), bondStart('s2', 's1', C.pathClear, 0.75)], force: { arrow: 0, rule: 'path-through-other' }, text: 'through the lower S, which does not form the bond' })],
+        [figure(ALDOL, { arrow: 1, zones: [(sc) => pathZone(sc, 'c2'), bondStart('c1', 'c2', 0.55, 0.75)], text: 'from C=C through the carbon that forms the bond' })],
+      ],
+    },
   ];
   const breaks = Object.entries(Ink.BREAKS).map(([k, v]) => '<tr><td>' + v.rule + '</td><td>' + esc(v.text) + '</td><td class="cv-mono">' + k + '</td></tr>').join('');
   const P = Ink.PRECISION;
   const main = '<div id="sheet" class="cv-sheet">'
     + '<style>' + SHEET_CSS + '</style>'
-    + '<section class="cv-intro"><p>Where an arrow starts and ends, in three cases (decisions 53 to 55 of <span class="cv-mono">docs/DECISIONS.md</span>; rules in <span class="cv-mono">docs/handoff/arrow-convention_2026-11-26.md</span>). The arrows are drawn by the agent ink ' + Ink.VERSION + ' without noise: the arrow in colour is the one the rule is about, a dot marks its start, the shaded area is the place the rule allows. L is a bond length.</p>'
+    + '<section class="cv-intro"><p>Where an arrow starts and ends, in three cases, and which atom an arrow from a bond passes through (decisions 53 to 55 and 111 of <span class="cv-mono">docs/DECISIONS.md</span>; rules in <span class="cv-mono">docs/handoff/arrow-convention_2026-11-26.md</span>). The arrows are drawn by the agent ink ' + Ink.VERSION + ' without noise: the arrow in colour is the one the rule is about, a dot marks its start, the shaded area is the place the rule allows. L is a bond length.</p>'
     + '<p>An arrow drawn like a right one should give the step’s structure; a wrong one breaks one rule and can be read as another arrow. Answer on what you see in each attempt: the page does not show which attempts break a rule on purpose.</p></section>'
     + sections.map((s) => '<section class="cv-case"><h2>' + esc(s.title) + '</h2><ul>' + s.rules.map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>'
       + s.rows.map((row) => '<div class="cv-row">' + row.join('') + '</div>').join('') + '</section>').join('')
@@ -268,7 +306,7 @@ const SHEET_CSS = `
 .cv-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 500; }
 `;
 
-module.exports = { build, SN2, ALDOL };
+module.exports = { build, SN2, ALDOL, DISULFIDE };
 
 if (require.main === module) {
   const a = process.argv.slice(2);

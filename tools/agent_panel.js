@@ -63,7 +63,7 @@ const Arrows = require('../src/arrows.js');
 const Readings = require('../src/readings.js');
 const Recognize = require('../src/recognize.js');
 
-const VERSION = '0.7.0';
+const VERSION = '0.7.1';
 const repo = path.join(__dirname, '..');
 const arg = (name, def) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : def; };
 const BOX = { x: 0, y: 0, w: 16, h: 9 };
@@ -187,7 +187,8 @@ function readOffline(R, p, dr) {
       const r = Recognize.recognize(dr.strokes, { nominal: 1.5, labels: dr.typed || [] });
       return Scene.canonical(R, r.scene) === p.intended;
     }
-    const rd = Readings.read(p.scene, dr.strokes.map((st) => ({ start: st[0], end: st[st.length - 1] }))).readings;
+    // the points of each stroke too (readings 0.2.0: the atom on the path of an arrow, request R8)
+    const rd = Readings.read(p.scene, dr.strokes.map((st) => ({ start: st[0], end: st[st.length - 1], points: st }))).readings;
     return rd.some((x) => Scene.canonical(R, x.scene) === p.intended);
   } catch (e) {
     return false;

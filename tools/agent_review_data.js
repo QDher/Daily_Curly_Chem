@@ -3,7 +3,9 @@
 // are kept by every publish that does not name them):
 //   runs/<runId>.json   the run: tester, traits, dates, versions, figures, tasks, report, attempts (ink, structure
 //                       drawn on, readings, outcome, habits; for arrows from ink 0.4.0 also convention and
-//                       arrowCases, the generator's intent) and the structures it shows: laid out by RDKit
+//                       arrowCases, the generator's intent; from data 0.9.0, for arrows of ink 0.15.0 and later,
+//                       pathArrows: the arrows from a bond to a distant atom, about which the page asks which atom
+//                       of the bond they pass through, request R8) and the structures it shows: laid out by RDKit
 //                       ({ smiles: scene }, drawn by the page) and as RDKit drawings ({ smiles: svg }, fallback)
 //   runs/index.json     one line per run (runId, date, tester, traits, figures, report, file names, visibleFrom;
 //                       from data 0.6.0 listedCount, the attempts listed by the sampling, and standardCopies),
@@ -23,7 +25,9 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
+// a >= b for versions written x.y.z
+const newer = (a, b) => { const p = (v) => String(v || '0').split('.').map(Number); const x = p(a), y = p(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return true; };
 const repo = path.join(__dirname, '..');
 const rdkitDir = path.join(repo, 'node_modules', '@rdkit', 'rdkit');
 const Tasks = require(path.join(repo, 'src', 'tasks.js'));
@@ -141,6 +145,13 @@ function build(R, run, opt) {
         const e = r.to.atom ? [A.get(r.to.atom).x, A.get(r.to.atom).y] : r.to.bond ? mid(A.get(r.to.bond[0]), A.get(r.to.bond[1])) : mid(A.get(r.to.pair[0]), A.get(r.to.pair[1]));
         return [s[0], s[1], e[0], e[1]].map(r3);
       });
+      // request R8 (data 0.9.0): arrows from a bond to a distant atom, or to the place of a new bond to it, drawn with ink
+      // 0.15.0 or later (through the atom that forms the new bond); the review page asks which atom of the bond each one
+      // passes through. Which atom was intended stays in arrowCases (path) and reference, not shown to reviewers.
+      if (newer(run.ink, '0.15.0')) {
+        const pa = (a.reference || []).map((r, i) => (r.from.bond && ((r.to.atom && !r.from.bond.includes(r.to.atom)) || r.to.pair) ? { arrow: i + 1, bond: r.from.bond.slice() } : null)).filter(Boolean);
+        if (pa.length) doc.pathArrows = pa;
+      }
       if (a.outcome === 'none-intended') doc.readings.forEach(want);
     }
     if (a.type === 'T2') want(doc.reading);

@@ -148,11 +148,11 @@ svg.scaled { display: block; margin: 0 auto; max-width: none; }
   <header class="intro">
     <h1>Agent tester review</h1>
     <p class="muted">Agent testers john0002, john0003, and so on: synthetic entries, never tester data. Every run is kept here; new runs are added, none is replaced.</p>
-    <p>The arrows next to “Runs” go from one run date to another; the runs of the date shown are listed, and each task shows them side by side, with the ink of each attempt as the page recorded it. For each attempt, mark it if a person would not draw it, and say whether it should have given the right structure. When the right structure was not found, the structure the page gave (or its message) is shown: say whether that outcome is right for this ink. Your answers are saved with this page under your account, apart from those of other reviewers, who do not see them; the owner sees everyone's answers and can read them back in the Claude session. Below the runs, an open “Boundary panel” shows drawings that each vary one thing, with one question about the marked element, and “Drawings of people” shows five structures copied by people each weekday, with the same questions. All drawings and structures are shown at one scale: a bond has the same length on screen in each of them; the widest drawings scroll sideways in their box.</p>
+    <p>The arrows next to “Runs” go from one run date to another; the runs of the date shown are listed, and each task shows them side by side, with the ink of each attempt as the page recorded it. For each attempt, mark it if a person would not draw it, and say whether it should have given the right structure. When the right structure was not found, the structure the page gave (or its message) is shown: say whether that outcome is right for this ink. For an arrow that goes from a bond to another atom (runs from agent ink 0.15.0), say which atom of its bond, lettered a and b in the drawing, the arrow passes through (arrow convention, case 4). Your answers are saved with this page under your account, apart from those of other reviewers, who do not see them; the owner sees everyone's answers and can read them back in the Claude session. Below the runs, an open “Boundary panel” shows drawings that each vary one thing, with one question about the marked element, and “Drawings of people” shows five structures copied by people each weekday, with the same questions. All drawings and structures are shown at one scale: a bond has the same length on screen in each of them; the widest drawings scroll sideways in their box.</p>
   </header>
 
   <details class="panel convention" id="convention-panel">
-    <summary><h2>Arrow convention</h2> <span class="muted">where an arrow starts and ends; right and wrong examples (decisions 53 to 55)</span></summary>
+    <summary><h2>Arrow convention</h2> <span class="muted">where an arrow starts and ends, and which atom an arrow from a bond passes through; right and wrong examples (decisions 53 to 55 and 111)</span></summary>
     <div id="convention"><p class="status">Loading the sheet&hellip;</p></div>
   </details>
 
@@ -461,7 +461,29 @@ svg.scaled { display: block; margin: 0 auto; max-width: none; }
     for (const r of a.refArrows || []) svg.appendChild(sv('line', { x1: r[0], y1: r[1], x2: r[2], y2: r[3], stroke: 'var(--ref)', 'stroke-width': 0.035, 'stroke-dasharray': '0.12 0.1', 'marker-end': refM }));
     const m = markerFor(svg, color);
     for (const st of a.ink || []) svg.appendChild(sv('polyline', { points: st.map((p) => p.join(',')).join(' '), fill: 'none', stroke: color, 'stroke-width': 0.07, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'marker-end': m }));
+    // request R8: the two atoms of the bond of each arrow asked about get a letter (a, b; c, d for a second arrow), placed
+    // beyond the atom along its bond; no ring, so that the reviewer judges the drawing, not the page's distance
+    for (const lab of pathLabels(a)) {
+      const t = sv('text', { x: lab.x, y: lab.y + 0.14, 'text-anchor': 'middle', 'font-size': 0.42, 'font-family': 'IBM Plex Sans, sans-serif', 'font-weight': 700, fill: 'var(--accent)' });
+      t.textContent = lab.text;
+      svg.appendChild(t);
+    }
     return scaled(svg, bondOf(a), 'ink');
+  }
+  // arrows of an agent attempt from a bond to a distant atom (review data 0.9.0, ink 0.15.0): [{ arrow, bond, letters }]
+  const pathArrowsOf = (a) => (!a.person && a.type === 'T1' && Array.isArray(a.pathArrows) && a.scene ? a.pathArrows.map((p, j) => Object.assign({ letters: [String.fromCharCode(97 + 2 * j), String.fromCharCode(98 + 2 * j)] }, p)) : []);
+  function pathLabels(a) {
+    const out = [];
+    const A = new Map((a.scene ? a.scene.atoms : []).map((x) => [x.id, x]));
+    for (const p of pathArrowsOf(a)) {
+      p.bond.forEach((id, i) => {
+        const X = A.get(id), Y = A.get(p.bond[1 - i]);
+        if (!X || !Y) return;
+        const dx = X.x - Y.x, dy = X.y - Y.y, l = Math.hypot(dx, dy) || 1;
+        out.push({ x: X.x + (dx / l) * 0.55, y: X.y + (dy / l) * 0.55, text: p.letters[i] });
+      });
+    }
+    return out;
   }
   function drawCopy(a, color) {
     const pts = [].concat(...(a.ink || [])).concat((a.typed || []).map((t) => [t.x, t.y]));
@@ -517,7 +539,8 @@ svg.scaled { display: block; margin: 0 auto; max-width: none; }
       if (window.Arrows && a.scene && Array.isArray(a.readingArrows)) {
         out = a.readingArrows.map((arr) => { const r = Arrows.apply(a.scene, arr || []); return r.ok ? r.scene : null; });
       } else if (window.Readings && window.Arrows && a.scene && a.ink && a.ink.length && v.readings === Readings.VERSION && v.arrows === Arrows.VERSION) {
-        const strokes = a.ink.map((st) => ({ start: { x: st[0][0], y: st[0][1] }, end: { x: st[st.length - 1][0], y: st[st.length - 1][1] } }));
+        // with the points of each stroke (readings 0.2.0: the atom on the path of an arrow, request R8)
+        const strokes = a.ink.map((st) => ({ start: { x: st[0][0], y: st[0][1] }, end: { x: st[st.length - 1][0], y: st[st.length - 1][1] }, points: st.map((p) => ({ x: p[0], y: p[1] })) }));
         const rd = Readings.read(a.scene, strokes).readings;
         if (rd.length === a.readings.length) out = rd.map((r) => r.scene);
       }
@@ -677,8 +700,14 @@ svg.scaled { display: block; margin: 0 auto; max-width: none; }
       qs.push(['outcome', none ? 'Is the “no reading” correct?' : T1 ? 'Outcome of the arrows' : 'Reading of the drawing',
         none ? [['right', 'yes'], ['wrong', 'no'], ['unsure', 'unsure']] : [['right', 'right'], ['wrong', 'wrong'], ['unsure', 'unsure']], resultOf(a)]);
     }
+    // request R8: for each arrow from a bond to a distant atom, which atom of its bond it passes through (answer field
+    // through: { <arrow>: atom id | neither | unsure }); asked on agent attempts of ink 0.15.0 and later, not required
+    if (!a.panel) for (const p of pathArrowsOf(a)) {
+      qs.push(['through:' + p.arrow, 'Arrow ' + p.arrow + ' goes from a bond to another atom: which atom of its bond does it pass through?',
+        [[p.bond[0], p.letters[0]], [p.bond[1], p.letters[1]], ['neither', 'neither'], ['unsure', 'unsure']]]);
+    }
     const buttons = {};
-    const valueOf = (r, field) => (field === 'outcome' ? outcomeOf(a, r) : (r || {})[field]);
+    const valueOf = (r, field) => (field === 'outcome' ? outcomeOf(a, r) : field.startsWith('through:') ? ((r || {}).through || {})[field.slice(8)] : (r || {})[field]);
     let earlier = null;
     for (const [field, title, opts, before] of qs) {
       if (before) box.appendChild(before);
@@ -688,6 +717,7 @@ svg.scaled { display: block; margin: 0 auto; max-width: none; }
         b.onclick = () => {
           const now = valueOf(reviews.get(k), field) === v ? null : v;
           // for a person's arrows an earlier "should give the right structure" answer is replaced by this one
+          if (field.startsWith('through:')) return save({ through: Object.assign({}, (reviews.get(k) || {}).through || {}, { [field.slice(8)]: now }) });
           save(a.panel ? { expected: now, asked: now ? 'panel' : null } : field === 'outcome' ? Object.assign({ outcome: now, asked: now ? askedOf(a) : null }, personArrows(a) || failureCopy(a) ? { expected: null } : {}) : { [field]: now });
         };
         q.appendChild(b);

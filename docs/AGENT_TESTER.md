@@ -728,6 +728,44 @@ Pen priority for changes (decision 100): a change of the recognizer or of the ag
 first. A change that gains touch or mouse drawings is not accepted if it loses pen drawings (tuning set or held-out),
 in addition to the rule of decision 92.
 
+## Ink 0.15.0: the atom on the path of an arrow (2026-12-03, request R8, decision 111)
+
+Readings 0.2.0 (people side, decision 110): for an arrow that starts on a bond and ends on a distant atom (or at the
+place of a new bond to it), the first atom of that bond the path passes through, within 0.38 units (the ring the page
+draws around an atom), is taken as the atom that forms the new bond; that reading is ranked first, the other stays
+offered. Request R8 asked the agent side for the convention, the ink, the review question and the stroke points.
+
+- Convention, rule 4 (`docs/handoff/arrow-convention_2026-11-26.md`; reviewer sheet, case 4): such an arrow passes
+  through the forming atom, within 0.2 L of it (0.3 units, inside the ring); its start lies at least 0.3 L from the
+  other atom, since a start inside that atom's ring would mark it (rule 2's middle half becomes 0.3 to 0.75 for these
+  arrows; `bond-start-outer` broken on purpose is drawn on the side of the forming atom). The arc on the forming
+  atom's side (rule 3) is replaced by the path through it.
+- Ink: from its start on the bond the arrow hooks off the line by `pathHook` (0.25 to 0.45 L), comes back through
+  the forming atom at `pathPass` (0 to 0.12 L, with the noise of the arrow end, at most 0.2 L) and goes on to its end
+  by the arc of the other arrows, as in the user's drawings (`docs/img/atom-on-path_*.png`). New habits in
+  `HABITS3`, drawn from their own random stream: the other habits of a tester keep their values. The hook is drawn
+  again lower (up to four times) if the path would enter the other atom's ring first.
+- Broken on purpose: `path-through-other` (rule 4), the path passes through the other atom of the bond; drawn among
+  the rules that apply to the step, as the others (decision 55). `arrowCases[i].path` records `forming` or `other`.
+- Checks (`node test/test_agent.js`, test "ink 0.15.0 (R8)"; offline, 4 rotation testers × 300 seeds on the ALDOL
+  step of the sheet and a disulfide step): every arrow that follows the convention passes through the forming atom
+  first and every broken one through the other; `Ink.arrowBreaks` finds exactly the rule stated. On the disulfide
+  step, where the forming sulfur is the farther one from the carbon, the intended reading is first in 521 of 521
+  attempts when the stroke points are given and in 0 of 521 with start and end only (readings 0.1.0 order: nearer
+  atom first). A local run of john0012 (daily set of 2026-12-03, page 0.15.0): 2 such arrows, both through the atom
+  intended (one following the convention, one broken on purpose), arrows 11 of 11 accepted at the first reading,
+  25 of 25 entries replayed, no page error. Copies are not changed: `node tools/compare_ink.js` gives the figures of
+  recognizer 0.10.0 above (john0010 43 %, john0007 51 %, john0012 62 %, john0013 48 %).
+- Stroke points: `tools/agent_panel.js` 0.7.1 and the review page (readings of people's arrows drawn again) pass the
+  points of each stroke to `Readings.read`; `tools/agent_tester.js` reads through the page, which passes them.
+- Review question (review data 0.9.0, `pathArrows`): on agent arrow attempts of ink 0.15.0, the two atoms of the bond
+  of each such arrow are lettered (a, b; c, d for a second arrow) and the page asks "Arrow k goes from a bond to
+  another atom: which atom of its bond does it pass through?" (a, b, neither, unsure; answer field `through`, not
+  required for an attempt to count as reviewed). The page's ring is not shown, so that the answer is about the
+  drawing; it is compared afterwards with `arrowCases` and with `Readings.pathAtom` on the ink.
+- Comparability: runs made with readings 0.1.0 or with ink before 0.15.0 are not compared with later runs on these
+  arrows (first-reading rates, reviewer answers).
+
 ## Agreement of the reviewers on arrows, recomputed (2026-11-30)
 
 Answers read from the review page on 2026-11-30 (reviewer A 1,404 answers, reviewer B 1,081; `expected`, attempts of

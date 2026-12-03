@@ -38,6 +38,14 @@ these cases without intending them:
      nothing in between;
    - implicit carbons: an end meant for a chain carbon lies within 0.2 L of the vertex; an end meant for a bond
      stays at least 0.3 L from both vertices.
+4. From a bond to a distant atom: the atom on the path (ink 0.15.0, request R8, decision 111; readings 0.2.0,
+   decision 110)
+   - the arrow passes through the atom of its bond that forms the new bond, within 0.2 L of it (inside the ring the
+     page draws around an atom, 0.38 units = 0.25 L); the page takes the first atom of the bond the path enters;
+   - its start lies at least 0.3 L from the other atom (a start inside that atom's ring would mark it); for a single
+     bond the start range of rule 2 becomes 0.3 to 0.75 toward the forming atom;
+   - the agent ink hooks off the bond and comes back through that atom, then goes on to the end (the user's drawings
+     in `docs/img/atom-on-path_*.png`); this replaces the arc on that atom's side of rule 3.
 
 ## Rule breaking (user, 2026-11-26)
 
@@ -49,7 +57,7 @@ Every agent tester has a chance of breaking a rule; no tester always follows the
 - The rule broken is drawn from those that apply to the arrows of the step: start on a bond of the atom (rule 1), start beyond 0.5 L in empty
   space (rule 1), start in the outer quarter of the bond (rule 2), short arrow off its bond (rule 2), start in
   the half of a multiple bond away from the reacting atom (rule 3), end in the removed range between atom and
-  bond (rule 3).
+  bond (rule 3), path through the other atom of the bond (rule 4, ink 0.15.0).
 - Each attempt of the run record states `convention`: `ok`, or the arrow and the rule broken. This is the generator's intent,
   not a judgement: reviewers still answer on what they see.
 

@@ -27,7 +27,8 @@ const ring = (() => {
   return { atoms, bonds };
 })();
 const box = { x: 0, y: 0, w: 16, h: 9 };
-const { SN2, ALDOL, build: buildSheet } = require('../tools/agent_convention_sheet.js');
+const { SN2, ALDOL, DISULFIDE, build: buildSheet } = require('../tools/agent_convention_sheet.js');
+const Readings = require('../src/readings.js');
 const arrowOf = (d) => Ink.arrows(d, SN2.scene, SN2.reference);
 
 test('the same writer and seed give the same ink; another seed gives other ink', () => {
@@ -176,6 +177,12 @@ function broken(sc, ref, st, sign) {
     } else if (g.perp >= 0.25 * L) out.push('short-off-bond');
     else if (g.f < 0.25 - E || g.f > 0.75 + E) out.push('bond-start-outer');
     else if (g.perp > 0.1 * L + E) out.push('bond-start-other');
+    // rule 4 (ink 0.15.0, readings 0.2.0): the first atom of the bond on the path, as the page finds it
+    if (forms) {
+      const bid = sc.bonds.find((b) => [b.a, b.b].sort().join() === [x, y].sort().join()).id;
+      const first = Readings.pathAtom(sc, bid, st);
+      if (first !== toward) out.push(first ? 'path-through-other' : 'path-none');
+    }
   }
   const atomOk = (id) => { const X = at(sc, id), v = { x: e.x - X.x, y: e.y - X.y }, r = Math.hypot(v.x, v.y); return r <= 0.2 * L + E && (r < 0.05 * L || !bondDirs(sc, id).length || gapDeg(v, bondDirs(sc, id)) >= 30 - E); };
   if (ref.to.atom && !atomOk(ref.to.atom)) out.push('atom-end');
@@ -243,6 +250,35 @@ test('copies are drawn as with ink 0.3.0 (same habits and noise for the same see
   }
   const h = crypto.createHash('sha256').update(JSON.stringify(out)).digest('hex');
   ok(h === 'ffb11d51444f542fd17e105505588ef5e1fffc03922dc6a89acc702e6ad15218', 'hash ' + h);
+});
+
+test('ink 0.15.0 (R8): an arrow from a bond to a distant atom passes through the atom that forms the bond, also the farther one; read first by readings 0.2.0; broken on purpose through the other', () => {
+  const ref = DISULFIDE.reference[0]; // S-S to the carbon, via the upper sulfur (farther from the carbon)
+  let ok1 = 0, other = 0, n = 0;
+  for (const name of ['john0010', 'john0007', 'john0012', 'john0013']) for (let s = 0; s < 120; s++) {
+    const out = Ink.arrows(Ink.drawing(Ink.writer(name), Ink.seedOf(name, 'r8', s)), DISULFIDE.scene, DISULFIDE.reference);
+    const st = out.strokes[0];
+    const marked = Readings.pathAtom(DISULFIDE.scene, 'b2', st);
+    const strokes = out.strokes.map((x) => ({ start: x[0], end: x[x.length - 1], points: x }));
+    const first = Readings.read(DISULFIDE.scene, strokes).readings[0];
+    const where = name + ' seed ' + s;
+    n += 1;
+    if (out.convention !== 'ok' && out.convention.rule === 'path-through-other') {
+      other += 1;
+      ok(marked === 's2' && out.cases[0].path === 'other', where + ': through ' + marked);
+      ok(first && first.arrows[0].to.via === 's2', where + ': reading first not through s2');
+      continue;
+    }
+    ok(marked === 's1' && out.cases[0].path === 'forming', where + ': through ' + marked);
+    ok(Math.hypot(st[0].x, st[0].y - 1.5) >= Ink.CONVENTION.pathClear * L - 1e-6, where + ': start in the ring of the other sulfur');
+    if (out.convention === 'ok') { ok1 += 1; ok(first && first.arrows[0].to.via === 's1', where + ': intended reading not first'); }
+  }
+  ok(ok1 > 0.5 * n && other > 0.03 * n, 'attempts ' + n + ', following ' + ok1 + ', through the other ' + other);
+  // without the points (readings 0.1.0 behaviour) the nearer sulfur would come first
+  const out = Ink.arrows(Ink.ideal(5), DISULFIDE.scene, DISULFIDE.reference, { force: null });
+  const ends = out.strokes.map((x) => ({ start: x[0], end: x[x.length - 1] }));
+  ok(Readings.read(DISULFIDE.scene, ends).readings[0].arrows[0].to.via === 's2', 'start and end only: the nearer sulfur first');
+  ok(ref.to.via === 's1', 'reference');
 });
 
 test('the reviewer sheet (tools/agent_convention_sheet.html) is current with the ink', () => {

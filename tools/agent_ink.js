@@ -57,11 +57,17 @@
 // line stops short of a corner by people's gap where a line stops (cornerGap), along its own direction, instead of by
 // a gap that included the ends of second lines (jointGap), in a direction up to 50 degrees off. Precision medium
 // recalibrated for this ink (docs/AGENT_TESTER.md, "Ink 0.14.0").
+// Ink 0.15.0 (request R8, decision 111; readings 0.2.0, decision 110): an arrow from a bond to a distant atom (or to
+// the place of a new bond to it) passes through the atom of the bond that forms the new bond: from its start on the
+// bond it hooks off the line and comes back through that atom (within CONVENTION.pathR, inside the ring of the page,
+// Readings.P.through), then goes on to its end, as in the user's drawings of docs/img/. Its start keeps at least
+// CONVENTION.pathClear from the other atom, whose ring would otherwise be entered first. Broken on purpose:
+// path-through-other (the path passes through the other atom). Habits pathPass and pathHook (HABITS3).
 // Not a model of real handwriting. All randomness comes from seeds: the same writer, task and seed give the
 // same ink. Coordinates are in scene units (bond length of rendered structures 1.5).
 'use strict';
 
-const VERSION = '0.14.0';
+const VERSION = '0.15.0';
 
 // Named testers (john0002, john0003, ...): traits and seed of each, and the daily rotation.
 const TESTERS = require('./agent_testers.json');
@@ -106,6 +112,11 @@ const HABITS2 = {
   multiStart: [0.6, 0.7], // start on a multiple bond that forms a bond to another atom: fraction toward that atom (rule 3: 0.55 to 0.75)
   chargeStart: [0, 0.6], // probability that an arrow from a charged atom starts at its charge sign (rule 1, decision 55)
 };
+// Habits added in ink 0.15.0 (rule 4, the atom on the path), drawn from a random stream of their own.
+const HABITS3 = {
+  pathPass: [0, 0.12], // distance at which the path passes the atom that forms the new bond, fraction of L (rule 4: within 0.2 L)
+  pathHook: [0.25, 0.45], // how far the hook goes off the bond before it comes back through that atom, fraction of L
+};
 
 // The convention (decisions 53 to 55), fractions of L; angles in degrees.
 const CONVENTION = {
@@ -120,6 +131,10 @@ const CONVENTION = {
   atomGap: 30, // approached from a side at least this far from each bond of that atom
   pairMid: [0.45, 0.55], // end of a new single bond at the middle between the two atoms (or on the receiving atom)
   shortArc: 0.3, // smallest height of the arc of a short arrow (bond to one of its own atoms)
+  // rule 4 (ink 0.15.0): from a bond to a distant atom, the path passes within pathR of the atom that forms the new
+  // bond (the page's ring is 0.38 units, 0.25 L) and the start lies at least pathClear from the other atom
+  pathR: 0.2,
+  pathClear: 0.3,
 };
 // Graded measures of arrows for boundary attempts (ink 0.6.0, standard set): one measure set on one arrow, across a
 // range from inside to outside the convention. Units: L, degrees or fractions as stated.
@@ -139,6 +154,7 @@ const BREAKS = {
   'short-off-bond': { rule: 2, text: 'short arrow (bond to one of its own atoms) starting off its bond' },
   'multiple-start-far-half': { rule: 3, text: 'start in the half of the multiple bond away from the atom that forms the new bond' },
   'pair-end-between': { rule: 3, text: 'end of a new single bond between the middle and the receiving atom' },
+  'path-through-other': { rule: 4, text: 'from a bond to a distant atom: the path passes through the other atom of the bond' },
 };
 
 function rng(seed) {
@@ -176,7 +192,7 @@ const traitsText = (t) => (t.precision === 'high' ? 'precise' : t.precision === 
 function writer(name) {
   const t = TESTERS.testers[name];
   if (!t) throw new Error('unknown tester ' + name + ' (tools/agent_testers.json: ' + Object.keys(TESTERS.testers).join(', ') + ')');
-  const habits = Object.assign(drawHabits(rng(t.seed)), drawHabits(rng(seedOf(t.seed, 'habits2')), HABITS2));
+  const habits = Object.assign(drawHabits(rng(t.seed)), drawHabits(rng(seedOf(t.seed, 'habits2')), HABITS2), drawHabits(rng(seedOf(t.seed, 'habits3')), HABITS3));
   const w = { name, traits: Object.assign({ text: traitsText(t) + (t.pointer ? ', ' + t.pointer : '') }, t), habits };
   if (t.pointer) w.profile = profileHabits(t.precision, rng(seedOf(t.seed, 'profile')));
   return w;
@@ -186,10 +202,10 @@ function writer(name) {
 // r: stream of the ink; rc: stream of the convention (whether and how a rule is broken, choices allowed by it).
 function drawing(w, seed) {
   const r = rng(seed);
-  const fresh = Object.assign(drawHabits(r), drawHabits(rng(seedOf(seed, 'habits2')), HABITS2));
+  const fresh = Object.assign(drawHabits(r), drawHabits(rng(seedOf(seed, 'habits2')), HABITS2), drawHabits(rng(seedOf(seed, 'habits3')), HABITS3));
   const c = CONSISTENCY[w.traits.consistency];
   const style = {};
-  for (const k of Object.keys(HABITS).concat(Object.keys(HABITS2))) style[k] = w.habits[k] + c * (fresh[k] - w.habits[k]);
+  for (const k of Object.keys(HABITS).concat(Object.keys(HABITS2), Object.keys(HABITS3))) style[k] = w.habits[k] + c * (fresh[k] - w.habits[k]);
   const d = { seed, style, noise: PRECISION[w.traits.precision], r, rc: rng(seedOf(seed, 'convention')) };
   if (w.profile) {
     // positions in the distributions of people (quantiles) of this drawing, moved by the consistency factor
@@ -435,6 +451,7 @@ function plan(ref, G) {
     else if (t.pair) { p.toward = [x, y].find((v) => t.pair.includes(v)); p.forms = true; }
     if (!p.toward) p.toward = y;
     p.multi = p.order >= 2 && !!p.forms; // rule 3: start toward the atom that forms the new bond
+    p.path = !!p.forms; // rule 4 (ink 0.15.0): the path passes through the atom that forms the new bond (p.toward)
   }
   const t = ref.to;
   if (t.atom) { p.to = 'atom'; p.target = t.atom; }
@@ -455,6 +472,7 @@ function plan(ref, G) {
     if (p.short) p.breakable.push('short-off-bond');
   }
   if (p.to === 'pair' && pairBetween(len(sub(G.A.get(p.forming), G.A.get(p.receiving))))) p.breakable.push('pair-end-between');
+  if (p.path) p.breakable.push('path-through-other');
   // graded measures that apply to this arrow (boundary attempts, ink 0.6.0)
   p.measures = [].concat(p.from === 'lp' ? ['lpDistance'].concat(G.dirs(p.atom).length ? ['lpAngle'] : []) : [p.multi ? 'multipleStart' : 'bondStart'],
     p.to === 'atom' ? ['atomEnd'] : p.to === 'pair' ? ['pairEnd'] : []);
@@ -526,13 +544,22 @@ function startOf(d, G, p, br, bm) {
   const T = G.A.get(p.toward), O = G.A.get(p.bond[0] === p.toward ? p.bond[1] : p.bond[0]);
   const n = normalOf(O, T);
   const perp = () => clamp(d.r.n() * nz.arrowStart * 0.5, -C.onLine, C.onLine) * L;
-  if (bm && bm.name === 'bondStart') return { pt: between(O, T, d.rc.u() < 0.5 ? bm.value : 1 - bm.value), kind: p.short ? 'bond-short' : 'bond' };
+  // rule 4 (ink 0.15.0): the start of a path arrow keeps clear of the atom whose ring the path must not enter first
+  // (fractions from O toward T); the path itself is drawn by hookPath
+  const olen = len(sub(T, O)) || L;
+  const loF = p.path && br !== 'path-through-other' ? (C.pathClear * L) / olen : 0;
+  const hiF = p.path && br === 'path-through-other' ? 1 - (C.pathClear * L) / olen : 1;
+  if (bm && bm.name === 'bondStart') {
+    // a path arrow: the measure from the end of the forming atom (near the other atom, the start would mark that one)
+    const side = d.rc.u() < 0.5;
+    return { pt: between(O, T, p.path ? 1 - bm.value : side ? bm.value : 1 - bm.value), kind: p.short ? 'bond-short' : 'bond' };
+  }
   if (bm && bm.name === 'multipleStart') return { pt: between(O, T, bm.value), kind: 'multiple-toward' };
   let f;
-  if (br === 'bond-start-outer') f = d.rc.u() < 0.5 ? pickU(d.rc, 0.06, 0.2) : pickU(d.rc, 0.8, 0.94);
-  else if (br === 'multiple-start-far-half') f = pickU(d.rc, 0.25, 0.45);
-  else if (p.multi) f = clamp(s.multiStart + d.r.n() * nz.arrowStart * 0.8, C.multi[0], C.multi[1]);
-  else f = clamp(s.bondStart + d.r.n() * nz.arrowStart * 0.8, C.bondMid[0], C.bondMid[1]);
+  if (br === 'bond-start-outer') f = d.rc.u() < 0.5 && !p.path ? pickU(d.rc, 0.06, 0.2) : pickU(d.rc, 0.8, 0.94);
+  else if (br === 'multiple-start-far-half') f = pickU(d.rc, Math.max(0.25, loF), 0.45);
+  else if (p.multi) f = clamp(s.multiStart + d.r.n() * nz.arrowStart * 0.8, C.multi[0], Math.min(C.multi[1], hiF));
+  else f = clamp(s.bondStart + d.r.n() * nz.arrowStart * 0.8, Math.max(C.bondMid[0], loF), Math.min(C.bondMid[1], hiF));
   let pt = add(between(O, T, f), mul(n, br ? clamp(d.r.n() * 0.02, -0.04, 0.04) * L : perp()));
   if (br === 'short-off-bond') pt = add(pt, mul(n, (d.rc.u() < 0.5 ? -1 : 1) * pickU(d.rc, 0.3, 0.45) * L));
   return { pt, kind: p.short ? 'bond-short' : p.multi ? 'multiple-toward' : 'bond' };
@@ -622,6 +649,53 @@ function arc(d, start, end, o = {}) {
   return pts;
 }
 
+// The first atom of the bond x-y that a path passes through (within the page's ring, Readings.P.through), as
+// Readings.pathAtom (readings 0.2.0); null when it passes through neither.
+const THROUGH = require('../src/readings.js').P.through;
+function firstThrough(sc, x, y, pts) {
+  const X = sc.atoms.find((a) => a.id === x), Y = sc.atoms.find((a) => a.id === y);
+  for (const q of pts) {
+    const dx = len(sub(q, X)), dy = len(sub(q, Y));
+    if (Math.min(dx, dy) <= THROUGH) return dx <= dy ? x : y;
+  }
+  return null;
+}
+
+// Rule 4 (ink 0.15.0): an arrow from a bond to a distant atom. From its start S on the bond the path hooks off the line
+// (pathHook) and comes back through the atom `via` (within pathPass of it), then goes on to the end E by the arc of the
+// other arrows (side free of bonds and of the arrows drawn). The hook is a cubic curve that reaches the atom in the
+// direction the arc leaves it, so the path is smooth there. via is the atom that forms the new bond, or the other atom
+// of the bond when the rule is broken on purpose. The first atom of the bond the path enters is checked; the hook is
+// drawn again lower (up to four times) when it is not via.
+function hookPath(d, G, p, S, E, via, o = {}) {
+  const L = L0, s = d.style, nz = d.noise, C = CONVENTION;
+  const V = G.A.get(via);
+  const n = normalOf(G.A.get(p.bond[0]), G.A.get(p.bond[1]));
+  const pass = clamp(Math.abs(s.pathPass + d.r.n() * nz.arrowEnd * 0.5), 0, C.pathR) * L;
+  const Vp = add(V, mul(dirOf(d.r.u() * 2 * Math.PI), pass));
+  const tail = arc(d, Vp, E, { segs: o.segs, prev: o.prev });
+  const u2 = unit(sub(tail[Math.min(2, tail.length - 1)], tail[0]));
+  const P2 = sub(Vp, mul(u2, 0.35 * L));
+  const across = (P2.x - S.x) * n.x + (P2.y - S.y) * n.y;
+  const side = Math.abs(across) >= 0.1 * L ? Math.sign(across) : d.r.u() < s.arrowLeft ? -1 : 1;
+  const jitter = [];
+  const sc = { atoms: [G.A.get(p.bond[0]), G.A.get(p.bond[1])] };
+  let pts = null;
+  for (let k = 0; k < 5; k++) {
+    const P1 = add(S, mul(n, side * s.pathHook * L * Math.pow(0.7, k)));
+    const m = Math.max(8, Math.round((len(sub(P1, S)) + len(sub(P2, P1)) + len(sub(Vp, P2))) / (0.06 * L)));
+    const head = [];
+    for (let i = 0; i < m; i++) {
+      const t = i / m, a = (1 - t) * (1 - t) * (1 - t), b = 3 * (1 - t) * (1 - t) * t, c = 3 * (1 - t) * t * t, e = t * t * t;
+      if (jitter.length < i + 1) jitter.push(i > 0 ? d.r.n() * nz.wobble * L * 0.25 : 0);
+      head.push(add({ x: a * S.x + b * P1.x + c * P2.x + e * Vp.x, y: a * S.y + b * P1.y + c * P2.y + e * Vp.y }, mul(n, jitter[i])));
+    }
+    pts = head.concat(tail);
+    if (firstThrough(sc, p.bond[0], p.bond[1], pts) === via) break;
+  }
+  return pts;
+}
+
 // The arrows of one step drawn by convention. scene: { atoms: [{ id, el, q, h, x, y }], bonds: [{ a, b, order }] }
 // as shown by the page (hydrogens drawn by the tester included); reference: the reference arrows of the task.
 // opt.force: { arrow (0-based), rule } to break that rule on that arrow, or null for none (the reviewer sheet);
@@ -669,9 +743,15 @@ function arrows(d, scene, reference, opt = {}) {
     const bm = bnd && bnd.arrow === i ? bnd : null;
     const st = startOf(dd, G, p, br, bm && ['lpDistance', 'lpAngle', 'bondStart', 'multipleStart'].includes(bm.name) ? bm : null);
     const en = endOf(dd, G, p, st.pt, br, bm && (bm.name === 'atomEnd' || bm.name === 'pairEnd') ? bm : null);
-    // rule 3: an arrow from a multiple bond to another atom bulges on the side of the atom that forms the bond
-    const toward = p.multi ? sub(G.A.get(p.toward), G.A.get(p.bond[0] === p.toward ? p.bond[1] : p.bond[0])) : null;
-    strokes.push(arc(dd, st.pt, en.pt, { short: !!p.short, toward, segs: G.segs, prev: strokes.slice() }));
+    if (p.path) {
+      // rule 4 (ink 0.15.0): through the atom that forms the new bond, or through the other one when broken on purpose
+      const other = p.bond[0] === p.toward ? p.bond[1] : p.bond[0];
+      const via = br === 'path-through-other' ? other : p.toward;
+      strokes.push(hookPath(dd, G, p, st.pt, en.pt, via, { segs: G.segs, prev: strokes.slice() }));
+      cases.push({ start: st.kind, end: en.kind, path: via === p.toward ? 'forming' : 'other' });
+      return;
+    }
+    strokes.push(arc(dd, st.pt, en.pt, { short: !!p.short, segs: G.segs, prev: strokes.slice() }));
     cases.push({ start: st.kind, end: en.kind });
   });
   if (bnd) {
@@ -711,6 +791,11 @@ function arrowBreaks(sc, ref, st, sign) {
     } else if (g.perp >= 0.25 * L) out.push('short-off-bond');
     else if (g.f < 0.25 - E || g.f > 0.75 + E) out.push('bond-start-outer');
     else if (g.perp > 0.1 * L + E) out.push('bond-start-other');
+    // rule 4 (ink 0.15.0): the first atom of the bond on the path forms the new bond
+    if (forms) {
+      const first = firstThrough(sc, x, y, st);
+      if (first !== toward) out.push(first ? 'path-through-other' : 'path-none');
+    }
   }
   const atomOk = (id) => { const X = at(id), v = sub(e, X), r = len(v); const dirs = bondDirs(id); return r <= 0.2 * L + E && (r < 0.05 * L || !dirs.length || gapD(v, dirs) >= 30 - E); };
   if (ref.to.atom && !atomOk(ref.to.atom)) out.push('atom-end');
@@ -728,7 +813,7 @@ function arrowBreaks(sc, ref, st, sign) {
 // A drawing without noise and with middle habits (reviewer sheet, tests); over: habits to set.
 function ideal(seed, over = {}) {
   const style = {};
-  for (const [k, [lo, hi]] of Object.entries(Object.assign({}, HABITS, HABITS2))) style[k] = (lo + hi) / 2;
+  for (const [k, [lo, hi]] of Object.entries(Object.assign({}, HABITS, HABITS2, HABITS3))) style[k] = (lo + hi) / 2;
   Object.assign(style, { arrowBend: 0.3, lpFacing: 0.5, undershoot: 0.08, chargeStart: 0, pairAtom: 0 }, over);
   const noise = { end: 0, geometry: 0, wobble: 0, arrowStart: 0, arrowEnd: 0, click: 0, angle: 0, care: 1, breakRate: 0 };
   return { seed, style, noise, r: rng(seed), rc: rng(seedOf(seed, 'convention')) };
@@ -1116,7 +1201,7 @@ const PANEL_POINTER = 'pen';
 const mid = (r) => (r[0] + r[1]) / 2;
 function panelDrawing(seed) {
   const style = {};
-  for (const [k, r] of Object.entries(HABITS).concat(Object.entries(HABITS2))) style[k] = mid(r);
+  for (const [k, r] of Object.entries(HABITS).concat(Object.entries(HABITS2), Object.entries(HABITS3))) style[k] = mid(r);
   // arrowLeft 0: when both sides of an arc are equally clear, the same side in every drawing (ink 0.8.1)
   Object.assign(style, { pairAtom: 0, chargeStart: 0, arrowLeft: 0, lpFacing: 0.5 });
   const noise = { end: 0, geometry: 0, wobble: PRECISION.high.wobble, arrowStart: 0, arrowEnd: 0, click: 0, angle: 0, care: 1, breakRate: 0 };
@@ -1259,4 +1344,4 @@ function panelCopy(scene0, box, panel, seed) {
 // graded measures that apply to each reference arrow of a step (panel tool, request R6)
 const measuresOf = (scene, reference) => { const G = geometry(scene); return reference.map((r) => plan(r, G).measures); };
 
-module.exports = { FIT, THRESHOLDS, measuresOf, panelArrows, panelCopy, panelSample, PANEL_POINTER, VERSION, TESTERS, withHydrogens, PRECISION, CONSISTENCY, HABITS, HABITS2, CONVENTION, BREAKS, ARROW_BOUNDARY, arrowBreaks, SIDE, QRANGE, BOUNDARY, TRAIL, quantileOf, writer, drawing, ideal, arrows, arc, chargeSigns, structure, seedOf, ROW };
+module.exports = { HABITS3, firstThrough, FIT, THRESHOLDS, measuresOf, panelArrows, panelCopy, panelSample, PANEL_POINTER, VERSION, TESTERS, withHydrogens, PRECISION, CONSISTENCY, HABITS, HABITS2, CONVENTION, BREAKS, ARROW_BOUNDARY, arrowBreaks, SIDE, QRANGE, BOUNDARY, TRAIL, quantileOf, writer, drawing, ideal, arrows, arc, chargeSigns, structure, seedOf, ROW };
