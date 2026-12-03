@@ -83,3 +83,29 @@ or device yet).
 
 Recognizer 0.10.0 holds the revised rule (`withoutRunBack`, `P.runBack`, `P.runBackSpan`, `P.runBackInside`); figures in
 `docs/RECOGNITION.md`. Second one-off set: `data/sets/pen-check-2.json` (`?set=pen-check-2`, page 0.13.0).
+
+## Result of the second one-off set, pen-check-2 (2026-12-03, recognizer 0.10.0)
+
+43 attempts in the Worker, in three groups (tablets told apart by the pen pressure, which varies on one and is
+constant on the other; the device itself is not recorded): tester `4f7c82a3` on both tablets (17 and 13 attempts),
+tester `3005a301` on the tablet with varying pressure (13). No attempt of `3005a301` on the other tablet was found.
+
+By how the atoms were actually entered (as read by the page at the time):
+
+| Atoms entered | Attempts read |
+|---|---|
+| From the buttons only | 12 of 14 |
+| Letters by hand only | 14 of 25 |
+| Both in one drawing | 0 of 4 |
+
+Per structure, letters by hand: the two with oxygen only and the largest sizes (c04, 13 atoms; c05, 19 atoms) 8 of
+8; c01 (two O, benzene ring) 3 of 4; c02 (lactone) 2 of 5; c03 (N, Br and O) 1 of 8, against 3 of 3 with the
+buttons. The size of the structure is not what fails: handwritten N and Br are (read as P, I, F, S, or lost), while
+handwritten O is read. The two failures with the buttons are one tester's first two attempts on the benzene ring
+of c01.
+
+Run-back of the pen: tester `4f7c82a3` 16 to 17 % of the line-shaped strokes on both tablets (35 of 207 and 45 of
+271); tester `3005a301` 5 % on the same tablet (7 of 151). It follows the hand, not the tablet.
+
+In 6 of the 15 attempts where the buttons were asked, tester `4f7c82a3` wrote letters by hand (alone or mixed).
+
