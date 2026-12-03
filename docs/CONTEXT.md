@@ -268,6 +268,7 @@ frames, so it cannot open a menu while drawing). Not built, by choice: drag and 
 | A refused code gave only "not valid"; the page stopped silently in browsers before about 2022 | no distinction for replaced codes; `crypto.randomUUID` used without a fallback; no error display | replaced codes named (`retired` in `data/testers.json`), pasted codes cleaned (case, spaces, punctuation), fallback for `randomUUID`, panel "The page could not start" with the error text and the browser | `test_page.js` |
 | No way to say a reading is wrong | only "Draw again" | "The reading is wrong" with reasons (`flagged`, `wrong`) | `test_page.js` |
 | Page scrolled over frames that only show a structure could not scroll | `touch-action: none` on every frame | none only in frames that take input | `test_page.js` |
+| Agent tester runs of 2026-12-03 (job `testers`) ended with exit 1: one console error "404" each, entries replayed | the driver opened the days with `?set=daily`; from page 0.12.0 a `set` other than `standard` is a one-off set, so the page asked for `data/sets/daily.json` | the days are opened with `?ahead=1` only (`tools/agent_tester.js`) | local run of john0012 for 2026-12-04: errors 0 |
 
 ## Pitfalls met while working (save time)
 

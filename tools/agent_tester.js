@@ -324,8 +324,9 @@ async function main() {
 
   let first = true;
   for (const set of opt.sets) {
-    // ?ahead=1: the newest daily set also when it is dated Saturday or Sunday (testers see it from Monday)
-    await page.goto(url + '?set=' + set + (set === 'daily' ? '&ahead=1' : '') + (first ? '#t=' + code : ''));
+    // ?ahead=1: the newest daily set also when it is dated Saturday or Sunday (testers see it from Monday). The days
+    // are opened without ?set=: from page 0.12.0 any other name than "standard" is read as a one-off set of data/sets/.
+    await page.goto(url + (set === 'daily' ? '?ahead=1' : '?set=' + set) + (first ? '#t=' + code : ''));
     first = false;
     await page.waitForSelector('body[data-ready="1"]', { timeout: 60000 });
     run.versions = await page.evaluate(() => ({ arrows: Arrows.VERSION, readings: Readings.VERSION, recognize: Recognize.VERSION }));
