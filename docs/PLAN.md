@@ -203,7 +203,8 @@ Settled by the user (2026-12-03, decision 109):
 
 Implemented on 2026-12-03 (decision 110): "through" is the ring drawn around an end atom, 0.38 units (option B of
 `docs/handoff/atom-on-path_2026-12-03.md`). Agent side (R8) done on 2026-12-03 (decision 111: rule 4 of the arrow
-convention, agent ink 0.15.0, review question). Left: tell the testers, measure on arrows drawn from now on.
+convention, agent ink 0.15.0, review question); the agent testers do not apply rule 4 until after the weekend review
+of 2026-12-05 and 2026-12-06 (decision 112). Left: tell the testers, measure on arrows drawn from now on.
 
 ### D. Data recorded
 

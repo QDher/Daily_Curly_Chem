@@ -730,6 +730,13 @@ in addition to the rule of decision 92.
 
 ## Ink 0.15.0: the atom on the path of an arrow (2026-12-03, request R8, decision 111)
 
+On hold (user, 2026-12-03, decision 112): the testers do not apply rule 4 until after the weekend review of 2026-12-05
+and 2026-12-06 (B11). `CONVENTION.path` is false; the ink draws as 0.14.0 and keeps that label (identical drawings,
+checked seed by seed against commit 81d7b00: 18,320 arrow, boundary, copy and ideal drawings and 1,050 panel
+drawings); the reviewer sheet has no case 4 and the review page does not mention it; the question on the atom on the
+path is asked only on runs of ink 0.15.0. `node test/test_agent.js` checks the hold and runs the rule 4 test with
+`CONVENTION.path` switched on for that test. Lifting the hold: decision 112. What follows describes the ink with rule 4.
+
 Readings 0.2.0 (people side, decision 110): for an arrow that starts on a bond and ends on a distant atom (or at the
 place of a new bond to it), the first atom of that bond the path passes through, within 0.38 units (the ring the page
 draws around an atom), is taken as the atom that forms the new bond; that reading is ranked first, the other stays

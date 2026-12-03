@@ -63,11 +63,17 @@
 // Readings.P.through), then goes on to its end, as in the user's drawings of docs/img/. Its start keeps at least
 // CONVENTION.pathClear from the other atom, whose ring would otherwise be entered first. Broken on purpose:
 // path-through-other (the path passes through the other atom). Habits pathPass and pathHook (HABITS3).
+// Rule 4 on hold (user, 2026-12-03, decision 112): until after the weekend review of the agent testers (B11), the
+// testers do not apply it. CONVENTION.path is false: plan() marks no arrow for the path, the multiple-bond arrows bulge
+// toward the forming atom as before and arrowBreaks does not check the path, so the drawings are those of ink 0.14.0
+// (checked seed by seed against that version) and carry its label. To lift the hold: CONVENTION.path true and VERSION
+// 0.15.0, then node tools/agent_convention_sheet.js (its section 4 comes back) and the review page texts of decision 111.
 // Not a model of real handwriting. All randomness comes from seeds: the same writer, task and seed give the
 // same ink. Coordinates are in scene units (bond length of rendered structures 1.5).
 'use strict';
 
-const VERSION = '0.15.0';
+// 0.14.0 while rule 4 is on hold (decision 112): same drawings as ink 0.14.0; 0.15.0 is the ink with rule 4 applied
+const VERSION = '0.14.0';
 
 // Named testers (john0002, john0003, ...): traits and seed of each, and the daily rotation.
 const TESTERS = require('./agent_testers.json');
@@ -135,6 +141,7 @@ const CONVENTION = {
   // bond (the page's ring is 0.38 units, 0.25 L) and the start lies at least pathClear from the other atom
   pathR: 0.2,
   pathClear: 0.3,
+  path: false, // rule 4 applied by the testers; false while on hold (decision 112)
 };
 // Graded measures of arrows for boundary attempts (ink 0.6.0, standard set): one measure set on one arrow, across a
 // range from inside to outside the convention. Units: L, degrees or fractions as stated.
@@ -451,7 +458,7 @@ function plan(ref, G) {
     else if (t.pair) { p.toward = [x, y].find((v) => t.pair.includes(v)); p.forms = true; }
     if (!p.toward) p.toward = y;
     p.multi = p.order >= 2 && !!p.forms; // rule 3: start toward the atom that forms the new bond
-    p.path = !!p.forms; // rule 4 (ink 0.15.0): the path passes through the atom that forms the new bond (p.toward)
+    p.path = CONVENTION.path && !!p.forms; // rule 4 (ink 0.15.0; on hold, decision 112): the path passes through the atom that forms the new bond (p.toward)
   }
   const t = ref.to;
   if (t.atom) { p.to = 'atom'; p.target = t.atom; }
@@ -751,7 +758,10 @@ function arrows(d, scene, reference, opt = {}) {
       cases.push({ start: st.kind, end: en.kind, path: via === p.toward ? 'forming' : 'other' });
       return;
     }
-    strokes.push(arc(dd, st.pt, en.pt, { short: !!p.short, segs: G.segs, prev: strokes.slice() }));
+    // rule 3: an arrow from a multiple bond to another atom bulges on the side of the atom that forms the bond (ink
+    // 0.14.0; with rule 4 applied, such an arrow is drawn by hookPath above)
+    const toward = p.multi ? sub(G.A.get(p.toward), G.A.get(p.bond[0] === p.toward ? p.bond[1] : p.bond[0])) : null;
+    strokes.push(arc(dd, st.pt, en.pt, { short: !!p.short, toward, segs: G.segs, prev: strokes.slice() }));
     cases.push({ start: st.kind, end: en.kind });
   });
   if (bnd) {
@@ -791,8 +801,8 @@ function arrowBreaks(sc, ref, st, sign) {
     } else if (g.perp >= 0.25 * L) out.push('short-off-bond');
     else if (g.f < 0.25 - E || g.f > 0.75 + E) out.push('bond-start-outer');
     else if (g.perp > 0.1 * L + E) out.push('bond-start-other');
-    // rule 4 (ink 0.15.0): the first atom of the bond on the path forms the new bond
-    if (forms) {
+    // rule 4 (ink 0.15.0; on hold, decision 112): the first atom of the bond on the path forms the new bond
+    if (forms && CONVENTION.path) {
       const first = firstThrough(sc, x, y, st);
       if (first !== toward) out.push(first ? 'path-through-other' : 'path-none');
     }

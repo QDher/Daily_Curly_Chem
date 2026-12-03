@@ -56,5 +56,6 @@ Touch with a finger (decision 109). Arrows from a lone pair or to a bond: they h
 ## Implemented (2026-12-03, decision 110)
 
 Option B. Steps 1 to 4 are done (readings 0.2.0, page 0.15.0); step 5 is request R8 of the board, done by the agent
-side on 2026-12-03 (decision 111: agent ink 0.15.0, reviewer sheet case 4, review question); step 6 waits for arrows
+side on 2026-12-03 (decision 111: agent ink 0.15.0, reviewer sheet case 4, review question), then put on hold for the
+agent testers until after the weekend review of 2026-12-05 and 2026-12-06 (decision 112); step 6 waits for arrows
 drawn with the rule known.

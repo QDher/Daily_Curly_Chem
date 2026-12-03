@@ -39,7 +39,8 @@ these cases without intending them:
    - implicit carbons: an end meant for a chain carbon lies within 0.2 L of the vertex; an end meant for a bond
      stays at least 0.3 L from both vertices.
 4. From a bond to a distant atom: the atom on the path (ink 0.15.0, request R8, decision 111; readings 0.2.0,
-   decision 110)
+   decision 110). On hold for the agent testers until after the weekend review of 2026-12-05 and 2026-12-06
+   (decision 112): the ink draws as 0.14.0 and the reviewer sheet has no case 4
    - the arrow passes through the atom of its bond that forms the new bond, within 0.2 L of it (inside the ring the
      page draws around an atom, 0.38 units = 0.25 L); the page takes the first atom of the bond the path enters;
    - its start lies at least 0.3 L from the other atom (a start inside that atom's ring would mark it); for a single

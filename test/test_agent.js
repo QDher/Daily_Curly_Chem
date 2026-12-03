@@ -29,6 +29,8 @@ const ring = (() => {
 const box = { x: 0, y: 0, w: 16, h: 9 };
 const { SN2, ALDOL, DISULFIDE, build: buildSheet } = require('../tools/agent_convention_sheet.js');
 const Readings = require('../src/readings.js');
+// rules the testers break on purpose: rule 4 only while they apply it (on hold, decision 112)
+const breaksOn = () => Object.keys(Ink.BREAKS).filter((k) => Ink.CONVENTION.path || Ink.BREAKS[k].rule !== 4);
 const arrowOf = (d) => Ink.arrows(d, SN2.scene, SN2.reference);
 
 test('the same writer and seed give the same ink; another seed gives other ink', () => {
@@ -177,8 +179,9 @@ function broken(sc, ref, st, sign) {
     } else if (g.perp >= 0.25 * L) out.push('short-off-bond');
     else if (g.f < 0.25 - E || g.f > 0.75 + E) out.push('bond-start-outer');
     else if (g.perp > 0.1 * L + E) out.push('bond-start-other');
-    // rule 4 (ink 0.15.0, readings 0.2.0): the first atom of the bond on the path, as the page finds it
-    if (forms) {
+    // rule 4 (ink 0.15.0, readings 0.2.0): the first atom of the bond on the path, as the page finds it; only while the
+    // testers apply it (on hold, decision 112)
+    if (forms && Ink.CONVENTION.path) {
       const bid = sc.bonds.find((b) => [b.a, b.b].sort().join() === [x, y].sort().join()).id;
       const first = Readings.pathAtom(sc, bid, st);
       if (first !== toward) out.push(first ? 'path-through-other' : 'path-none');
@@ -213,7 +216,7 @@ test('convention: arrows that follow it start and end where the rules allow; in 
       }
     }
   }
-  ok(Object.keys(Ink.BREAKS).every((k) => seen.has(k)), 'rules never broken: ' + Object.keys(Ink.BREAKS).filter((k) => !seen.has(k)).join(', '));
+  ok(breaksOn().every((k) => seen.has(k)), 'rules never broken: ' + breaksOn().filter((k) => !seen.has(k)).join(', '));
 });
 
 test('rule breaking per attempt: about 20 % for precise testers and 40 % for imprecise ones (decision 55); rules drawn among those that apply', () => {
@@ -226,7 +229,7 @@ test('rule breaking per attempt: about 20 % for precise testers and 40 % for imp
       if (out.convention !== 'ok') { b += 1; rules[out.convention.rule] = (rules[out.convention.rule] || 0) + 1; }
     }
     ok(Math.abs(b / n - rate) < 0.05, name + ': ' + b + ' of ' + n);
-    for (const k of Object.keys(Ink.BREAKS)) ok((rules[k] || 0) > (0.5 * b) / 6, name + ': ' + k + ' ' + (rules[k] || 0) + ' of ' + b);
+    for (const k of breaksOn()) ok((rules[k] || 0) > (0.5 * b) / 6, name + ': ' + k + ' ' + (rules[k] || 0) + ' of ' + b);
   }
   // a step whose arrows allow fewer rules: only those are drawn
   const sn2 = new Set();
@@ -252,7 +255,24 @@ test('copies are drawn as with ink 0.3.0 (same habits and noise for the same see
   ok(h === 'ffb11d51444f542fd17e105505588ef5e1fffc03922dc6a89acc702e6ad15218', 'hash ' + h);
 });
 
-test('ink 0.15.0 (R8): an arrow from a bond to a distant atom passes through the atom that forms the bond, also the farther one; read first by readings 0.2.0; broken on purpose through the other', () => {
+test('rule 4 on hold (decision 112): ink labelled 0.14.0, no arrow drawn or checked for the atom on its path', () => {
+  ok(Ink.CONVENTION.path === false && Ink.VERSION === '0.14.0', 'hold: path ' + Ink.CONVENTION.path + ', ink ' + Ink.VERSION);
+  for (const name of ['john0010', 'john0007', 'john0012', 'john0013']) for (let s = 0; s < 100; s++) {
+    for (const step of [ALDOL, DISULFIDE]) {
+      const out = Ink.arrows(Ink.drawing(Ink.writer(name), Ink.seedOf(name, 'hold', s)), step.scene, step.reference);
+      const where = name + ' seed ' + s + ' ' + step.name;
+      ok(out.cases.every((c) => !('path' in c)), where + ': path case');
+      ok(out.convention === 'ok' || out.convention.rule !== 'path-through-other', where + ': rule 4 broken on purpose');
+      out.strokes.forEach((st, i) => ok(!Ink.arrowBreaks(step.scene, step.reference[i], st, null).some((k) => k.startsWith('path-')), where + ': path checked'));
+    }
+  }
+});
+
+test('ink 0.15.0 (R8, rule 4 switched on for this test only): an arrow from a bond to a distant atom passes through the atom that forms the bond, also the farther one; read first by readings 0.2.0; broken on purpose through the other', () => {
+  Ink.CONVENTION.path = true;
+  try { rule4(); } finally { Ink.CONVENTION.path = false; }
+});
+function rule4() {
   const ref = DISULFIDE.reference[0]; // S-S to the carbon, via the upper sulfur (farther from the carbon)
   let ok1 = 0, other = 0, n = 0;
   for (const name of ['john0010', 'john0007', 'john0012', 'john0013']) for (let s = 0; s < 120; s++) {
@@ -279,13 +299,13 @@ test('ink 0.15.0 (R8): an arrow from a bond to a distant atom passes through the
   const ends = out.strokes.map((x) => ({ start: x[0], end: x[x.length - 1] }));
   ok(Readings.read(DISULFIDE.scene, ends).readings[0].arrows[0].to.via === 's2', 'start and end only: the nearer sulfur first');
   ok(ref.to.via === 's1', 'reference');
-});
+}
 
 test('the reviewer sheet (tools/agent_convention_sheet.html) is current with the ink', () => {
   const cur = fs.readFileSync(path.join(__dirname, '..', 'tools', 'agent_convention_sheet.html'), 'utf8');
   ok(cur === buildSheet(), 'run node tools/agent_convention_sheet.js');
   ok(cur.includes('agent ink ' + Ink.VERSION), 'ink version in the sheet');
-  ok((cur.match(/class="cv-fig cv-wrong"/g) || []).length === Object.keys(Ink.BREAKS).length, 'one wrong drawing per rule broken on purpose');
+  ok((cur.match(/class="cv-fig cv-wrong"/g) || []).length === breaksOn().length, 'one wrong drawing per rule broken on purpose');
 });
 
 test('one tester per day in the order of the rotation from its epoch (john0010, john0007, john0012, john0013 from 2026-12-03); each has its own label', () => {

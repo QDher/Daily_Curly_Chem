@@ -226,7 +226,9 @@ function build() {
     {
       title: '3. From or to a multiple bond',
       rules: [
-        'From a multiple bond to another atom: the start lies 55 % to 75 % of the way toward the atom that forms the new bond, and the arrow passes through that atom (case 4).',
+        // rule 4 on hold (decision 112): the sheet shows the convention the testers apply
+        C.path ? 'From a multiple bond to another atom: the start lies 55 % to 75 % of the way toward the atom that forms the new bond, and the arrow passes through that atom (case 4).'
+          : 'From a multiple bond to another atom: the start lies 55 % to 75 % of the way toward the atom that forms the new bond, and the arc bulges on that atom’s side.',
         'A new single bond ends at the middle between the two atoms (45 % to 55 %) or on the receiving atom (within 0.2 of a bond length); both are right (decision 55), nothing in between.',
         'An end on a bond that gains an order lies on the middle of its line (30 % to 70 %), never on one of its atoms.',
       ],
@@ -248,12 +250,12 @@ function build() {
         [figure(ALDOL, { arrow: 1, zones: [(sc) => pathZone(sc, 'c2'), bondStart('c1', 'c2', 0.55, 0.75)], text: 'from C=C through the carbon that forms the bond' })],
       ],
     },
-  ];
-  const breaks = Object.entries(Ink.BREAKS).map(([k, v]) => '<tr><td>' + v.rule + '</td><td>' + esc(v.text) + '</td><td class="cv-mono">' + k + '</td></tr>').join('');
+  ].filter((x) => C.path || !x.title.startsWith('4.')); // section 4 only while the testers apply rule 4 (decision 112)
+  const breaks = Object.entries(Ink.BREAKS).filter(([, v]) => C.path || v.rule !== 4).map(([k, v]) => '<tr><td>' + v.rule + '</td><td>' + esc(v.text) + '</td><td class="cv-mono">' + k + '</td></tr>').join('');
   const P = Ink.PRECISION;
   const main = '<div id="sheet" class="cv-sheet">'
     + '<style>' + SHEET_CSS + '</style>'
-    + '<section class="cv-intro"><p>Where an arrow starts and ends, in three cases, and which atom an arrow from a bond passes through (decisions 53 to 55 and 111 of <span class="cv-mono">docs/DECISIONS.md</span>; rules in <span class="cv-mono">docs/handoff/arrow-convention_2026-11-26.md</span>). The arrows are drawn by the agent ink ' + Ink.VERSION + ' without noise: the arrow in colour is the one the rule is about, a dot marks its start, the shaded area is the place the rule allows. L is a bond length.</p>'
+    + '<section class="cv-intro"><p>Where an arrow starts and ends, in three cases' + (C.path ? ', and which atom an arrow from a bond passes through (decisions 53 to 55 and 111' : ' (decisions 53 to 55') + ' of <span class="cv-mono">docs/DECISIONS.md</span>; rules in <span class="cv-mono">docs/handoff/arrow-convention_2026-11-26.md</span>). The arrows are drawn by the agent ink ' + Ink.VERSION + ' without noise: the arrow in colour is the one the rule is about, a dot marks its start, the shaded area is the place the rule allows. L is a bond length.</p>'
     + '<p>An arrow drawn like a right one should give the step’s structure; a wrong one breaks one rule and can be read as another arrow. Answer on what you see in each attempt: the page does not show which attempts break a rule on purpose.</p></section>'
     + sections.map((s) => '<section class="cv-case"><h2>' + esc(s.title) + '</h2><ul>' + s.rules.map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>'
       + s.rows.map((row) => '<div class="cv-row">' + row.join('') + '</div>').join('') + '</section>').join('')
