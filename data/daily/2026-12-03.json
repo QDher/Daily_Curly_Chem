@@ -1,0 +1,296 @@
+{
+ "date": "2026-12-03",
+ "note": "Daily set built by tools/make_daily.js.",
+ "found": {
+  "arrows": 5,
+  "copies": 5
+ },
+ "versions": {
+  "solver": "0.2.0",
+  "recognize": "0.9.0"
+ },
+ "tasks": [
+  {
+   "id": "d20261203-a1",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "os1950-stobbe-condensation-benzophenone-diethyl-succinate",
+    "date": "2026-12-02"
+   },
+   "conditions": "Diethyl succinate (1.5 equiv), Potassium tert-butoxide (1.1 equiv, from potassium and tert-butyl alcohol); tert-Butyl alcohol, reflux, 30 min, N₂",
+   "start": [
+    "CCOC(=O)CC(C(=O)OCC)C([O-])(c1ccccc1)c1ccccc1"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s0a13"
+     },
+     "to": {
+      "atom": "s0a3"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a3",
+       "s0a4"
+      ]
+     },
+     "to": {
+      "atom": "s0a4"
+     }
+    }
+   ],
+   "expected": [
+    "CCOC1([O-])CC(C(=O)OCC)C(c2ccccc2)(c2ccccc2)O1",
+    "CCOC1(O)CC(C(=O)OCC)C(c2ccccc2)(c2ccccc2)O1",
+    "CCOC(=O)C1CC([O-])(OCC)OC1(c1ccccc1)c1ccccc1"
+   ]
+  },
+  {
+   "id": "d20261203-c1",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1950-stobbe-condensation-benzophenone-diethyl-succinate",
+    "date": "2026-12-02"
+   },
+   "target": "O=C(c1ccccc1)c1ccccc1"
+  },
+  {
+   "id": "d20261203-a2",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "os1950-stobbe-condensation-benzophenone-diethyl-succinate",
+    "date": "2026-12-02"
+   },
+   "conditions": "Diethyl succinate (1.5 equiv), Potassium tert-butoxide (1.1 equiv, from potassium and tert-butyl alcohol); tert-Butyl alcohol, reflux, 30 min, N₂",
+   "start": [
+    "CCOC1([O-])CC(C(=O)OCC)C(c2ccccc2)(c2ccccc2)O1"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s0a4"
+     },
+     "to": {
+      "bond": [
+       "s0a3",
+       "s0a4"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a2",
+       "s0a3"
+      ]
+     },
+     "to": {
+      "atom": "s0a2"
+     }
+    }
+   ],
+   "expected": [
+    "O=C1CC(C(=O)OCC)C(c2ccccc2)(c2ccccc2)O1",
+    "CCOC(=O)C1CC(=O)OC1(c1ccccc1)c1ccccc1.CC[O-]"
+   ]
+  },
+  {
+   "id": "d20261203-c2",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1950-stobbe-condensation-benzophenone-diethyl-succinate",
+    "date": "2026-12-02"
+   },
+   "target": "CCOC(=O)CCC(=O)OCC"
+  },
+  {
+   "id": "d20261203-a3",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-shapiro-isobutylene",
+    "date": "2026-12-02"
+   },
+   "conditions": "iodomethane (MeI)",
+   "start": [
+    "C=[C-]C",
+    "CI"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s0a1"
+     },
+     "to": {
+      "atom": "s1a0"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s1a0",
+       "s1a1"
+      ]
+     },
+     "to": {
+      "atom": "s1a1"
+     }
+    }
+   ],
+   "expected": [
+    "CC(C)=C",
+    "C=C(C)C.[I-]"
+   ]
+  },
+  {
+   "id": "d20261203-c3",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1923-diazotization-sandmeyer-o-chlorotoluene",
+    "date": "2026-12-02"
+   },
+   "target": "Cc1ccccc1N"
+  },
+  {
+   "id": "d20261203-a4",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "os1986-schreiber-ozonolysis-cyclohexene-methyl-oxohexanoate",
+    "date": "2026-12-01"
+   },
+   "conditions": "Acetic anhydride, Et₃N; CH₂Cl₂, 0 °C, then room temperature",
+   "start": [
+    "O=CCCCCC(OC)OO",
+    "CC(=O)OC(C)=O"
+   ],
+   "reference": [
+    {
+     "from": {
+      "bond": [
+       "s1a1",
+       "s1a3"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s1a3",
+       "s1a4"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s1a4",
+       "s1a6"
+      ]
+     },
+     "to": {
+      "atom": "s0a9",
+      "via": "s1a6"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a9",
+       "s0a10"
+      ]
+     },
+     "to": {
+      "atom": "s0a10"
+     }
+    }
+   ],
+   "expected": [
+    "O=CCCCCC(OC)OOC(C)=O",
+    "COC(CCCCC=O)OOC(C)=O.C[C+]=O.[OH-]"
+   ]
+  },
+  {
+   "id": "d20261203-c4",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1923-diazotization-sandmeyer-o-chlorotoluene",
+    "date": "2026-12-02"
+   },
+   "target": "Cc1ccccc1Cl"
+  },
+  {
+   "id": "d20261203-a5",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-biginelli-dihydropyrimidinone",
+    "date": "2026-12-01"
+   },
+   "conditions": "formaldehyde (HCHO), urea, acid (H⁺, catalytic); heat. Draw the hydrogen you need first (button H).",
+   "start": [
+    "CC1(O)NC(=O)NCC1C(=O)OCC",
+    "C=O"
+   ],
+   "drawH": [
+    "s0a8"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a1"
+     },
+     "to": {
+      "atom": "h1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a8",
+       "h1"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s0a8",
+       "s0a1"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a1",
+       "s0a2"
+      ]
+     },
+     "to": {
+      "atom": "s0a2"
+     }
+    }
+   ],
+   "expected": [
+    "CC1=C(C(=O)OCC)CNC(=O)N1",
+    "C=[OH+].CCOC(=O)C1=C(C)NC(=O)NC1.[OH-]"
+   ]
+  },
+  {
+   "id": "d20261203-c5",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1923-diazotization-sandmeyer-o-chlorotoluene",
+    "date": "2026-12-02"
+   },
+   "target": "Cc1ccccc1NN=O"
+  }
+ ]
+}

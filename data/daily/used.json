@@ -94,7 +94,12 @@
   "C1CCC2OOOC2C1>O=CCCCCC=[O+][O-]",
   "CCCCC(C(C)=O)C(=O)OCC.[OH-]>CCCCC(C(C)=O)C([O-])(O)OCC",
   "CCCCC(C(C)=O)C([O-])(O)OCC>CCCCC(C(C)=O)C(=O)O.CC[O-]",
-  "C=O.CCOC(=O)C(CO)C(C)=O>C=C(C(C)=O)C(=O)OCC.C=[OH+].[OH-]"
+  "C=O.CCOC(=O)C(CO)C(C)=O>C=C(C(C)=O)C(=O)OCC.C=[OH+].[OH-]",
+  "CCOC(=O)CC(C(=O)OCC)C([O-])(c1ccccc1)c1ccccc1>CCOC(=O)C1CC([O-])(OCC)OC1(c1ccccc1)c1ccccc1",
+  "CCOC(=O)C1CC([O-])(OCC)OC1(c1ccccc1)c1ccccc1>CCOC(=O)C1CC(=O)OC1(c1ccccc1)c1ccccc1.CC[O-]",
+  "C=[C-]C.CI>C=C(C)C.[I-]",
+  "CC(=O)OC(C)=O.COC(CCCCC=O)OO>COC(CCCCC=O)OOC(C)=O.C[C+]=O.[OH-]",
+  "C=O.CCOC(=O)C1CNC(=O)NC1(C)O>C=[OH+].CCOC(=O)C1=C(C)NC(=O)NC1.[OH-]"
  ],
  "copies": [
   "CC(=O)OC1CC2OC(=O)CC2C1C=O",
@@ -196,6 +201,11 @@
   "C1CCC2OOOC2C1",
   "COC(CCCCC=O)OO",
   "CCCCC(C(C)=O)C(=O)OCC",
-  "CCCCCC(C)=O"
+  "CCCCCC(C)=O",
+  "O=C(c1ccccc1)c1ccccc1",
+  "CCOC(=O)CCC(=O)OCC",
+  "Cc1ccccc1N",
+  "Cc1ccccc1Cl",
+  "Cc1ccccc1NN=O"
  ]
 }
