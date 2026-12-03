@@ -193,9 +193,15 @@ What it changes, when implemented:
 - To measure first on the arrows already recorded: in how many attempts of people on such steps the stroke passes
   near one of the two atoms, and whether that atom is the one of the reading they accepted.
 
-Open points: the distance that counts as "through"; an arrow that passes near both atoms (the later one, or none);
-whether the highlight appears while drawing or only after "Apply arrows"; touch and pen, where a path is less
-controlled than with a mouse.
+Settled by the user (2026-12-03, decision 109):
+
+- Distance: the same as for choosing the start or end atom of an arrow (`Readings.P.radius`).
+- Only the first atom of the source bond that the arrow passes through counts; a later one is ignored.
+- The atom is highlighted while the arrow is drawn, in the way the start and end are shown now.
+- Pen is a supported way of drawing. Touch (finger) is seldom used and is not a priority: the page is not developed
+  for it, here or elsewhere.
+
+Still open: nothing in the principle; the measure on recorded arrows comes first.
 
 ### D. Data recorded
 
