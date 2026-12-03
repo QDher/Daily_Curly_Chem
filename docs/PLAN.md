@@ -161,6 +161,42 @@ silently.
 What the crowd data add over public datasets: accepted alternative depictions of one step, step granularity that users
 expect, frequent wrong arrows per reaction class, and votes on the AI's own steps.
 
+#### Planned: the atom on the path of an arrow (user, 2026-12-03, decision 108; not implemented)
+
+Problem. An arrow that starts on a bond and ends on a distant atom breaks the bond and makes a new one from one of
+its two atoms. Start and end alone do not say which of the two (`bond` X–Y to `atom` Z without `via` in
+`docs/SCENE.md`). Today the readings offer both, the atom nearer to the target first (`viaWeight` in
+`src/readings.js`), and the tester chooses among the structures shown.
+
+Proposal. The path of the arrow says it: when the arrow, after leaving the bond, passes through one of the two atoms
+of the bond without stopping there, that atom is the one that forms the new bond (`via`). The atom found on the path
+is shown in a light colour while and after the arrow is drawn, so that the tester sees how the arrow was read.
+
+Illustrations (drawn by the user):
+
+- `docs/img/atom-on-path_alkene_2026-12-03.png`: an arrow from the C=C bond of an alkene to the carbon of a
+  carbonyl group (a second arrow moves the C=O pair to the oxygen). The arrow drawn through one end of the double
+  bond gives the cation on the other carbon and the new C–C bond at the end it passes; drawn through the other end
+  it gives the other structure.
+- `docs/img/atom-on-path_disulfide_2026-12-03.png`: the same with the S–S bond of a disulfide: the sulfur the arrow
+  passes through forms the new S–C bond, the other sulfur leaves with the positive charge.
+
+What it changes, when implemented:
+
+- `src/readings.js` reads the stroke of an arrow, not only its start and end (the entries already record the whole
+  stroke). An atom of the source bond counts as "on the path" when the stroke passes within a set distance of it
+  after leaving the middle zone of the bond; the reading with that `via` is ranked first, the other one stays offered.
+  A change of the ranking raises `Readings.VERSION`; `tools/replay.js` then passes the strokes.
+- `src/canvas.js` highlights the atom found on the path. A change of what the page shows raises `PAGE`.
+- The arrow convention of the agent testers (decisions 53 to 55) gains this case; the agent ink draws both variants
+  and the review page asks which atom the arrow shows.
+- To measure first on the arrows already recorded: in how many attempts of people on such steps the stroke passes
+  near one of the two atoms, and whether that atom is the one of the reading they accepted.
+
+Open points: the distance that counts as "through"; an arrow that passes near both atoms (the later one, or none);
+whether the highlight appears while drawing or only after "Apply arrows"; touch and pen, where a path is less
+controlled than with a mouse.
+
 ### D. Data recorded
 
 D1 table `mech_entries` (migration `0004_mech_entries.sql`, site key `mechpilot` during the test run; `onepot` and
