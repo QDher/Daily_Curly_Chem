@@ -161,7 +161,7 @@ silently.
 What the crowd data add over public datasets: accepted alternative depictions of one step, step granularity that users
 expect, frequent wrong arrows per reaction class, and votes on the AI's own steps.
 
-#### Planned: the atom on the path of an arrow (user, 2026-12-03, decision 108; not implemented)
+#### The atom on the path of an arrow (user, 2026-12-03, decisions 108 to 110; implemented in readings 0.2.0 and page 0.15.0)
 
 Problem. An arrow that starts on a bond and ends on a distant atom breaks the bond and makes a new one from one of
 its two atoms. Start and end alone do not say which of the two (`bond` X–Y to `atom` Z without `via` in
@@ -201,7 +201,8 @@ Settled by the user (2026-12-03, decision 109):
 - Pen is a supported way of drawing. Touch (finger) is seldom used and is not a priority: the page is not developed
   for it, here or elsewhere.
 
-Still open: nothing in the principle. Next: implementation, when the user asks for it.
+Implemented on 2026-12-03 (decision 110): "through" is the ring drawn around an end atom, 0.38 units (option B of
+`docs/handoff/atom-on-path_2026-12-03.md`). Left: tell the testers, measure on arrows drawn from now on, agent side (R8).
 
 ### D. Data recorded
 

@@ -20,6 +20,9 @@ Page 0.12.0 (2026-12-03, decision 104): `?set=<name>` offers a one-off set (`dat
 Page 0.13.0 and recognizer 0.10.0 (2026-12-03, decision 105): pen run-back rule; second one-off set `pen-check-2`
 (each structure copied with the buttons and by hand); a task of a one-off set can carry `text` and `atoms`.
 
+Readings 0.2.0 and page 0.15.0 (2026-12-03, decision 110): an arrow from a bond marks, by passing through it, the
+atom of that bond that forms the new bond (green ring); `docs/SCENE.md`.
+
 ## What a new session does not have
 
 - The tester codes: only their hashes are here. A session uses its own code from the environment variable

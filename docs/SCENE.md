@@ -41,6 +41,13 @@ Two electrons per arrow. The atom that gives up its share of the pair gains +1, 
 | `bond` X–Y | `atom` X or Y | heterolysis toward that atom |
 | `bond` X–Y | `atom` Z with `via` X or Y | one bond order less on X–Y; new bond (or one more order) between `via` and Z |
 | `bond` X–Y | `atom` Z without `via` | error `ambiguous`, options X and Y |
+
+Drawn arrows (`src/readings.js` 0.2.0, decisions 108 to 110): for an arrow that starts on a bond X–Y and ends on a
+distant atom, the first atom of X–Y that the path passes through (within `Readings.P.through`, 0.38 units: the ring
+drawn around an end atom) is taken as `via`: the reading with it is ranked first (the other one has
+`Readings.P.pathWeight` added) and both stay offered. `Readings.pathAtom(scene, bond, points)` gives that atom; the page
+rings it in green while the arrow is drawn and afterwards. An arrow through neither atom is read as before.
+
 | `bond` X–Y | `bond` T sharing one atom S with X–Y | one order less on X–Y, one more on T |
 | `bond` X–Y | `pair` (X or Y, Z) | as `atom` Z with `via` |
 

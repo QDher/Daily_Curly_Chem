@@ -136,6 +136,31 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     eq(errors.length, 0, 'page errors');
   });
 
+  await test('atom on the path: an arrow from a bond drawn through one of its atoms rings that atom while drawing and afterwards', async () => {
+    const { page, errors } = await open({ width: 1100, height: 900 });
+    const p = await page.evaluate((h) => {
+      const { sc, nb, C, mid } = eval('(' + h + ')')();
+      const O = sc.atoms.find((a) => a.el === 'O' && a.q === -1);
+      const Cc = sc.atoms.find((a) => a.el === 'C' && nb(a).some((n) => n.order === 2 && n.atom.el === 'O'));
+      const Oc = nb(Cc).find((n) => n.order === 2).atom;
+      return { O: C(O), Cc: C(Cc), m: C(mid(Cc, Oc)), id: Cc.id, cx: Cc.x, cy: Cc.y };
+    }, helpers.toString());
+    const steps = async (a, b, n) => { for (let i = 1; i <= n; i++) await page.mouse.move(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n); };
+    await page.mouse.move(p.m.x, p.m.y);
+    await page.mouse.down();
+    eq(await page.locator('.cc-via').count(), 0, 'no ring at the start');
+    await steps(p.m, p.Cc, 6);
+    await steps(p.Cc, { x: (p.Cc.x + p.O.x) / 2, y: (p.Cc.y + p.O.y) / 2 }, 6);
+    eq(await page.locator('.cc-via').count(), 1, 'ring while drawing');
+    await steps({ x: (p.Cc.x + p.O.x) / 2, y: (p.Cc.y + p.O.y) / 2 }, p.O, 6);
+    await page.mouse.up();
+    eq(await page.locator('.cc-via').count(), 1, 'ring kept on the finished arrow');
+    eq(await page.evaluate((id) => { const s = window.__app.input.getStrokes()[0]; const sc = window.__app.input.getScene(); const b = sc.bonds.find((x) => (x.a === id || x.b === id) && x.order === 2); return Readings.pathAtom(sc, b.id, s.points); }, p.id), p.id, 'the carbon of the bond is the atom on the path');
+    await page.click('#undo');
+    eq(await page.locator('.cc-via').count(), 0, 'ring removed with the arrow');
+    eq(errors.length, 0, 'page errors');
+  });
+
   await test('shown structures (plan item 6): a bond behind a crossing is drawn with a gap; charge and hydrogens off the bonds', async () => {
     const { page, errors } = await open({ width: 1200, height: 900 });
     const res = await page.evaluate(() => {
@@ -196,10 +221,10 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.waitForSelector('#result:not([hidden])');
     await page.click('#yes');
     const e = await page.evaluate(() => window.__entries[window.__entries.length - 1]);
-    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.14.0', 'page version');
+    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.15.0', 'page version');
     // the entry replays: the stored strokes give the stored readings
     const again = await page.evaluate((en) => {
-      const out = Readings.read(en.scene, en.strokes.map((st) => ({ start: st.points[0], end: st.points[st.points.length - 1] })));
+      const out = Readings.read(en.scene, en.strokes.map((st) => ({ start: st.points[0], end: st.points[st.points.length - 1], points: st.points })));
       return out.readings.length === en.readings.length && out.readings.every((r, i) => JSON.stringify(r.arrows) === JSON.stringify(en.readings[i].arrows));
     }, e);
     eq(again, true, 'entry replays');
@@ -499,7 +524,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.click('#r-no');
     let e = await page.evaluate(() => window.__entries[0]);
     eq(e.accepted, false); eq(e.shown.match, false, 'shown: differs'); eq(e.shown.differences.includes('1 Br missing'), true, 'differences recorded');
-    eq(e.versions.page, '0.14.0', 'page version');
+    eq(e.versions.page, '0.15.0', 'page version');
     // the structure itself
     await page.evaluate((ink) => ink.forEach((pts) => window.__app.input.addInk(pts)), inkFor(tgt, 1));
     await page.click('#read');

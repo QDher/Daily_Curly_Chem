@@ -7,7 +7,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Arrows) {
   'use strict';
 
-  const VERSION = '0.1.0';
+  const VERSION = '0.2.0';
   // Distances in scene units (bond length 1.5).
   const P = {
     radius: 1.1, // an arrow end farther than this from every target is not attached
@@ -18,6 +18,8 @@
     maxCombos: 4000,
     chargeWeight: 0.15,
     viaWeight: 0.1,
+    through: 0.38, // an arrow passes through an atom when its path comes this close (the ring drawn around an end atom)
+    pathWeight: 0.6, // added to a reading whose new bond is not made by the atom the arrow passes through
   };
 
   const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
@@ -104,13 +106,28 @@
     return out.sort((x, y) => x.d - y.d).slice(0, P.perSink);
   }
 
+  // The atom on the path (0.2.0, decisions 108 and 109): for an arrow that starts on a bond, the first atom of that
+  // bond the path passes through (within P.through); null when it passes through neither. It marks which of the
+  // two atoms forms the new bond when the arrow ends on a distant atom.
+  function pathAtom(scene, bondId, points) {
+    const b = scene.bonds.find((x) => x.id === bondId);
+    if (!b || !points) return null;
+    const A = scene.atoms.find((a) => a.id === b.a), B = scene.atoms.find((a) => a.id === b.b);
+    for (const p of points) {
+      const da = dist(p, A), db = dist(p, B);
+      if (Math.min(da, db) <= P.through) return da <= db ? A.id : B.id;
+    }
+    return null;
+  }
+
   function signature(scene) {
     const a = scene.atoms.map((x) => x.id + ':' + x.q + ':' + x.h).sort();
     const b = scene.bonds.map((x) => (x.a < x.b ? x.a + '-' + x.b : x.b + '-' + x.a) + ':' + x.order).sort();
     return a.join(',') + '|' + b.join(',');
   }
 
-  // strokes: [{ start: {x, y}, end: {x, y} }] in scene coordinates, one per arrow.
+  // strokes: [{ start: {x, y}, end: {x, y}, points: [{x, y}, ...] (optional: the path, for the atom on the path) }]
+  // in scene coordinates, one per arrow.
   // Returns { readings: [{ arrows, scene, score }], failure }.
   // readings are the distinct valid results, best first. failure describes why the nearest reading is not
   // valid (when it is not): { arrows, errors } or { unattached: [stroke index, 'start' | 'end'] }.
@@ -121,8 +138,11 @@
       if (!srcs.length) return { readings: [], failure: { unattached: [i, 'start'] } };
       const opts = [];
       for (const s of srcs) {
+        // the atom of the source bond that the path passes through forms the new bond: the other reading comes after
+        const marked = s.end.kind === 'bond' ? pathAtom(scene, s.end.bond, strokes[i].points || strokes[i].path) : null;
         for (const k of sinkCandidates(scene, strokes[i].end, s.end)) {
-          opts.push({ arrow: { from: s.end, to: k.end }, d: s.d + k.d });
+          const via = k.end.kind === 'atom' ? k.end.via : k.end.kind === 'pair' ? k.end.a : null;
+          opts.push({ arrow: { from: s.end, to: k.end }, d: s.d + k.d + (marked && via && via !== marked ? P.pathWeight : 0) });
         }
       }
       if (!opts.length) return { readings: [], failure: { unattached: [i, 'end'] } };
@@ -159,5 +179,5 @@
     return { readings, failure };
   }
 
-  return { VERSION, P, read, sourceCandidates, sinkCandidates, signature };
+  return { VERSION, P, read, sourceCandidates, sinkCandidates, signature, pathAtom };
 });

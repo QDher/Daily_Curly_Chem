@@ -52,3 +52,8 @@ attaches an end. The mock-up is drawn for B.
 ## Not in this plan
 
 Touch with a finger (decision 109). Arrows from a lone pair or to a bond: they have no such ambiguity.
+
+## Implemented (2026-12-03, decision 110)
+
+Option B. Steps 1 to 4 are done (readings 0.2.0, page 0.15.0); step 5 is request R8 of the board; step 6 waits for
+arrows drawn with the rule known.

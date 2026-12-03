@@ -51,6 +51,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .cc-hl { fill: none; stroke: var(--hl); stroke-width: 3; opacity: 0.9; }
 .cc-hl-bond { stroke-width: 7; opacity: 0.55; stroke-linecap: round; }
 .cc-hl-new { stroke-dasharray: 5 5; }
+.cc-via { fill: var(--ok); fill-opacity: 0.2; stroke: var(--ok); stroke-width: 2; }
 .cc-inkline { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .cc-dot { fill: var(--ink); }
 .cc-typed { fill: var(--accent); font: 600 16px system-ui, sans-serif; }
@@ -413,9 +414,11 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   // 0.13.0 (2026-12-03): a task of a one-off set can carry its own instruction (text) and ask for letters by hand
   // (atoms: "hand"), for which the remark on handwritten letters is not shown.
   // 0.14.0 (2026-12-03): tester identifiers of 7 characters are accepted beside the long codes.
-  const PAGE = '0.14.0';
+  // 0.15.0 (2026-12-03): an arrow from a bond marks, by passing through it, the atom of that bond that forms the
+  // new bond (green ring; readings 0.2.0); the reading with that atom is offered first.
+  const PAGE = '0.15.0';
   const HELP = {
-    arrow: 'Drag from a lone pair (the atom) or a bond to an atom, a bond, or the space between two atoms. Hydrogens on O, N and other atoms that are not carbon are shown with their bond. Hydrogens on carbon are used only when drawn (button H).',
+    arrow: 'Drag from a lone pair (the atom) or a bond to an atom, a bond, or the space between two atoms. Hydrogens on O, N and other atoms that are not carbon are shown with their bond. Hydrogens on carbon are used only when drawn (button H). From a bond to a distant atom: draw the arrow through the atom of that bond that forms the new bond (it gets a green ring).',
     draw: 'Draw bonds as lines. For atoms other than carbon: choose one in the row above and click where it goes (it snaps to the end of a bond), or with a mouse point at the place and type its letters (B then r for Br; + and \u2212 for charges), or right-click the place and type the symbol in the box (Br, N+, O-), then Enter. Letters written by hand are also read, less reliably.',
     atom: 'Click where the atom or charge goes: the end of a bond, a corner, an atom, or an empty place. Press Draw to draw more bonds.',
     h: 'Tap an atom to draw one of its hydrogens.',

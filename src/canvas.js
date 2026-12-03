@@ -247,13 +247,23 @@
       const all = drawing ? state.strokes.concat([drawing]) : state.strokes;
       all.forEach((st) => {
         if (st.points.length < 2) return;
+        // an arrow from a bond: the atom of that bond it passes through stays ringed (it forms the new bond)
+        if (st !== drawing && root.Readings && root.Readings.pathAtom) {
+          const c = root.Readings.sourceCandidates(state.scene, st.points[0])[0];
+          const via = c && c.end.kind === 'bond' ? root.Readings.pathAtom(state.scene, c.end.bond, st.points) : null;
+          const v = via && state.scene.atoms.find((a) => a.id === via);
+          if (v) el('circle', { cx: v.x * UNIT, cy: v.y * UNIT, r: 13, class: 'cc-via' }, gInk);
+        }
         el('path', { d: pathOf(st.points), class: 'cc-arrow' }, gInk);
         el('polygon', { points: headOf(st.points), class: 'cc-head' }, gInk);
       });
     }
 
-    function highlight(end) {
+    // via: the atom of the source bond that the arrow being drawn passes through (Readings.pathAtom), ringed in its
+    // own colour: it forms the new bond
+    function highlight(end, via) {
       gHi.textContent = '';
+      if (via) { const v = state.scene.atoms.find((a) => a.id === via); if (v) el('circle', { cx: v.x * UNIT, cy: v.y * UNIT, r: 13, class: 'cc-via' }, gHi); }
       if (!end) return;
       const s = state.scene;
       const A = (id) => s.atoms.find((a) => a.id === id);
@@ -443,7 +453,7 @@
         renderInk();
         if (drawing.src) {
           const k = root.Readings.sinkCandidates(state.scene, p, drawing.src)[0];
-          highlight(k ? k.end : drawing.src);
+          highlight(k ? k.end : drawing.src, drawing.src.kind === 'bond' ? root.Readings.pathAtom(state.scene, drawing.src.bond, drawing.points) : null);
         }
       }
     });

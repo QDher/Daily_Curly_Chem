@@ -173,6 +173,43 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     if (l1 > 1.8) throw new Error('bond length ' + l1);
   });
 
+  // The atom on the path (readings 0.2.0, decisions 108 and 109): the user's two examples. An arrow from a bond to
+  // the carbon of C=O, drawn through one atom of the bond: that atom forms the new bond.
+  for (const [name, species, pick] of [
+    ['alkene', ['CCC=CC', 'C=O'], (sc) => sc.bonds.find((b) => b.order === 2 && b.a.startsWith('s0'))],
+    ['disulfide', ['CSSCC', 'C=O'], (sc) => sc.bonds.find((b) => sc.atoms.find((a) => a.id === b.a).el === 'S' && sc.atoms.find((a) => a.id === b.b).el === 'S')],
+  ]) {
+    test('atom on the path, ' + name + ': the atom the arrow passes through forms the new bond; through neither: as before; through both: the first', () => {
+      const sc = Scene.fromSpecies(R, species);
+      const at = (id) => sc.atoms.find((a) => a.id === id);
+      const bond = pick(sc), X = at(bond.a), Y = at(bond.b);
+      const C = sc.atoms.find((a) => a.id.startsWith('s1') && a.el === 'C'), O = sc.atoms.find((a) => a.id.startsWith('s1') && a.el === 'O');
+      const co = sc.bonds.find((b) => b.a.startsWith('s1'));
+      const m = mid(X, Y);
+      const second = { start: mid(C, O), end: O, points: [mid(C, O), O] };
+      const want = (via) => {
+        const r = Arrows.apply(sc, [{ from: { kind: 'bond', bond: bond.id }, to: { kind: 'atom', atom: C.id, via: via.id } }, { from: { kind: 'bond', bond: co.id }, to: { kind: 'atom', atom: O.id } }]);
+        if (!r.ok) throw new Error('reference arrows: ' + JSON.stringify(r.errors));
+        return Scene.canonical(R, r.scene);
+      };
+      const first = (points) => Scene.canonical(R, Readings.read(sc, [{ start: points[0], end: points[points.length - 1], points }, second]).readings[0].scene);
+      if (want(X) === want(Y)) throw new Error('the two readings are the same structure');
+      // off the bond sideways, clear of both atoms (through neither)
+      const dx = Y.x - X.x, dy = Y.y - X.y, l = Math.hypot(dx, dy), off = { x: m.x - (dy / l) * 0.9, y: m.y + (dx / l) * 0.9 };
+      const plain = first([m, off, C]);
+      eq(first([m, off, C]), Scene.canonical(R, Readings.read(sc, [{ start: m, end: C }, second]).readings[0].scene), 'through neither atom: as without a path');
+      eq(first([m, near(X, 0.1, 0.1), off, C]), want(X), 'through X');
+      eq(first([m, near(Y, 0.1, -0.1), off, C]), want(Y), 'through Y');
+      eq(first([m, near(X, 0.05, 0), near(Y, 0.05, 0), off, C]), want(X), 'through X then Y: X');
+      eq(Readings.pathAtom(sc, bond.id, [m, off, C]), null, 'pathAtom: none');
+      eq(Readings.pathAtom(sc, bond.id, [m, near(Y, 0.2, 0.2), C]), Y.id, 'pathAtom: Y');
+      // the other reading stays offered
+      const all = Readings.read(sc, [{ start: m, end: C, points: [m, near(X, 0.1, 0.1), off, C] }, second]).readings.map((r) => Scene.canonical(R, r.scene));
+      if (!all.includes(want(Y))) throw new Error('the reading with the other atom is no longer offered');
+      if (plain !== want(X) && plain !== want(Y)) throw new Error('unexpected first reading without a mark');
+    });
+  }
+
   console.log(pass + '/' + total + ' passed');
   process.exit(pass === total ? 0 : 1);
 });

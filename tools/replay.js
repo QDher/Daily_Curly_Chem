@@ -17,7 +17,8 @@ function entriesOf(doc) {
 }
 
 function replayArrows(R, e) {
-  const strokes = e.strokes.map((s) => ({ start: s.points[0], end: s.points[s.points.length - 1] }));
+  // the path is passed too (readings 0.2.0: the atom on the path of an arrow)
+  const strokes = e.strokes.map((s) => ({ start: s.points[0], end: s.points[s.points.length - 1], points: s.points }));
   const out = Readings.read(e.scene, strokes);
   if (out.readings.length !== e.readings.length) return 'number of readings: ' + out.readings.length + ' instead of ' + e.readings.length;
   for (let i = 0; i < out.readings.length; i++) {
