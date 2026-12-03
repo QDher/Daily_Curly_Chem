@@ -703,7 +703,23 @@ fixtures × 4 seeds, recognizer 0.9.0, ink 0.14.0):
 | john0012 (pen, medium) | 212 | 50 % | 16 | 7 | 10 | 10 | 6 |
 | john0013 (pen, low) | 212 | 50 % | 17 | 5 | 8 | 13 | 8 |
 
-(kinds in % of drawings). No new tester is read more often than people with a pen by more than 3 points (decision 94).
+(kinds in % of drawings). With recognizer 0.9.0 no new tester was read more often than people with a pen by more than
+3 points (decision 94).
+
+Recognizer 0.10.0 (people side, decision 105; same structures and seeds, ink profile of 2026-12-03):
+
+| Writer | Drawings | Read exactly | Letter misread | Heteroatom added | Heteroatom missing | Carbons | Bonds |
+|---|---|---|---|---|---|---|---|
+| People, pen | 178 | 50 % | 15 | 15 | 11 | 8 | 2 |
+| john0010 (pen, medium) | 212 | 48 % | 25 | 6 | 5 | 11 | 5 |
+| john0007 (pen, low) | 212 | 45 % | 17 | 8 | 7 | 10 | 12 |
+| john0012 (pen, medium) | 212 | 59 % | 15 | 8 | 7 | 8 | 5 |
+| john0013 (pen, low) | 212 | 50 % | 14 | 6 | 9 | 12 | 8 |
+
+`tools/compare_ink.js` (2 seeds): people with a pen or touch 78/166 (47 %), john0010 43 %, john0007 51 %, john0012
+62 %, john0013 48 %. john0012 is now read more often than people with a pen by 9 to 15 points, beyond the target of
+decision 94; it has run, so its traits stay. Kept in the rotation (user, 2026-12-03, decision 106): it is replaced by
+a new, less precise tester only if reviewer answers show its copies are read more often than those of people.
 Line bow, turning and corner gap measured on their copies read exactly: 0.93, 0.97 and 0.97 of what their habits ask
 (mean of the four pen testers). The touch and mouse testers keep their traits; when touch and mouse are planned, a
 tester of those types is added again or put back in the rotation.
