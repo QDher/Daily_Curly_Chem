@@ -74,6 +74,10 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   After a change of `tools/agent_ink.js`, the recognizer or the ink profile: `node tools/compare_ink.js` (agent ink
   against people's ink, offline). Scheduled task "Daily curly entries" (prompt in `docs/ENTRIES_TASK_PROMPT.md`,
   change both together): daily report on the entries sent to the Worker; it commits nothing.
+- One-off sets (`data/sets/<name>.json`, opened with `?set=<name>`): for the next one, do not offer it as an extra
+  option of the daily page and do not show a list of days or anything modelled on the daily page (user, 2026-12-04,
+  decision 113: a tester was confused). The page as it is (0.15.0) still shows the button beside the days; the user
+  asked for no change now.
 - Weaknesses seen on real input: GitHub issues with the label `weakness` and the table in `docs/WEAKNESSES.md`
   (date, component, observation, cause, status). A correction comes with a test built from the reported strokes.
 - Arrow tasks show every hydrogen of an atom other than carbon as an atom with a bond (`Tasks.showHydrogens`,

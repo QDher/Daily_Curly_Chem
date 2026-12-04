@@ -88,7 +88,8 @@ Recognizer 0.10.0 holds the revised rule (`withoutRunBack`, `P.runBack`, `P.runB
 
 43 attempts in the Worker, in three groups (tablets told apart by the pen pressure, which varies on one and is
 constant on the other; the device itself is not recorded): tester `4f7c82a3` on both tablets (17 and 13 attempts),
-tester `3005a301` on the tablet with varying pressure (13). No attempt of `3005a301` on the other tablet was found.
+tester `3005a301` on the tablet with varying pressure (13). Tester `3005a301` did not do the set on the other tablet
+(user, 2026-12-04); nothing was lost.
 
 By how the atoms were actually entered (as read by the page at the time):
 
