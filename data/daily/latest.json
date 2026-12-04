@@ -1,5 +1,5 @@
 {
- "date": "2026-12-03",
+ "date": "2026-12-04",
  "note": "Daily set built by tools/make_daily.js.",
  "found": {
   "arrows": 5,
@@ -7,237 +7,180 @@
  },
  "versions": {
   "solver": "0.2.0",
-  "recognize": "0.9.0"
+  "recognize": "0.10.0"
  },
  "tasks": [
   {
-   "id": "d20261203-a1",
+   "id": "d20261204-a1",
    "type": "T1",
    "source": {
     "site": "onepot",
-    "problem": "os1950-stobbe-condensation-benzophenone-diethyl-succinate",
-    "date": "2026-12-02"
+    "problem": "os1945-knoevenagel-piperidine-ethyl-benzalmalonate",
+    "date": "2026-12-03"
    },
-   "conditions": "Diethyl succinate (1.5 equiv), Potassium tert-butoxide (1.1 equiv, from potassium and tert-butyl alcohol); tert-Butyl alcohol, reflux, 30 min, N₂",
+   "conditions": "Diethyl malonate (about 0.63 mol), Piperidine (2–7 mL); Benzene (200 mL), heated at reflux; extracted, dried and distilled under reduced pressure",
    "start": [
-    "CCOC(=O)CC(C(=O)OCC)C([O-])(c1ccccc1)c1ccccc1"
+    "O=Cc1ccccc1",
+    "C1CCNCC1"
    ],
    "reference": [
     {
      "from": {
-      "lp": "s0a13"
+      "lp": "s1a3"
      },
      "to": {
-      "atom": "s0a3"
+      "atom": "s0a1"
      }
     },
     {
      "from": {
       "bond": [
-       "s0a3",
-       "s0a4"
+       "s0a0",
+       "s0a1"
       ]
      },
      "to": {
-      "atom": "s0a4"
+      "atom": "s0a0"
      }
     }
    ],
    "expected": [
-    "CCOC1([O-])CC(C(=O)OCC)C(c2ccccc2)(c2ccccc2)O1",
-    "CCOC1(O)CC(C(=O)OCC)C(c2ccccc2)(c2ccccc2)O1",
-    "CCOC(=O)C1CC([O-])(OCC)OC1(c1ccccc1)c1ccccc1"
+    "OC(c1ccccc1)N1CCCCC1",
+    "[O-]C(c1ccccc1)[NH+]1CCCCC1"
    ]
   },
   {
-   "id": "d20261203-c1",
+   "id": "d20261204-c1",
    "type": "T2",
    "source": {
     "site": "onepot",
-    "problem": "os1950-stobbe-condensation-benzophenone-diethyl-succinate",
-    "date": "2026-12-02"
+    "problem": "os1953-dakin-west-alanine-acetamidobutanone",
+    "date": "2026-12-03"
    },
-   "target": "O=C(c1ccccc1)c1ccccc1"
+   "target": "CC(N)C(=O)O"
   },
   {
-   "id": "d20261203-a2",
+   "id": "d20261204-a2",
    "type": "T1",
    "source": {
     "site": "onepot",
-    "problem": "os1950-stobbe-condensation-benzophenone-diethyl-succinate",
-    "date": "2026-12-02"
+    "problem": "os1945-knoevenagel-piperidine-ethyl-benzalmalonate",
+    "date": "2026-12-03"
    },
-   "conditions": "Diethyl succinate (1.5 equiv), Potassium tert-butoxide (1.1 equiv, from potassium and tert-butyl alcohol); tert-Butyl alcohol, reflux, 30 min, N₂",
+   "conditions": "Diethyl malonate (about 0.63 mol), Piperidine (2–7 mL); Benzene (200 mL), heated at reflux; extracted, dried and distilled under reduced pressure",
    "start": [
-    "CCOC1([O-])CC(C(=O)OCC)C(c2ccccc2)(c2ccccc2)O1"
+    "OC(c1ccccc1)N1CCCCC1"
    ],
    "reference": [
     {
      "from": {
-      "lp": "s0a4"
-     },
-     "to": {
       "bond": [
-       "s0a3",
-       "s0a4"
-      ]
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a2",
-       "s0a3"
+       "s0a0",
+       "s0a1"
       ]
      },
      "to": {
-      "atom": "s0a2"
+      "atom": "s0a0"
      }
     }
    ],
    "expected": [
-    "O=C1CC(C(=O)OCC)C(c2ccccc2)(c2ccccc2)O1",
-    "CCOC(=O)C1CC(=O)OC1(c1ccccc1)c1ccccc1.CC[O-]"
+    "C(=[N+]1CCCCC1)c1ccccc1",
+    "[CH+](N1CCCCC1)c1ccccc1",
+    "[OH-].c1ccc([CH+]N2CCCCC2)cc1"
    ]
   },
   {
-   "id": "d20261203-c2",
+   "id": "d20261204-c2",
    "type": "T2",
    "source": {
     "site": "onepot",
-    "problem": "os1950-stobbe-condensation-benzophenone-diethyl-succinate",
-    "date": "2026-12-02"
+    "problem": "os1953-dakin-west-alanine-acetamidobutanone",
+    "date": "2026-12-03"
    },
-   "target": "CCOC(=O)CCC(=O)OCC"
+   "target": "CC(=O)NC(C)C(C)=O"
   },
   {
-   "id": "d20261203-a3",
+   "id": "d20261204-a3",
    "type": "T1",
    "source": {
     "site": "namerxn",
-    "problem": "smn-shapiro-isobutylene",
-    "date": "2026-12-02"
+    "problem": "smn-gewald-methyl-2-aminothiophene-3-carboxylate",
+    "date": "2026-12-03"
    },
-   "conditions": "iodomethane (MeI)",
+   "conditions": "acetaldehyde (CH₃CHO), sulfur (S₈), base. Draw the hydrogen you need first (button H).",
    "start": [
-    "C=[C-]C",
-    "CI"
+    "COC(=O)C(C#N)C(C)O",
+    "CC=O"
+   ],
+   "drawH": [
+    "s0a4"
    ],
    "reference": [
     {
      "from": {
-      "lp": "s0a1"
+      "lp": "s1a2"
      },
      "to": {
-      "atom": "s1a0"
+      "atom": "h1"
      }
     },
     {
      "from": {
       "bond": [
-       "s1a0",
-       "s1a1"
+       "s0a4",
+       "h1"
       ]
      },
      "to": {
-      "atom": "s1a1"
+      "bond": [
+       "s0a4",
+       "s0a7"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a7",
+       "s0a9"
+      ]
+     },
+     "to": {
+      "atom": "s0a9"
      }
     }
    ],
    "expected": [
-    "CC(C)=C",
-    "C=C(C)C.[I-]"
+    "CC=C(C#N)C(=O)OC",
+    "C=CC(C#N)=C([O-])OC",
+    "[CH2-]C=C(C#N)C(=O)OC",
+    "C=CC(=C=[N-])C(=O)OC",
+    "CC=C(C#N)C(=O)OC.CC=[OH+].[OH-]"
    ]
   },
   {
-   "id": "d20261203-c3",
+   "id": "d20261204-c3",
    "type": "T2",
    "source": {
     "site": "onepot",
-    "problem": "os1923-diazotization-sandmeyer-o-chlorotoluene",
-    "date": "2026-12-02"
+    "problem": "os1953-dakin-west-alanine-acetamidobutanone",
+    "date": "2026-12-03"
    },
-   "target": "Cc1ccccc1N"
+   "target": "CC(=O)OC(C)=O"
   },
   {
-   "id": "d20261203-a4",
-   "type": "T1",
-   "source": {
-    "site": "onepot",
-    "problem": "os1986-schreiber-ozonolysis-cyclohexene-methyl-oxohexanoate",
-    "date": "2026-12-01"
-   },
-   "conditions": "Acetic anhydride, Et₃N; CH₂Cl₂, 0 °C, then room temperature",
-   "start": [
-    "O=CCCCCC(OC)OO",
-    "CC(=O)OC(C)=O"
-   ],
-   "reference": [
-    {
-     "from": {
-      "bond": [
-       "s1a1",
-       "s1a3"
-      ]
-     },
-     "to": {
-      "bond": [
-       "s1a3",
-       "s1a4"
-      ]
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s1a4",
-       "s1a6"
-      ]
-     },
-     "to": {
-      "atom": "s0a9",
-      "via": "s1a6"
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a9",
-       "s0a10"
-      ]
-     },
-     "to": {
-      "atom": "s0a10"
-     }
-    }
-   ],
-   "expected": [
-    "O=CCCCCC(OC)OOC(C)=O",
-    "COC(CCCCC=O)OOC(C)=O.C[C+]=O.[OH-]"
-   ]
-  },
-  {
-   "id": "d20261203-c4",
-   "type": "T2",
-   "source": {
-    "site": "onepot",
-    "problem": "os1923-diazotization-sandmeyer-o-chlorotoluene",
-    "date": "2026-12-02"
-   },
-   "target": "Cc1ccccc1Cl"
-  },
-  {
-   "id": "d20261203-a5",
+   "id": "d20261204-a4",
    "type": "T1",
    "source": {
     "site": "namerxn",
-    "problem": "smn-biginelli-dihydropyrimidinone",
-    "date": "2026-12-01"
+    "problem": "smn-reimer-tiemann-salicylaldehyde",
+    "date": "2026-11-30"
    },
-   "conditions": "formaldehyde (HCHO), urea, acid (H⁺, catalytic); heat. Draw the hydrogen you need first (button H).",
+   "conditions": "chloroform (CHCl₃), potassium hydroxide (KOH)",
    "start": [
-    "CC1(O)NC(=O)NCC1C(=O)OCC",
-    "C=O"
+    "Oc1ccccc1C(O)Cl",
+    "ClC(Cl)Cl"
    ],
    "drawH": [
     "s0a8"
@@ -245,7 +188,7 @@
    "reference": [
     {
      "from": {
-      "lp": "s1a1"
+      "lp": "s1a0"
      },
      "to": {
       "atom": "h1"
@@ -260,37 +203,103 @@
      },
      "to": {
       "bond": [
-       "s0a8",
-       "s0a1"
+       "s0a7",
+       "s0a8"
       ]
      }
     },
     {
      "from": {
       "bond": [
-       "s0a1",
-       "s0a2"
+       "s0a7",
+       "s0a9"
       ]
      },
      "to": {
-      "atom": "s0a2"
+      "atom": "s0a9"
      }
     }
    ],
    "expected": [
-    "CC1=C(C(=O)OCC)CNC(=O)N1",
-    "C=[OH+].CCOC(=O)C1=C(C)NC(=O)NC1.[OH-]"
+    "O=Cc1ccccc1O",
+    "ClC(Cl)[ClH+].O=Cc1ccccc1O.[Cl-]"
    ]
   },
   {
-   "id": "d20261203-c5",
+   "id": "d20261204-c4",
    "type": "T2",
    "source": {
     "site": "onepot",
-    "problem": "os1923-diazotization-sandmeyer-o-chlorotoluene",
-    "date": "2026-12-02"
+    "problem": "os1945-knoevenagel-piperidine-ethyl-benzalmalonate",
+    "date": "2026-12-03"
    },
-   "target": "Cc1ccccc1NN=O"
+   "target": "CCOC(=O)C(=Cc1ccccc1)C(=O)OCC"
+  },
+  {
+   "id": "d20261204-a5",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-bischler-napieralski-3-4-dihydroisoquinoline",
+    "date": "2026-11-29"
+   },
+   "conditions": "phosphoryl chloride (POCl₃)",
+   "start": [
+    "O=P(Cl)(Cl)OC1NCCc2ccccc21",
+    "O=P(Cl)(Cl)Cl"
+   ],
+   "drawH": [
+    "s0a6"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a0"
+     },
+     "to": {
+      "atom": "h1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a6",
+       "h1"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s0a5",
+       "s0a6"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a4",
+       "s0a5"
+      ]
+     },
+     "to": {
+      "atom": "s0a4"
+     }
+    }
+   ],
+   "expected": [
+    "C1=NCCc2ccccc21",
+    "C1=NCCc2ccccc21.O=P([O-])(Cl)Cl.[OH+]=P(Cl)(Cl)Cl"
+   ]
+  },
+  {
+   "id": "d20261204-c5",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1945-knoevenagel-piperidine-ethyl-benzalmalonate",
+    "date": "2026-12-03"
+   },
+   "target": "CCOC(=O)CC(=O)OCC"
   }
  ]
 }

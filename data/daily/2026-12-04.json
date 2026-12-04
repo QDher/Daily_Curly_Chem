@@ -1,0 +1,305 @@
+{
+ "date": "2026-12-04",
+ "note": "Daily set built by tools/make_daily.js.",
+ "found": {
+  "arrows": 5,
+  "copies": 5
+ },
+ "versions": {
+  "solver": "0.2.0",
+  "recognize": "0.10.0"
+ },
+ "tasks": [
+  {
+   "id": "d20261204-a1",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "os1945-knoevenagel-piperidine-ethyl-benzalmalonate",
+    "date": "2026-12-03"
+   },
+   "conditions": "Diethyl malonate (about 0.63 mol), Piperidine (2–7 mL); Benzene (200 mL), heated at reflux; extracted, dried and distilled under reduced pressure",
+   "start": [
+    "O=Cc1ccccc1",
+    "C1CCNCC1"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a3"
+     },
+     "to": {
+      "atom": "s0a1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a0",
+       "s0a1"
+      ]
+     },
+     "to": {
+      "atom": "s0a0"
+     }
+    }
+   ],
+   "expected": [
+    "OC(c1ccccc1)N1CCCCC1",
+    "[O-]C(c1ccccc1)[NH+]1CCCCC1"
+   ]
+  },
+  {
+   "id": "d20261204-c1",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1953-dakin-west-alanine-acetamidobutanone",
+    "date": "2026-12-03"
+   },
+   "target": "CC(N)C(=O)O"
+  },
+  {
+   "id": "d20261204-a2",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "os1945-knoevenagel-piperidine-ethyl-benzalmalonate",
+    "date": "2026-12-03"
+   },
+   "conditions": "Diethyl malonate (about 0.63 mol), Piperidine (2–7 mL); Benzene (200 mL), heated at reflux; extracted, dried and distilled under reduced pressure",
+   "start": [
+    "OC(c1ccccc1)N1CCCCC1"
+   ],
+   "reference": [
+    {
+     "from": {
+      "bond": [
+       "s0a0",
+       "s0a1"
+      ]
+     },
+     "to": {
+      "atom": "s0a0"
+     }
+    }
+   ],
+   "expected": [
+    "C(=[N+]1CCCCC1)c1ccccc1",
+    "[CH+](N1CCCCC1)c1ccccc1",
+    "[OH-].c1ccc([CH+]N2CCCCC2)cc1"
+   ]
+  },
+  {
+   "id": "d20261204-c2",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1953-dakin-west-alanine-acetamidobutanone",
+    "date": "2026-12-03"
+   },
+   "target": "CC(=O)NC(C)C(C)=O"
+  },
+  {
+   "id": "d20261204-a3",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-gewald-methyl-2-aminothiophene-3-carboxylate",
+    "date": "2026-12-03"
+   },
+   "conditions": "acetaldehyde (CH₃CHO), sulfur (S₈), base. Draw the hydrogen you need first (button H).",
+   "start": [
+    "COC(=O)C(C#N)C(C)O",
+    "CC=O"
+   ],
+   "drawH": [
+    "s0a4"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a2"
+     },
+     "to": {
+      "atom": "h1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a4",
+       "h1"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s0a4",
+       "s0a7"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a7",
+       "s0a9"
+      ]
+     },
+     "to": {
+      "atom": "s0a9"
+     }
+    }
+   ],
+   "expected": [
+    "CC=C(C#N)C(=O)OC",
+    "C=CC(C#N)=C([O-])OC",
+    "[CH2-]C=C(C#N)C(=O)OC",
+    "C=CC(=C=[N-])C(=O)OC",
+    "CC=C(C#N)C(=O)OC.CC=[OH+].[OH-]"
+   ]
+  },
+  {
+   "id": "d20261204-c3",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1953-dakin-west-alanine-acetamidobutanone",
+    "date": "2026-12-03"
+   },
+   "target": "CC(=O)OC(C)=O"
+  },
+  {
+   "id": "d20261204-a4",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-reimer-tiemann-salicylaldehyde",
+    "date": "2026-11-30"
+   },
+   "conditions": "chloroform (CHCl₃), potassium hydroxide (KOH)",
+   "start": [
+    "Oc1ccccc1C(O)Cl",
+    "ClC(Cl)Cl"
+   ],
+   "drawH": [
+    "s0a8"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a0"
+     },
+     "to": {
+      "atom": "h1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a8",
+       "h1"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s0a7",
+       "s0a8"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a7",
+       "s0a9"
+      ]
+     },
+     "to": {
+      "atom": "s0a9"
+     }
+    }
+   ],
+   "expected": [
+    "O=Cc1ccccc1O",
+    "ClC(Cl)[ClH+].O=Cc1ccccc1O.[Cl-]"
+   ]
+  },
+  {
+   "id": "d20261204-c4",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1945-knoevenagel-piperidine-ethyl-benzalmalonate",
+    "date": "2026-12-03"
+   },
+   "target": "CCOC(=O)C(=Cc1ccccc1)C(=O)OCC"
+  },
+  {
+   "id": "d20261204-a5",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-bischler-napieralski-3-4-dihydroisoquinoline",
+    "date": "2026-11-29"
+   },
+   "conditions": "phosphoryl chloride (POCl₃)",
+   "start": [
+    "O=P(Cl)(Cl)OC1NCCc2ccccc21",
+    "O=P(Cl)(Cl)Cl"
+   ],
+   "drawH": [
+    "s0a6"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a0"
+     },
+     "to": {
+      "atom": "h1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a6",
+       "h1"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s0a5",
+       "s0a6"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a4",
+       "s0a5"
+      ]
+     },
+     "to": {
+      "atom": "s0a4"
+     }
+    }
+   ],
+   "expected": [
+    "C1=NCCc2ccccc21",
+    "C1=NCCc2ccccc21.O=P([O-])(Cl)Cl.[OH+]=P(Cl)(Cl)Cl"
+   ]
+  },
+  {
+   "id": "d20261204-c5",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "os1945-knoevenagel-piperidine-ethyl-benzalmalonate",
+    "date": "2026-12-03"
+   },
+   "target": "CCOC(=O)CC(=O)OCC"
+  }
+ ]
+}
