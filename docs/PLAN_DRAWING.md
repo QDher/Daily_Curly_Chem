@@ -36,6 +36,7 @@ Recorded 2026-11-14 at the user's request. Status of every item: **planned, not 
 | 9 | Arrows smoothed and drawn in a clean style once both ends snap | `src/canvas.js` (display), `src/readings.js` (candidates of one stroke) | – | display only; raw strokes kept; new field `snapShown` | `versions.page` |
 | 10 | Fishhook (one-electron) arrows for radical mechanisms | `src/arrows.js`, `docs/SCENE.md`, `src/readings.js`, `src/scene.js`, `src/canvas.js`, `src/recognize.js` | 3, 9 | scene format (unpaired electrons), arrow format (`e`), new tasks | `Arrows.VERSION`, `Readings.VERSION`, `Recognize.VERSION`, `versions.page` |
 | 11 | Wedge and hash bonds for stereochemistry | `docs/SCENE.md`, `src/scene.js`, `src/arrows.js`, `src/canvas.js`, `src/recognize.js`, `src/readings.js` | 6, 9 | scene format (bond `stereo`, atom and double-bond configuration), new tasks | `Arrows.VERSION`, `Recognize.VERSION`, `versions.page` |
+| 12 | The reading shown while the person draws (bond or letter per stroke, the structure read so far) | `src/canvas.js`, `src/recognize.js`, `index.html` | 2 (same display layer) | new field per stroke: what was shown and corrected | `versions.page`, `Recognize.VERSION` if rules move |
 
 Proposed order: 3 (rules only, no interface), then 6 (affects every structure shown), then 7 and 8 (recognizer rules, no interface), then 9 and 1
 (instant feedback on arrows and bonds), then 2, 4, 5, then 10 and 11 (radical arrows, stereochemistry: format
@@ -491,6 +492,50 @@ read; a tap cycles the bond type; a stereo answer is matched only with the right
 already merges short strokes into letters): the tap-to-cycle alternative avoids handwriting for testers who prefer
 it. The format change touches the replay and the Worker payload; older entries replay unchanged since all new
 fields default to absent.
+
+---
+
+## 12. The reading shown while the person draws
+
+Future item (user, 2026-12-04, decision 114). Not started; no date.
+
+**Goal.** The person sees how each stroke is read as it is drawn, and corrects a wrong reading at once, instead of
+finding it after "Read drawing" on the whole structure.
+
+**Why.** Today a misread stroke is seen only at the end, in a structure that differs in several places; with a pen
+and handwritten letters most drawings then fail (weakness case 23: tablet copies 13 of 46, the second pen check
+letters by hand 20 of 31 against 17 of 20 with the buttons). The published system closest to this page, ChemInk
+(Ouyang and Davis, MIT, 2011), shows its recognition progress in real time; its paper reports that this is part of
+what makes sketching faster than a menu editor. Only the idea is taken: no code, model or data of it is available.
+
+**Current state.** Arrows already show their start, end and the atom on their path while drawn (`highlight` in
+`src/canvas.js`, readings 0.2.0). Structures get no feedback before "Read drawing". Item 2 (clean-up after a pause)
+is the nearest planned item and shares the display layer.
+
+**Design, to settle when the item starts.**
+- After each stroke (pen up), the drawing so far is read again and the result is shown lightly over the ink: a stroke
+  taken as a bond in one colour, strokes taken as a letter grouped with the letter read beside them, a letter not
+  recognized marked as such.
+- A tap on a mark corrects it on the spot: letter to bond, bond to letter, or the letter chosen in the row of atoms.
+  The correction is kept for the final reading and recorded.
+- The reading must stay fast (a reading per stroke, on a tablet) and must not move or replace the ink while the
+  person is still drawing.
+- Recorded per stroke: what was shown, and whether it was corrected, so that the entries say which readings people
+  rejected at once. These are labels per stroke, which the present entries do not hold and a trained reader would
+  need.
+
+**Evidence needed.** Time of one reading on the two tablets for drawings of 20 to 30 strokes; how often a reading
+changes for earlier strokes when a later stroke is added (a mark that flips is worse than no mark).
+
+**Tests.** Unit: the reading after each stroke of the fixture drawings, and the share of marks that later change.
+Page: marks appear after a stroke, a tap corrects one, the correction survives "Read drawing".
+
+**Risks.** Instant feedback changes how people draw: entries made after it are a different population (rule at the
+top of this file). Marks that change as the drawing grows; clutter on small screens; the cost of reading after every
+stroke.
+
+**Depends on.** Reading letters by their context (skeleton first, groups at free bond ends, stroke times) would make
+the marks stable enough; it is proposed separately and not decided.
 
 ---
 
