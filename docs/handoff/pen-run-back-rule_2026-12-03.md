@@ -110,3 +110,20 @@ Run-back of the pen: tester `4f7c82a3` 16 to 17 % of the line-shaped strokes on 
 
 In 6 of the 15 attempts where the buttons were asked, tester `4f7c82a3` wrote letters by hand (alone or mixed).
 
+## Pen checks completed on all four tester and tablet combinations (2026-12-04)
+
+Tester `3005a301` did pen check 1 and pen check 2 on the second tablet on 2026-12-04 (pen check 1: 12 of 12
+attempts read). Pen check 2, all 55 attempts, as read by the page (recognizer 0.10.0):
+
+| Tester, tablet | Buttons only | Letters by hand only | Both in one drawing | Run-back |
+|---|---|---|---|---|
+| `4f7c82a3`, pressure varies | 4 of 4 | 3 of 9 | 0 of 4 | 45 of 271 (17 %) |
+| `4f7c82a3`, pressure constant | 3 of 3 | 7 of 10 | – | 34 of 209 (16 %) |
+| `3005a301`, pressure varies | 5 of 7 | 4 of 6 | – | 7 of 151 (5 %) |
+| `3005a301`, pressure constant | 5 of 6 | 6 of 6 | – | 7 of 126 (6 %) |
+| All | 17 of 20 | 20 of 31 | 0 of 4 | |
+
+By hand, per tester: `3005a301` 10 of 12, `4f7c82a3` 10 of 19. The structure with N and Br by hand: 2 of 9 over
+all, both read ones by `3005a301` or on a later attempt. The run-back follows the hand on all four combinations.
+The three failures with the buttons are first attempts on a benzene ring (bonds, not atoms).
+
