@@ -28,12 +28,16 @@
 // 0.7.0: runs marked `panel.separate` (drawing check 2, tools/agent_panel.js --check2) are not added to phase 1;
 // --check gives, per task and variant (inner, outer side), yes / judged and the share the page reads per value, the
 // 50 % point, the 80 % / 20 % step with 10 judgements per value (phase 2 rule) and the recognizer's limit.
+// 0.7.1 (decision 115): each reviewer is printed by the tester label of `data/reviewers.json` (first 8 characters of
+// the reviewer id when the id is not listed there).
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { BOUNDARY, ARROW_BOUNDARY } = require('./agent_ink.js');
 
-const VERSION = '0.7.0';
+const VERSION = '0.7.1';
+const REVIEWERS = require('../data/reviewers.json').reviewers;
+const who = (id) => (REVIEWERS[id] && REVIEWERS[id].tester) || String(id).slice(0, 8);
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 const RANGES = Object.assign({}, Object.fromEntries(['letterGap', 'secondLineLength', 'secondLineSpacing'].map((k) => [k, BOUNDARY[k]])),
@@ -272,7 +276,7 @@ function checkTable(runsDir, answersDir) {
   return out;
 }
 
-module.exports = { rulesTable, table, panelTable, checkTable, thresholds, cuts, phase2Rule, VERSION, RANGES };
+module.exports = { rulesTable, table, panelTable, checkTable, thresholds, cuts, phase2Rule, VERSION, RANGES, who };
 
 if (require.main === module && process.argv.includes('--check')) {
   const runs = arg('--runs'), answers = arg('--answers');
@@ -315,7 +319,7 @@ if (require.main === module && process.argv.includes('--panel')) {
   console.log('|---|---|---|---|---|---|---|---|---|---|');
   for (const r of rows.filter((x) => x.phase === 1)) {
     console.log('| ' + r.runId + ' | ' + r.measure + ' | ' + r.values.join(', ') + ' | ' + r.all.map(pct).join(', ') + ' | ' + r.threshold.reviewers + ' | '
-      + Object.entries(r.perReviewer).map(([id, t]) => id.slice(0, 8) + ': ' + t).join('<br>') + ' | ' + r.page.map((x) => (x === null ? '–' : x ? 'yes' : 'no')).join(', ') + ' | '
+      + Object.entries(r.perReviewer).map(([id, t]) => who(id) + ': ' + t).join('<br>') + ' | ' + r.page.map((x) => (x === null ? '–' : x ? 'yes' : 'no')).join(', ') + ' | '
       + r.threshold.page + ' | ' + (r.people ? r.people.map((v) => v.toFixed(2)).join(' to ') : 'not measured') + ' | ' + (r.relevant ? 'yes: ' + r.reasons.join('; ') : r.judged ? 'no' : 'not judged') + ' |');
   }
   process.exit(0);

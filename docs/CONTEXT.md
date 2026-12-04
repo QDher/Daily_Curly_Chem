@@ -46,8 +46,8 @@ atom of that bond that forms the new bond (green ring); `docs/SCENE.md`.
 
   | Who | Label in entries and file names | Note |
   |---|---|---|
-  | Creator (the user) | `4f7c82a3` | private code since 2026-11-13; earlier entries carry `bad7de23` (below) |
-  | Tester 1 | `3005a301` | |
+  | Creator (the user) | `4f7c82a3` | private code since 2026-11-13; earlier entries carry `bad7de23` (below); also reviewer `4f7c82a3` of the review page and the drawing checks ("reviewer B" in texts before 2026-12-05) |
+  | Tester 1 | `3005a301` | also reviewer `3005a301` of the review page ("reviewer A" in texts before 2026-12-05) |
   | Tester 2 | `c7eda040` | |
   | Tester 3 | `1d947771` | |
   | Tester 4 | `cb9ecc7f` | |
@@ -60,9 +60,11 @@ atom of that bond that forms the new bond (green ring); `docs/SCENE.md`.
   of the cloud environment, so that no session has to ask; on 2026-11-13 it was not yet confirmed as set). If the variable is empty, ask the user once for the session
   code and do not write it into any file. Use it only to open the live or local page; entries recorded with it
   carry the label `93cd24ee` and are not tester data.
-- The creator's current link ends with a 20-character code (label `4f7c82a3`); the 10-character code used on
-  2026-11-13 is among the retired ones. If the creator reports that "my code" fails, check first which one was used.
-- The creator's earlier entries (file of 2026-11-13) carry the label `bad7de23`, from a code that was public and
+- People are named by these labels as testers and as reviewers, in every file (decision 115); reviewer ids of the
+  review page are mapped to labels in `data/reviewers.json`.
+- The current link of `4f7c82a3` ends with a 20-character code; the 10-character code used on
+  2026-11-13 is among the retired ones. If `4f7c82a3` reports that "my code" fails, check first which one was used.
+- The earlier entries of `4f7c82a3` (file of 2026-11-13) carry the label `bad7de23`, from a code that was public and
   was retired on 2026-11-13. The codes used before that date are in the git history; none of them works any more.
 - A tester receives the link `https://qdher.github.io/Daily_Curly_Chem/#t=CODE`. On the first visit the page checks
   the code, keeps it in the browser (`localStorage`, key `curly:code`) and removes it from the address bar; later
@@ -212,7 +214,7 @@ evidence log are updated as entries come in.
 | Handwritten letters are read badly (Br as B or O, small N as P) | Templates do not fit mouse handwriting; avoided by typed atoms (row of atoms, or point and type). This is the part meant for a trained model | `readLabel`, `readChar` in `src/recognize.js`; fixture drawings 8, 11, 12 |
 | "NH2+" with a subscript, "Me" and other abbreviations | Not supported; the label is misread | fixture drawings 7, 9, 10 |
 | Two bonds in one stroke at an angle wider than about 155° are one line | Cut in two only when about two bond lengths long. No real example yet | `corners`, `isStraight` |
-| Error when the creator used their code on another computer (2026-11-14) | Cause not established: the private code opens the live page in headless Chromium. Most likely the earlier code, retired on 2026-11-13, was used. Ask for the exact message, whether the link was opened or the code typed, and the browser; since 2026-11-14 the page names a replaced code and shows a failure panel with the error text | code check and `showFailure` in `index.html`; case 11 in `docs/WEAKNESSES.md` |
+| Error when `4f7c82a3` used their code on another computer (2026-11-14) | Cause not established: the private code opens the live page in headless Chromium. Most likely the earlier code, retired on 2026-11-13, was used. Ask for the exact message, whether the link was opened or the code typed, and the browser; since 2026-11-14 the page names a replaced code and shows a failure panel with the error text | code check and `showFailure` in `index.html`; case 11 in `docs/WEAKNESSES.md` |
 | Scroll instead of drawing with a stylus | Fixed in code and in an emulated test, not confirmed on the user's device. If it persists, ask for device, browser, stylus or finger | `applyTouch`, `block` in `src/canvas.js` |
 | Keys typed right after choosing a task go to the dropdown | Focus stays on the `select` until a click elsewhere | `keydown` handler in `src/canvas.js` |
 | Drawings whose bonds all run between two letters (Br–Br) | The bond length cannot be estimated | `estimateL` |

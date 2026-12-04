@@ -1,7 +1,9 @@
 <!-- Review page of the agent testers (docs/AGENT_TESTER.md). Published as a claude.ai artifact with the capabilities db and user.
      The runs are files published with the page (runs/index.json, runs/<runId>.json, written by tools/agent_review_data.js);
      each reviewer's answers are kept apart in the page's database (reviews/<reviewer id>/answers/<runId>__<set>__<task>__<attempt>);
-     database rules: a reviewer reads and writes only their own answers; the owner and Editors read all. -->
+     database rules: a reviewer reads and writes only their own answers; the owner and Editors read all.
+     reviewers.json (copy of data/reviewers.json, published with the page): the tester label of each reviewer id, shown beside
+     the reviewer's name (decision 115). -->
 <title>Agent Tester Review</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1541,17 +1543,23 @@ svg.scaled { display: block; margin: 0 auto; max-width: none; }
   });
 
   // ---------- reviewers (owner and Editors see them all) ----------
+  // reviewers.json (data/reviewers.json, published with the page; decision 115): the tester label of each reviewer id,
+  // shown beside the reviewer's name; a reviewer not listed there is shown by name only.
+  const reviewerCodes = fetch('reviewers.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
+    .then((d) => (d && d.reviewers) || {}).catch(() => ({}));
+  const codeOf = (codes, id) => (codes[id] && codes[id].tester) || '';
   async function renderReviewers() {
     const panel = $('reviewers-panel');
     panel.hidden = !seeAll;
     const v = $('viewing');
+    const codes = await reviewerCodes;
     v.textContent = '';
     if (viewAs && me && viewAs !== me) {
       let name = 'another reviewer';
       try { if (userApi) { const ps = await userApi.profiles([viewAs]); name = ps[viewAs].name || name; } } catch (e) { /* unresolved */ }
       const back = el('button', { class: 'chip', type: 'button', text: 'Back to my answers' });
       back.onclick = () => { viewAs = me; cards.clear(); peopleCards.clear(); panelCards.clear(); render(); renderPeople(); renderPanels(); renderReviewers(); renderRuns(); };
-      v.appendChild(document.createTextNode('Answers of ' + name + ' (read only) '));
+      v.appendChild(document.createTextNode('Answers of ' + name + (codeOf(codes, viewAs) ? ' \u00b7 ' + codeOf(codes, viewAs) : '') + ' (read only) '));
       v.appendChild(back);
     }
     if (!seeAll) return;
@@ -1578,7 +1586,7 @@ svg.scaled { display: block; margin: 0 auto; max-width: none; }
       btn.disabled = id === viewAs;
       btn.onclick = () => { viewAs = id; cards.clear(); peopleCards.clear(); panelCards.clear(); render(); renderPeople(); renderPanels(); renderReviewers(); renderRuns(); };
       body.appendChild(el('tr', { class: id === viewAs ? 'on' : null }, [
-        el('td', { text: (p.name || 'Someone') + (id === me ? ' (you)' : '') }),
+        el('td', { text: (p.name || 'Someone') + (codeOf(codes, id) ? ' \u00b7 ' + codeOf(codes, id) : '') + (id === me ? ' (you)' : '') }),
         el('td', { class: 'num', text: String(mineAll) }),
         el('td', { class: 'num', text: String(mineDay.length) }),
         el('td', { class: 'num', text: String(dis) }),

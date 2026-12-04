@@ -321,7 +321,7 @@ Thresholds of what reviewers accept come from a panel in which a drawing varies 
 
 ### Phase 1, both passes, and the drawing check (2026-11-28)
 
-Both passes answered (reviewer A 270 of 270, reviewer B 265; 45 unsure left out). Drawings (copies), the scope the user
+Both passes answered (reviewer `3005a301` 270 of 270, reviewer `4f7c82a3` 265; 45 unsure left out). Drawings (copies), the scope the user
 set for what follows ("only drawings should be evaluated here"): reviewers accept a letter up to 0.25 L from the bond
 (one reviewer up to 0.15 to 0.2 L), the page attaches it up to 0.35 L, people draw gaps up to 0.31 L (p90); a second
 line from about half the bond (the page reads it from 0.3, people draw 0.57 and more); a spacing from 0.085 L (0.05
@@ -347,12 +347,12 @@ Answers of the check are in that page's own database (`reviews/<id>/answers/<run
 side as a proposal for `src/recognize.js` (letter reach, second line length and spacing), to be checked with
 `node tools/measure.js` on people's drawings before any change.
 
-Results (2026-11-29; reviewer B, the stricter one in phase 1, answered all 114 drawings, 12 unsure; added to phase 1):
+Results (2026-11-29; reviewer `4f7c82a3`, the stricter one in phase 1, answered all 114 drawings, 12 unsure; added to phase 1):
 - Letter attached: yes 9/9 at 0.2 L, 5/9 at 0.25, 2/9 at 0.3, 2/12 at 0.35 (both reviewers, all passes). 50 % point
-  0.26 L; reviewer B 0.24, reviewer A 0.36, more than a band apart. Rule "attached up to 0.25 L": reviewer B agreed with
-  16 of 16 readings. On two structures (`t2-bromoketone`, `d20261116-c4`) reviewer B already rejected 0.25 L.
-- Second line length: yes 3/12 at 0.37, 2/7 at 0.44, 9/9 at 0.51, 12/12 at 0.58. 50 % point 0.46; reviewer B 0.47,
-  reviewer A 0.34. Rule "from half the bond": agreed 12 of 13 (3 unsure at 0.45). Reviewer B noted, on four drawings,
+  0.26 L; reviewer `4f7c82a3` 0.24, reviewer `3005a301` 0.36, more than a band apart. Rule "attached up to 0.25 L": reviewer `4f7c82a3` agreed with
+  16 of 16 readings. On two structures (`t2-bromoketone`, `d20261116-c4`) reviewer `4f7c82a3` already rejected 0.25 L.
+- Second line length: yes 3/12 at 0.37, 2/7 at 0.44, 9/9 at 0.51, 12/12 at 0.58. 50 % point 0.46; reviewer `4f7c82a3` 0.47,
+  reviewer `3005a301` 0.34. Rule "from half the bond": agreed 12 of 13 (3 unsure at 0.45). Reviewer `4f7c82a3` noted, on four drawings,
   that a short line on the inner side of a cis-substituted double bond looks longer than it is, and suggested a lower
   limit there.
 - Second line spacing: yes 1/10 at 0.05 L, 9/12 at 0.085, 11/12 at 0.12. 50 % point 0.072 (reviewers 0.070 and 0.076,
@@ -366,7 +366,7 @@ Results (2026-11-29; reviewer B, the stricter one in phase 1, answered all 114 d
 ### Applied: thresholds file, sampling, recognizer 0.6.0, ink 0.10.0 (2026-11-29, decisions 77 and 78)
 
 - `tools/review_thresholds.json` (0.1.0) holds, per copy measure, the unit, the side accepted, the 50 % points (all,
-  reviewer A, reviewer B) and the uncertain zone: letter gap 0.15 to 0.4 L, second line length 0.3 to 0.6 of the bond,
+  and each reviewer by tester label) and the uncertain zone: letter gap 0.15 to 0.4 L, second line length 0.3 to 0.6 of the bond,
   spacing 0.04 to 0.12 L. Ink 0.9.0 draws boundary attempts of copies inside these zones only (before: the whole range,
   so many attempts were plainly right or plainly wrong) and every copy of a tester with a pointer type records the
   values it used (`measures`: letter gap per bond end at a handwritten letter, length and spacing per second line).
@@ -382,7 +382,7 @@ Results (2026-11-29; reviewer B, the stricter one in phase 1, answered all 114 d
   read the same by recognizers 0.5.0 and 0.6.0 (john0006 63/86, john0007 35, john0008 54, john0009 44); the copies
   that 0.6.0 reads otherwise are boundary attempts in the uncertain zones, as intended. In panel drawings the spacing
   value is now the smallest gap between the two lines (decision 78).
-- Letter attachment (proposal 1): no recognizer change; reviewer A answers the same drawing check (the page keeps each
+- Letter attachment (proposal 1): no recognizer change; reviewer `3005a301` answers the same drawing check (the page keeps each
   reviewer's answers apart), then `node tools/agent_boundaries.js --panel` and `--rules` are run again.
 - Letters: plan in `docs/PLAN_LETTERS.md` (decision 79).
 
@@ -406,7 +406,7 @@ not added to phase 1. Results: `node tools/agent_boundaries.js --check --runs <d
 yes / judged and page reads per value, 50 % point, the 80 % / 20 % step with 10 judgements per value, recognizer
 limit). Answers are exported with the ArtifactData tool on the page's url, as for the first check.
 
-Results (2026-11-29; reviewer B, the reviewer of the first check, 139 of 140 answered, 9 unsure, no notes):
+Results (2026-11-29; reviewer `4f7c82a3`, the reviewer of the first check, 139 of 140 answered, 9 unsure, no notes):
 
 | Set | Values | Yes / judged | Page reads | 50 % point | Recognizer 0.6.0 |
 |---|---|---|---|---|---|
@@ -442,7 +442,7 @@ leave 10; no reading shown; structures not used in an earlier panel or check:
 two neighbouring values with 10 judgements each, else the 50 % point and, after this round, the width between the
 last value at 80 % or more and the first at 20 % or less.
 
-Results (2026-11-29; reviewer B, 172 of 172 answered, 9 unsure, no notes):
+Results (2026-11-29; reviewer `4f7c82a3`, 172 of 172 answered, 9 unsure, no notes):
 
 | Set | Values | Yes / no / unsure | Check 3 alone: 50 % point | Checks 2 and 3: 50 % point, 20 % to 80 % |
 |---|---|---|---|---|
@@ -498,7 +498,7 @@ marks in bond lengths, and a line on the page saying so. Before, each drawing fi
 was shown larger than a large one (widths 1.8 to 6.5 bond lengths on these pages). Checks 1 to 3 were answered with the
 earlier display.
 
-Results (2026-11-30; reviewer B, 250 of 255 answered, 33 unsure, no notes; the third round of each measure after checks 2
+Results (2026-11-30; reviewer `4f7c82a3`, 250 of 255 answered, 33 unsure, no notes; the third round of each measure after checks 2
 and 3, so where no 80 % / 20 % step appears the rule gives "no sharp threshold" and its width):
 
 | Page | Yes / judged per value | 50 % point | Band (last ≤ 20 % to first ≥ 80 %) | Recognizer 0.6.0 |
@@ -571,14 +571,14 @@ missing; carbons = heteroatoms as asked, another number of carbons; bonds = same
   30 % of the arrow attempts, 30 % boundary copies. The noise decides the share read (halfway: 59 %; three quarters:
   46 %; as low: 41 %, for john0010); the quantile range changes it by about 1 point.
 - The share read depends on the tester's seed: 45 to 59 % for four seeds tried for a pen tester of middle precision;
-  john0010 (seed 9901) is at 46 %. john0011 reads 40 % on the 5 structures the touch tester drew (people 36 %, 16
+  john0010 (seed 9901) is at 46 %. john0011 reads 40 % on the 5 structures `3005a301` drew by touch (people 36 %, 16
   drawings: a weak target).
 - john0010 and john0011 take the places of john0006 and john0008 in the rotation (four testers a day, as before).
   The ink of every earlier tester is unchanged (same strokes for the same seeds, checked on 120 drawings). All
   attempts of a tester of middle precision are listed on the review page (the fifth sampled applies to precise
   testers only).
-- john0009 (mouse): heteroatoms added in 25 % against 10 % for the mouse tester (30 drawings of one person); not
-  changed, the tester has run. The pen target is one person's handwriting.
+- john0009 (mouse): heteroatoms added in 25 % against 10 % for `4f7c82a3` with a mouse (30 drawings); not
+  changed, the tester has run. The pen target is the handwriting of `3005a301`.
 - `node tools/compare_ink.js` (43 structures of two fixtures, 2 seeds): john0010 34/86 (40 %), john0007 30/86,
   john0011 25/86, john0009 34/86; people pen and touch 76/166 (46 %), mouse 13/23.
 
@@ -605,16 +605,16 @@ of a line in radians per bond length):
 (ink 0.13.0: 53 structures, 2 seeds; ink 0.14.0: 4 seeds.) Changes:
 - `tools/ink_stats.js` 0.6.0 writes `cornerGap`, `cornerThrough`, `lineBow`, `lineHook` and `lineTurn` per pointer type
   (`data/ink_profile.json`; `jointGap` and `wobble` kept, no longer used). The profile now includes the fixture of
-  2026-11-27 (238 drawings; letter samples 169 instead of 151, with a second pen tester).
+  2026-11-27 (238 drawings: pen copies of `3005a301`, mouse copies of `4f7c82a3`; letter samples 169 instead of 151).
 - `tools/agent_ink.js` 0.14.0: a line bows by the tester's `lineBow` in its middle and turns by its `lineTurn` (a sine
   arc plus an independent move of each point); a line end at a corner stops short along its own line by a share of the
   tester's `cornerGap`, with a scatter of up to 15 degrees. `FIT` (bow 0.83, turning 1.16, corner 0.65) was set so that
   the measured values equal those the habits ask for (measured over asked: bow 1.06, turning 1.00, corner gap 1.03 to
-  1.04 for the pen testers, 0.86 for the mouse tester). Panel drawings use the same lines and corners at people's median.
+  1.04 for the pen testers, 0.86 for john0009, mouse). Panel drawings use the same lines and corners at people's median.
   The new measures are added at the end of `SIDE`, so the habits drawn before keep their values. The testers' values
   stay on the worse side of people by design (medium: p40 to p80, low: p50 to p90), so their medians lie above people's.
 - Precision medium recalibrated (the user): the noise of the level, from high to low, set where john0010 is read about
-  as often as the pen testers of the fixtures (47 %, 178 drawings), on the 53 structures, 4 seeds:
+  as often as the pen drawings of `3005a301` in the fixtures (47 %, 178 drawings), on the 53 structures, 4 seeds:
 
 | Medium at | 0.6 | 0.75 (ink 0.13.0) | 0.825 (ink 0.14.0) | 0.9 |
 |---|---|---|---|---|
@@ -653,7 +653,7 @@ against this run: john0010 6 of 12 and 6 of 12, john0007 9 of 14 and 10 of 14, j
 john0011 (touch) keeps the most readings with a bond missing (8 of 16): its corner gaps come from 12 corners of one
 person drawn by touch (median 0.156 L).
 
-Answers of reviewer B on 2026-12-02 (New York date; reviewer A none): 65, of which 60 on the morning runs of that day
+Answers of reviewer `4f7c82a3` on 2026-12-02 (New York date; reviewer `3005a301` none): 65, of which 60 on the morning runs of that day
 (ink 0.13.0) and 5 on copies of a person (file of 2026-11-25). Arrows: 46 answered, 25 "should give the right
 structure: yes", 17 no, 4 unsure. Copies: 14 answered, 1 yes, 12 no, 1 unsure; of the 12, 10 readings judged wrong. The
 copies answered "no" are mostly copies the page read with a bond missing (reason `bond-missing`), the open corners of
@@ -661,7 +661,7 @@ ink 0.13.0 that ink 0.14.0 narrows. No note and no "a person would not draw this
 
 ## Answers on the runs made again with ink 0.14.0; pen testers only (2026-12-02)
 
-Answers of reviewer B on the four runs `2026-12-02_<tester>_ink0.14.0` (58, between 15:42 and 16:09 UTC; reviewer A
+Answers of reviewer `4f7c82a3` on the four runs `2026-12-02_<tester>_ink0.14.0` (58, between 15:42 and 16:09 UTC; reviewer `3005a301`
 none; no note), set against the same reviewer's answers on the morning runs of that date (ink 0.13.0, same tasks, same
 seeds). "Should give the right structure":
 
@@ -775,8 +775,11 @@ offered. Request R8 asked the agent side for the convention, the ink, the review
 
 ## Agreement of the reviewers on arrows, recomputed (2026-11-30)
 
-Answers read from the review page on 2026-11-30 (reviewer A 1,404 answers, reviewer B 1,081; `expected`, attempts of
-agent testers judged by both). Reviewer B has answered no daily run after 2026-11-26, so the runs with the arrow
+Corrected on 2026-12-04 (decision 115): this section first named the two reviewers with the letters A and B the
+other way round from every other text; the reviewers are now named by their tester labels (`data/reviewers.json`).
+
+Answers read from the review page on 2026-11-30 (reviewer `4f7c82a3` 1,404 answers, reviewer `3005a301` 1,081; `expected`, attempts of
+agent testers judged by both). Reviewer `3005a301` had answered no daily run after 2026-11-26, so the runs with the arrow
 convention judged by both are those of 2026-11-26 (ink 0.4.0).
 
 | Attempts | Judged by both (yes or no) | Agree | Kappa |
@@ -797,7 +800,7 @@ give 0.40 on 108 attempts (0.38 on 92 when first computed; answers were added si
   agree on the daily attempts where one rule is broken on purpose (7 of 14). The disagreement on arrows is there, not
   in the arrows as a whole.
 - Limits: 44 attempts of one date; the rule broken is known per attempt (`convention`), 14 attempts over several
-  rules are too few for a figure per rule. A second date judged by reviewer B is needed for that.
+  rules are too few for a figure per rule. A second date judged by reviewer `3005a301` is needed for that.
 
 ## Ink 0.12.0: second line of a C=O (2026-11-30, decision 85)
 
@@ -967,6 +970,10 @@ https://claude.ai/artifact/FBAAfPecNh2iYkYfb7Fbi4 (claude.ai artifact, private t
   with the answers given on it. The index line carries the ink and script versions.
 - The page shows one run date at a time; each run's column keeps the width of a quarter of the page (arrows next to "Runs" go to the earlier or later date; it opens on the newest date or the date shown last); all runs of that date are listed with their ink version, except runs drawn with ink 0.1.0 (not listed since 2026-11-20, user request; files and answers kept); the newest run of each tester is shown by default, each run can be ticked or unticked, and each
   task shows the chosen runs side by side.
+- Reviewer labels (decision 115, 2026-12-04): reviewers are named by their tester label in every text; `data/reviewers.json`
+  maps each reviewer id of the page's database to it, and is published with the page as `reviewers.json` (the scheduled
+  publish keeps it, as every file it does not name); the table of reviewers shows the label beside the name. Publish it
+  again after a change of `data/reviewers.json`.
 - Reviewers (decision of 2026-11-16): members of the organization, given access in the page's Share menu at
   Contributor level (Viewers and Commenters cannot save; Editors could also republish the page). Each reviewer's
   answers are kept apart under their claude.ai account: `reviews/<reviewer id>/answers/<runId>__<set>__<task>__<attempt>`,

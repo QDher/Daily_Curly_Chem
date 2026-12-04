@@ -108,4 +108,9 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   The review page keeps each reviewer's answers apart (`reviews/<reviewer id>/answers/...`, rules declared with the page);
   every judgement counts on its own (2026-11-16). Attempts judged in the review page are "judged agent entries" (2026-11-14): kept with the answers, right or wrong, used to find weaknesses and as labelled training examples; frequencies and model evaluations use entries of people only. A tester always judged correct, or always incorrect, with more than 98 % confidence is retired and replaced by a new tester (new name) closer to the less clear-cut cases; rules in `docs/PLAN.md`, section F.
 - Remarks of testers stay in D1; never copy them into the repository.
+- People are named by their tester label (`data/testers.json`, 8 hex digits) as testers and as reviewers, in every file
+  (decision 115): `4f7c82a3` (the user; "reviewer B" in older texts), `3005a301` ("reviewer A" in older texts). Reviewer
+  ids of the review page map to labels in `data/reviewers.json`; a new reviewer gets a line there before their answers
+  are reported, and the file is published again with the review page as `reviewers.json`. No letters, no "the pen
+  tester" or "the creator" for a person in new text.
 - Reporting: brief, neutral and objective; state what was verified and what was not.

@@ -40,7 +40,7 @@ No tester data, remark text or codes are written here.
 | `src/canvas.js`, `index.html` | done | 30 browser tests (headless Chromium) | scroll fix with a stylus and right-click menu fix on the user's devices |
 | `data/tasks.json` (14 tasks) | done | 17 tests (references pass the interpreter) | chemist review of references and mechanisms |
 | Daily set (`tools/make_daily.js`, `src/solver.js` 0.1.0) | done | 8 tests; scheduled run of 2026-11-14 04:20 UTC succeeded without building a set (same date) | a scheduled run that builds a new set; chemist review |
-| Tester access | done | browser tests | cause of the creator's access error on a second computer (2026-11-14) |
+| Tester access | done | browser tests | cause of the access error of `4f7c82a3` on a second computer (2026-11-14) |
 | Entries file, `tools/replay.js` | done | replay of one real file | files from other testers |
 | Worker part (One-Pot branch) | prepared, not merged, not deployed | 12 Worker tests | deployment; `remark` kind missing |
 

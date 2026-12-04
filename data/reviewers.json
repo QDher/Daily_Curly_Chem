@@ -1,0 +1,8 @@
+{
+  "note": "People are named by their tester label (first 8 hex digits of the SHA-256 of their code, data/testers.json) as testers and as reviewers, in every file of this repository (decision 115, user, 2026-12-04). reviewers: the reviewer ids of the review page's database (reviews/<reviewer id>/answers/..., the same id in the drawing check pages) with the tester label of the same person; tools/agent_boundaries.js prints the label, and the review page (published with this file as reviewers.json) shows it beside the reviewer's name. letter: the name used in texts written before 2026-12-05 (reviewer A, reviewer B), except the section 'Agreement of the reviewers on arrows, recomputed (2026-11-30)' of docs/AGENT_TESTER.md, which had the two letters the other way round (corrected on 2026-12-04). A new reviewer gets a line here before their answers are reported.",
+  "version": "0.1.0",
+  "reviewers": {
+    "u_p7izeQ5DMsz1CovaxiJP8Q": { "tester": "3005a301", "letter": "A", "since": "2026-11-18" },
+    "u_2r6vwU7iUn3C_J5fU_knYA": { "tester": "4f7c82a3", "letter": "B", "since": "2026-11-16", "owner": true }
+  }
+}

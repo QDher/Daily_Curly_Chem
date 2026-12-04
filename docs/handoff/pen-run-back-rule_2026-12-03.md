@@ -7,13 +7,13 @@ recognizer 0.9.0 and a prototype kept outside the repository.
 
 A pen often lands with a short run against the direction of the line: the first points run back along it. The path is
 then longer than the line, `isStraight` (end-to-end distance at least 0.88 of the path) says no, and a bond is taken
-for letter ink. Seen on 21 % of the line-shaped strokes of the tablet tester, 8 to 16 % for the other pen tester, 0 to
+for letter ink. Seen on 21 % of the line-shaped strokes of `4f7c82a3` (tablet), 8 to 16 % for `3005a301` (pen), 0 to
 1 % with mouse and touch.
 
 ## Check of the first rule on drawings it was not found on
 
 First rule (2026-12-02): at the ends of a stroke, remove the run-back when the stroke is then straight.
-New drawings since: 20 copies of the tablet tester (9 later on 2026-12-02, 11 on 2026-12-03, daily sets back to
+New drawings since: 20 copies of `4f7c82a3` (tablet) (9 later on 2026-12-02, 11 on 2026-12-03, daily sets back to
 2026-11-27).
 
 | Set | Recognizer 0.9.0 | First rule | Revised rule |
@@ -61,7 +61,7 @@ be told apart from the reading of letters on this data.
 
 `data/sets/pen-check.json`, opened with `?set=pen-check` (page 0.12.0, decision 104): ten structures to copy, six
 without any letter (chains, rings, a double and a triple bond, a benzene ring) and four with atoms other than carbon
-and no hydrogen to write. Step ids `pen1-c01` to `pen1-c10`. Wanted: the tablet tester, and if possible a second
+and no hydrogen to write. Step ids `pen1-c01` to `pen1-c10`. Wanted: `4f7c82a3` (tablet), and if possible a second
 person on the same tablet or the same person on another device, to tell the device from the hand.
 
 Read afterwards with `node tools/measure.js --entries <export>` and `node tools/failures.js <export>`.

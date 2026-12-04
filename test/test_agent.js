@@ -891,6 +891,21 @@ test('drawing check 2: smallest gap and second line on the inner or outer side, 
   fs.rmSync(out, { recursive: true, force: true });
 });
 
+test('reviewers named by tester label (decision 115): every reviewer of data/reviewers.json is a person of data/testers.json; tools print the label', () => {
+  const crypto = require('crypto');
+  const R = require('../data/reviewers.json').reviewers;
+  const people = require('../data/testers.json').sha256.slice(0, 6).map((h) => h.slice(0, 8));
+  const labels = Object.values(R).map((r) => r.tester);
+  ok(labels.length >= 2 && new Set(labels).size === labels.length, 'one label per reviewer');
+  for (const l of labels) ok(people.includes(l), l + ' is the label of a person in data/testers.json');
+  for (const l of labels) ok(!/^(cf87ec24|55a54912|4f85c0b1|cdf81363)$/.test(l) && l !== crypto.createHash('sha256').update('agent-john0010').digest('hex').slice(0, 8), l + ' is not an agent');
+  const B = require('../tools/agent_boundaries.js');
+  for (const [id, r] of Object.entries(R)) ok(B.who(id) === r.tester, 'printed as ' + r.tester);
+  ok(B.who('u_notlisted_123456') === 'u_notlis', 'unlisted id: first 8 characters');
+  const TH = require('../tools/review_thresholds.json').copies;
+  for (const [m, t] of Object.entries(TH)) for (const k of Object.keys(t.fifty)) ok(k === 'all' || labels.includes(k), m + ': fifty key ' + k + ' is a reviewer label');
+});
+
 test('ink 0.9.0: copies record the values they used; boundary attempts stay in the uncertain zones; review data lists copies near a threshold or not confirmed, and a share of the others', () => {
   const D = require('../tools/agent_review_data.js');
   const TH = require('../tools/review_thresholds.json').copies;
