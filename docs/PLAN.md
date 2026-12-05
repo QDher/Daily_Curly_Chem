@@ -318,7 +318,10 @@ for phase 3. Its entries (people, and judged agent entries below) are the data f
   to the review page, which keeps every run (answers per run in its database). Use:
   pre-training of R2 and I1 with exact labels, a daily end-to-end check, feedback on the page. Review after two
   weeks (cost, report quality, calibration of the noise on drawings of people, more testers per day): decision of
-  the user.
+  the user, made on 2026-12-04 (decision 116): the daily runs continue with 4 testers; the ink changes at most once
+  a week (ink 0.15.0 first: rule 4 of the arrow convention and fewer overlapping arrows); the reference-step
+  verdicts "doubtful" and "wrong" of the reports go to a GitHub issue per week for the owner to confirm or reject;
+  cost is not measured.
 - Judged agent entries (decision of 2026-11-14): every attempt of an agent tester that the user has judged in the
   review page is kept with the answers, whether right or wrong. "Could a person draw this" is the filter: a "no"
   is used to correct the ink model (`tools/agent_ink.js`), not the page. For the other attempts the label is the

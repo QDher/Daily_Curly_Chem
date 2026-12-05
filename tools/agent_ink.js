@@ -63,17 +63,18 @@
 // Readings.P.through), then goes on to its end, as in the user's drawings of docs/img/. Its start keeps at least
 // CONVENTION.pathClear from the other atom, whose ring would otherwise be entered first. Broken on purpose:
 // path-through-other (the path passes through the other atom). Habits pathPass and pathHook (HABITS3).
-// Rule 4 on hold (user, 2026-12-03, decision 112): until after the weekend review of the agent testers (B11), the
-// testers do not apply it. CONVENTION.path is false: plan() marks no arrow for the path, the multiple-bond arrows bulge
-// toward the forming atom as before and arrowBreaks does not check the path, so the drawings are those of ink 0.14.0
-// (checked seed by seed against that version) and carry its label. To lift the hold: CONVENTION.path true and VERSION
-// 0.15.0, then node tools/agent_convention_sheet.js (its section 4 comes back) and the review page texts of decision 111.
+// Rule 4 was on hold from 2026-12-03 (decision 112) until the review of the agent testers (B11); applied again from
+// ink 0.15.0 (decision 116). CONVENTION.path false gives the drawings of ink 0.14.0 for rule 4 (not for B33 below).
+// Ink 0.15.0 also draws fewer overlapping arrows (board B33, decision 116): an arrow keeps clear of the arrows of the
+// step already drawn, whatever the writer's care: it bulges to the side that runs over fewer of them, and when both
+// sides do, its arc is drawn taller (up to 2.5 times) on the side that clears them. B33 does not change the first arrow
+// of a step. Offline measure: node tools/arrow_overlaps.js.
 // Not a model of real handwriting. All randomness comes from seeds: the same writer, task and seed give the
 // same ink. Coordinates are in scene units (bond length of rendered structures 1.5).
 'use strict';
 
-// 0.14.0 while rule 4 is on hold (decision 112): same drawings as ink 0.14.0; 0.15.0 is the ink with rule 4 applied
-const VERSION = '0.14.0';
+// 0.15.0: rule 4 applied and fewer overlapping arrows (decision 116); at most one ink version a week (decision 116)
+const VERSION = '0.15.0';
 
 // Named testers (john0002, john0003, ...): traits and seed of each, and the daily rotation.
 const TESTERS = require('./agent_testers.json');
@@ -141,7 +142,7 @@ const CONVENTION = {
   // bond (the page's ring is 0.38 units, 0.25 L) and the start lies at least pathClear from the other atom
   pathR: 0.2,
   pathClear: 0.3,
-  path: false, // rule 4 applied by the testers; false while on hold (decision 112)
+  path: true, // rule 4 applied by the testers (ink 0.15.0, decision 116; on hold from 2026-12-03, decision 112)
 };
 // Graded measures of arrows for boundary attempts (ink 0.6.0, standard set): one measure set on one arrow, across a
 // range from inside to outside the convention. Units: L, degrees or fractions as stated.
@@ -458,7 +459,7 @@ function plan(ref, G) {
     else if (t.pair) { p.toward = [x, y].find((v) => t.pair.includes(v)); p.forms = true; }
     if (!p.toward) p.toward = y;
     p.multi = p.order >= 2 && !!p.forms; // rule 3: start toward the atom that forms the new bond
-    p.path = CONVENTION.path && !!p.forms; // rule 4 (ink 0.15.0; on hold, decision 112): the path passes through the atom that forms the new bond (p.toward)
+    p.path = CONVENTION.path && !!p.forms; // rule 4 (ink 0.15.0; on hold 2026-12-03 to 2026-12-04, decisions 112 and 116): the path passes through the atom that forms the new bond (p.toward)
   }
   const t = ref.to;
   if (t.atom) { p.to = 'atom'; p.target = t.atom; }
@@ -610,8 +611,10 @@ function endOf(d, G, p, from, br, bm) {
 // Points of one arrow from start to end. o: { short, toward (vector the arc must bulge to), segs (bonds of the
 // scene), prev (arrows of the step already drawn) }. A person bulges the arrow to the side that stays clear of the
 // bonds and of the arrows already drawn (ink 0.3.0); the habit decides when both sides are alike or, for a less
-// careful writer, sometimes regardless. A short arrow gets a taller arc, and every arrow is long enough to be kept by
-// the page (strokes shorter than 0.5 units are dropped, src/canvas.js).
+// careful writer, sometimes regardless of the bonds. From ink 0.15.0 (B33) every writer keeps clear of the arrows
+// already drawn: the side that runs over fewer of them, then a taller arc when the side still runs over one. A short
+// arrow gets a taller arc, and every arrow is long enough to be kept by the page (strokes shorter than 0.5 units are
+// dropped, src/canvas.js).
 function arc(d, start, end, o = {}) {
   const L = L0, s = d.style, nz = d.noise;
   const chord = len(sub(end, start)) || 1e-9;
@@ -622,7 +625,22 @@ function arc(d, start, end, o = {}) {
   const short = o.short || chord < 0.55 * L;
   let h0 = s.arrowBend * chord * (short ? 1.6 : 1);
   if (short) h0 = Math.max(h0, CONVENTION.shortArc * L);
-  if (o.toward && Math.abs(nrm.x * o.toward.x + nrm.y * o.toward.y) > 1e-6) side = nrm.x * o.toward.x + nrm.y * o.toward.y > 0 ? 1 : -1;
+  // B33 (ink 0.15.0): points of the arc, away from the ends of both arrows, that run within 0.2 L of an arrow already
+  // drawn (arrows that meet at an end are not counted there)
+  const prev = o.prev || [];
+  const near = (q, st) => [start, end, st[0], st[st.length - 1]].some((e) => Math.hypot(q.x - e.x, q.y - e.y) < 0.3 * L);
+  const runsOver = (sd, hh) => {
+    let n = 0;
+    for (let i = 1; i < 20; i++) {
+      const t = i / 20, off = sd * hh * 4 * t * (1 - t);
+      const q = { x: start.x + (end.x - start.x) * t + nrm.x * off, y: start.y + (end.y - start.y) * t + nrm.y * off };
+      if (prev.some((st) => !near(q, st) && st.some((r, k) => k > 0 && !near(r, st) && segDist(q, st[k - 1], r) < 0.2 * L))) n += 1;
+    }
+    return n;
+  };
+  const fixed = !!(o.toward && Math.abs(nrm.x * o.toward.x + nrm.y * o.toward.y) > 1e-6);
+  if (fixed) side = nrm.x * o.toward.x + nrm.y * o.toward.y > 0 ? 1 : -1;
+  else if (prev.length && runsOver(-1, h0) !== runsOver(1, h0)) side = runsOver(-1, h0) < runsOver(1, h0) ? -1 : 1;
   else if (o.segs || o.prev) {
     const clash = (sd) => {
       let n = 0;
@@ -650,7 +668,20 @@ function arc(d, start, end, o = {}) {
     return pts;
   };
   const pathLen = (pts) => pts.slice(1).reduce((m, q, i) => m + len(sub(q, pts[i])), 0);
-  let h = side * h0 * (1 + d.r.n() * 0.1);
+  // B33: still over an arrow already drawn: a taller arc, on the side that clears it (the fixed side of rule 3 only)
+  let tall = 1;
+  if (prev.length && runsOver(side, h0) > 0) {
+    let best = { n: runsOver(side, h0), sd: side, f: 1 };
+    for (const f of [1.4, 1.9, 2.5]) {
+      for (const sd of fixed ? [side] : [side, -side]) {
+        const n = runsOver(sd, h0 * f);
+        if (n < best.n) best = { n, sd, f };
+      }
+      if (best.n === 0) break;
+    }
+    side = best.sd; tall = best.f;
+  }
+  let h = side * h0 * tall * (1 + d.r.n() * 0.1);
   let pts = make(h);
   for (let k = 0; k < 6 && pathLen(pts) < 0.6; k++) { h *= 1.4; pts = make(h); }
   return pts;

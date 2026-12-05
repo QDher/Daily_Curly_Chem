@@ -25,7 +25,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const VERSION = '0.9.0';
+const VERSION = '0.10.0';
 // a >= b for versions written x.y.z
 const newer = (a, b) => { const p = (v) => String(v || '0').split('.').map(Number); const x = p(a), y = p(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return true; };
 const repo = path.join(__dirname, '..');
@@ -43,12 +43,18 @@ const { seedOf } = require('./agent_ink.js');
 // lies in the uncertain zone of tools/review_thresholds.json, or when the page did not confirm it as the structure to
 // copy; the other copies, clearly accepted or clearly not, are listed in a share CLEAR of the attempts (drawn from the
 // seed), as a check that the zones still hold.
+// Data 0.10.0 (decision 116, B11 point 8): every copy of a tester listed here is listed on the run dates given
+// (inclusive), so that the reviewers' answers can show whether its copies are read more often than people's
+// (decision 106: john0012, from 2026-12-05 for two weeks).
+const ALL_COPIES = { john0012: ['2026-12-05', '2026-12-18'] };
 const SAMPLE = 0.2;
 const CLEAR = 0.15;
 const ZONES = require('./review_thresholds.json').copies;
 const nearThreshold = (measures) => Object.entries(measures || {}).some(([m, vals]) => ZONES[m] && (vals || []).some((v) => v >= ZONES[m].zone[0] && v <= ZONES[m].zone[1]));
 function listedOf(a, run, panelOpen) {
   if (a.type === 'T1' && a.convention && a.convention !== 'ok') return true;
+  const all = ALL_COPIES[run.tester];
+  if (a.type === 'T2' && all && run.date >= all[0] && run.date <= all[1]) return true;
   if (a.boundary) return !panelOpen; // boundary attempts of arrows (standard set, data 0.6.1) and of copies
   if (a.type === 'T2' && a.measures) {
     if (nearThreshold(a.measures) || a.outcome !== 'confirmed') return true;
@@ -224,7 +230,7 @@ function write(out, built, opt) {
   return files;
 }
 
-module.exports = { build, write, sceneOf, listedOf, panelIsOpen, nearThreshold, VERSION };
+module.exports = { build, write, sceneOf, listedOf, panelIsOpen, nearThreshold, ALL_COPIES, VERSION };
 
 if (require.main === module) {
   const opt = args();

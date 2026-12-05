@@ -730,12 +730,10 @@ in addition to the rule of decision 92.
 
 ## Ink 0.15.0: the atom on the path of an arrow (2026-12-03, request R8, decision 111)
 
-On hold (user, 2026-12-03, decision 112): the testers do not apply rule 4 until after the weekend review of 2026-12-05
-and 2026-12-06 (B11). `CONVENTION.path` is false; the ink draws as 0.14.0 and keeps that label (identical drawings,
-checked seed by seed against commit 81d7b00: 18,320 arrow, boundary, copy and ideal drawings and 1,050 panel
-drawings); the reviewer sheet has no case 4 and the review page does not mention it; the question on the atom on the
-path is asked only on runs of ink 0.15.0. `node test/test_agent.js` checks the hold and runs the rule 4 test with
-`CONVENTION.path` switched on for that test. Lifting the hold: decision 112. What follows describes the ink with rule 4.
+Hold and lift: rule 4 was on hold for the testers from 2026-12-03 (user, decision 112: `CONVENTION.path` false, ink
+drawn and labelled as 0.14.0). Lifted after the review B11 (decision 116, 2026-12-04): `CONVENTION.path` true, label
+0.15.0, reviewer sheet with case 4, review page texts of decision 111; first runs with it on 2026-12-05. Ink 0.15.0 also
+carries B33 (below). From decision 116, at most one new ink version a week; 0.15.0 is the first.
 
 Readings 0.2.0 (people side, decision 110): for an arrow that starts on a bond and ends on a distant atom (or at the
 place of a new bond to it), the first atom of that bond the path passes through, within 0.38 units (the ring the page
@@ -772,6 +770,23 @@ offered. Request R8 asked the agent side for the convention, the ink, the review
   drawing; it is compared afterwards with `arrowCases` and with `Readings.pathAtom` on the ink.
 - Comparability: runs made with readings 0.1.0 or with ink before 0.15.0 are not compared with later runs on these
   arrows (first-reading rates, reviewer answers).
+- Fewer overlapping arrows (B33, decision 116): an arrow keeps clear of the arrows of its step already drawn, whatever
+  the writer's care: it bulges to the side that runs over fewer of them, and when both sides do, its arc is drawn
+  taller (1.4, 1.9 or 2.5 times) on the side that clears them. The first arrow of a step is not changed by this.
+  Measure: `node tools/arrow_overlaps.js` (0.1.0): the arrow tasks with two or more arrows of the standard set (as
+  boundary attempts) and of every daily set, drawn offline by the testers of the rotation; an overlap is two points of
+  two arrows closer than 0.15 L, both farther than 0.3 L from every end of the two arrows. Steps that use a hydrogen on
+  carbon (drawn by the tester on the page) are left out (12). 4 testers × 85 steps × 50 seeds:
+
+  | Ink | Attempts with overlapping arrows | Arrows crossing a bond away from their ends |
+  |---|---|---|
+  | 0.14.0 | 963 of 17,000 (5.7 %) | 4,764 of 40,200 (11.9 %) |
+  | 0.15.0 | 318 of 17,000 (1.9 %) | 5,037 of 40,200 (12.5 %) |
+
+  Per tester with 0.15.0: 1.8 to 2.0 % (0.14.0: 4.9 to 6.6 %). Copies are not changed (`node tools/compare_ink.js`:
+  john0010 43 %, john0007 51 %, john0012 62 %, john0013 48 %). `node test/test_agent.js` (test "ink 0.15.0 (B33)")
+  checks the share below 3 % at 10 seeds, a second arrow inside the first clear in at least 90 % of 40 seeds, and
+  the first arrow unchanged.
 
 ## Agreement of the reviewers on arrows, recomputed (2026-11-30)
 
@@ -876,8 +891,8 @@ copies would be drawn with the same strokes as the first run (ink 0.4.0 draws co
 ## Daily run: Claude Code scheduled task (2026-11-16)
 
 - Scheduled task "Daily tester" (before 2026-11-23: "Agent tester daily run (Daily Curly Chem)"), a fresh session
-  every day at 06:17 America/New_York, Saturday and Sunday included,
-  after the daily set is built (03:30 UTC). Prompt: `docs/AGENT_TASK_PROMPT.md` (identical to the stored one; a
+  every day at 09:17 America/New_York (06:17 until 2026-12-04; decision 116), Saturday and Sunday included,
+  after the daily set is built (scheduled at 03:30 UTC; GitHub started it as late as 13:48 UTC on 2026-12-04). Prompt: `docs/AGENT_TASK_PROMPT.md` (identical to the stored one; a
   change is made in both). Every tester of `rotation` runs once per date; a run already in `runs/index.json` is not
   run again (a second firing on the same date adds only the missing testers). One publish adds all runs of the
   date. Time: about 2 minutes per tester for the script, plus the report.
@@ -889,11 +904,16 @@ copies would be drawn with the same strokes as the first run (ink 0.4.0 draws co
   `.github/workflows/pages.yml` right after the daily set is built (scheduled run at 03:30 UTC, or a manual run;
   input `testers_only` runs only this job, dated today). Each tester's folder (run record, entries file, `shots/`,
   `tester.txt`, `exit.txt`, `replay.txt`) goes into the artifact `agent-runs-<date>` (14 days; about 14 MB for four
-  testers), never committed; the figures are in the job summary. Runs are dated the next day in New York, the
-  morning the task publishes them, as before. The scheduled task fetches the artifact (step 2b: GitHub tools, then a
-  download link on `productionresultssa*.blob.core.windows.net`) and does steps 3a and 3b itself when it cannot.
-  The download host must be allowed in the network settings of the environment; on 2026-11-26 it was not (proxy
-  answer 403), so until then the task does the steps itself and says so. A failure of the job does not stop the site.
+  testers), never committed; the figures are in the job summary. Runs are dated with the New York date of the job's
+  start plus 12 hours (decision 116; before, the set's date plus one day), the morning the task publishes them, also
+  when the scheduled run starts late (up to noon in New York). The scheduled task fetches the artifact with `gh api`
+  (step 2b, decision 116: the newest artifact `agent-runs-DATE` created after noon in New York the day before DATE;
+  before, with the GitHub MCP tools, which were not available in its sessions) and does steps 3a and 3b itself when it
+  cannot. Checked from an interactive session on 2026-12-04 (list and download of the artifact); not yet from a
+  scheduled session (board B35). A failure of the job does not stop the site.
+- Reference steps (decision 116): the task adds the steps its report judges doubtful or wrong to one GitHub issue per
+  week ("Reference steps judged doubtful or wrong, week of <Monday>", one comment per day, step 4b), for the owner to
+  confirm or reject.
 - The session changes nothing in the repository and commits nothing; its outputs go to the review page only.
 - `console/` (Managed Agents agent, environment and deployment of 2026-11-14) is kept but not used: it was never
   applied.
@@ -917,6 +937,8 @@ https://claude.ai/artifact/FBAAfPecNh2iYkYfb7Fbi4 (claude.ai artifact, private t
   (the count left out is in the progress line). Listed: every arrow attempt with a rule broken on purpose, every
   copy with a boundary measure, every attempt of an imprecise tester, and a fifth of the other attempts of a precise
   tester, drawn from the attempt's seed (the same for every reviewer). Runs made before have no `listed`: all shown.
+  Review data 0.10.0 (decision 116): every copy of a tester in `ALL_COPIES` of `tools/agent_review_data.js` is listed
+  on the run dates given there: john0012, 2026-12-05 to 2026-12-18 (condition of decision 106, board B36).
 - People's entries files (upload route, `uploads` in the page's database; described in `docs/INTERFACES.md` I4):
   listed on the day they are added (New York), with the date the tester saved the file beside the tester. A file
   written by `node tools/failures.js <file> --write <out>` carries `failuresOnly`; its copies ask "Did the person draw
@@ -1012,6 +1034,35 @@ After 14 runs (each tester 3 or 4 times):
   the variable testers (from the run records; analysis script to be written when the records exist);
 - report quality;
 - then: calibrate precision on human drawings, add testers or runs per day, or stop.
+
+Done on 2026-12-04 (B11, decision 116). Figures read from the review page (96 tester runs, 2 boundary panels; answers
+of `4f7c82a3` 1,712 and of `3005a301` 1,228) and the scheduled task:
+- Runs: 96 over 20 days (2026-11-15 to 2026-12-04), ten ink versions; ink 0.14.0 has 1 to 3 runs per tester. No
+  replay failure in the runs on the page; one page breakage found by the daily run (2026-12-03, page 0.12.0
+  answered the driver with a 404).
+- Reproducibility (john0002 to john0005, standard set, between runs of one ink): spread of arrow end points 0.06 to
+  0.10 L for the precise testers, 0.20 to 0.25 L for the imprecise ones; habits identical between runs; the
+  consistency trait shows in the style (relative spread 0.12 against 1.15 to 1.18).
+- Reviewer coverage: 1,991 attempts listed; judged by `4f7c82a3` 1,399, by `3005a301` 625, by both 623, by neither
+  590 (all before 2026-11-30); from 2026-11-30 every listed attempt has an answer of `4f7c82a3`.
+- Retirement bound (B12, 98 %, threshold 0.90): no tester reaches it; highest lower bound for "correct" 0.81
+  (john0002, 337 judgements).
+- Agreement of the reviewers on "should it have given the right structure": kappa 0.71 on 501 attempts up to
+  2026-11-30, 0.55 on 71 attempts of 2026-12-02 to 2026-12-04.
+- Copies of the pen testers (runs of 2026-12-03 and 2026-12-04): confirmed john0007 14 of 30, john0010 13 of 25,
+  john0012 16 of 25, john0013 13 of 28; 6 judgements of john0012's copies.
+- Reports: 76, all with the six sections; arrow figures match the run records in 76 of 76 (three formats). Reference
+  steps: 95 verdicts on 18 daily sets (sound 50, doubtful 30, wrong 15), written by the scheduled model, not checked
+  by a chemist; the set reviewed twice got the same verdicts (5 of 5).
+- Cost: one figure, 3.13 USD at list price for the run of 2026-12-04 (445 s, default model).
+- Schedule: GitHub started the 03:30 UTC build late (about 04:20 UTC up to 2026-11-30, 05:38 to 05:48 UTC from
+  2026-12-01, 13:48 UTC on 2026-12-04); on 2026-12-04 the task ran before the build and tested the set of 2026-12-03
+  again; the artifact of the job `testers` was never used (GitHub tools not available in the task's sessions).
+
+Outcome (user): runs continue with 4 testers; the task starts at 09:17 New York; step 2b fetches the artifact with
+`gh api` and the job dates its runs with the New York date of its start plus 12 hours; ink 0.15.0 (rule 4 and B33),
+then at most one ink version a week; reference steps judged doubtful or wrong go to a GitHub issue per week; every copy
+of john0012 is listed from 2026-12-05 to 2026-12-18; cost is not measured; the report format is kept.
 
 ## First runs (session of 2026-11-14)
 

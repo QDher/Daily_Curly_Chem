@@ -1,14 +1,17 @@
 # Scheduled task: Daily tester
 
 Backup of the prompt of the Claude Code scheduled task "Daily tester" (`trig_011K8tD5cD824NjmCTRhhYFb`; before
-2026-11-23 "Agent tester daily run (Daily Curly Chem)"), which starts a fresh session every day at 06:17
-America/New_York and runs every agent tester of the rotation (decisions of the user, 2026-11-16; plan in
+2026-11-23 "Agent tester daily run (Daily Curly Chem)"), which starts a fresh session every day at 09:17
+America/New_York (06:17 until 2026-12-04, decision 116) and runs every agent tester of the rotation (decisions of the user, 2026-11-16; plan in
 `docs/AGENT_TESTER.md`). Runs dated Saturday or Sunday are listed on the review page from the next Monday (decision of
 2026-11-23; `visibleFrom` written by `tools/agent_review_data.js`). A change of the prompt is made in the scheduled
 task and here, with identical text.
 
-Backed up on 2026-11-26 (third time): step 2b, steps 3a and 3b come from the artifact of the workflow job `testers`
-(decision 72), done in the session only when the artifact cannot be fetched. Previous backups: 2026-11-26 (second
+Backed up on 2026-12-04 (decision 116): step 2b fetches the artifact with `gh api` (the GitHub MCP tools were not
+available in the task's sessions) and takes only an artifact created after noon in New York the day before DATE;
+step 4b adds the reference steps judged doubtful or wrong to a GitHub issue per week; the task starts at 09:17 instead
+of 06:17. Previous backups: 2026-11-26 (third time: step 2b, steps 3a and 3b come from the artifact of the workflow job
+`testers`, decision 72, done in the session only when the artifact cannot be fetched), 2026-11-26 (second
 time: `--index` removed from step 3a, the standard copies drawn at every run again, decision 63; the reports do not
 say which attempts break a rule of the arrow convention or vary a boundary measure, decision 62), 2026-11-26
 (`--index`, standard copies once per ink version, decision 62), 2026-11-23 (renamed "Daily tester"; DATE in America/New_York; runs of
@@ -32,15 +35,17 @@ outputs are never committed. Review page (claude.ai artifact): https://claude.ai
 2b. Workflow outputs. The job "testers" of the workflow "Daily curly chem" (.github/workflows/pages.yml) does steps 3a
    and 3b for every tester each evening, right after the daily set is built, and keeps the outputs as the artifact
    agent-runs-DATE: one folder per tester with the run record, the entries file, shots/, tester.txt (output of step
-   3a), exit.txt (its exit code) and replay.txt (output of step 3b). With the GitHub tools (owner QDher, repo
-   Daily_Curly_Chem): actions_list, method list_workflow_runs, resource pages.yml; among the newest runs whose event
-   is schedule or workflow_dispatch, list_workflow_run_artifacts until one named agent-runs-DATE, not expired, is
-   found. actions_get, method download_workflow_run_artifact, gives a link valid for a short time: download it at
-   once with `curl -fsSL -o agent-runs/DATE.zip '<link>'` and unzip it into agent-runs/DATE. A tester whose folder
-   agent-runs/DATE/TESTER holds run-DATE-TESTER.json has steps 3a and 3b done: use its tester.txt, exit.txt and
-   replay.txt as their outputs. If no such artifact is found, the GitHub tools are not available or the download
-   fails (the host of the link may not be allowed by the network settings of the environment), say which in the final
-   message and do steps 3a and 3b for every tester.
+   3a), exit.txt (its exit code) and replay.txt (output of step 3b). Fetch it with `gh api` (REST; the GitHub MCP
+   tools are not used). SINCE = output of
+   `date -u -d "TZ=\"America/New_York\" $(date -d "DATE - 1 day" +%F) 12:00" +%FT%TZ` (noon in New York the day
+   before DATE: an older artifact with the same name holds an older set). Then
+   `gh api "repos/QDher/Daily_Curly_Chem/actions/artifacts?name=agent-runs-DATE&per_page=30" --jq "[.artifacts[] | select(.expired == false and .created_at > \"SINCE\")] | sort_by(.created_at) | last | \"\(.id) \(.workflow_run.id)\""`
+   prints ID (the artifact) and the workflow run id, or "null null" when there is none. Download and unzip it:
+   `gh api repos/QDher/Daily_Curly_Chem/actions/artifacts/ID/zip > agent-runs/DATE.zip` then
+   `unzip -q -o agent-runs/DATE.zip -d agent-runs/DATE`. A tester whose folder agent-runs/DATE/TESTER holds
+   run-DATE-TESTER.json has steps 3a and 3b done: use its tester.txt, exit.txt and replay.txt as their outputs. If no
+   such artifact is found, or a `gh api` command fails (quote its error), say which in the final message and do steps
+   3a and 3b for every tester.
 3. For each remaining TESTER, in the order of TESTERS:
    a. Unless step 2b gave it: run `node tools/agent_tester.js --agent TESTER --date DATE --out agent-runs/DATE/TESTER`.
       Exit code 2: report the last lines of its output and go to the next tester. Exit code 0 or 1 (1 = a page error
@@ -72,9 +77,27 @@ outputs are never committed. Review page (claude.ai artifact): https://claude.ai
    capabilities field (the page keeps the ones it has). All these files are produced in this session by the scripts
    you ran or by the workflow of step 2b. The files of earlier runs stay published. If the publish is refused, report
    why and stop.
+4b. Reference steps judged doubtful or wrong, to a GitHub issue per week (decision 116). Take the lines of the section
+   "Reference steps of the daily set" of today's reports (written by the first tester run in step 3) judged doubtful
+   or wrong; if there are none, skip this step. MONDAY = output of
+   `date -d "DATE - $(( $(date -d DATE +%u) - 1 )) days" +%F`; TITLE = "Reference steps judged doubtful or wrong, week
+   of MONDAY". NUMBER = output of
+   `gh api "repos/QDher/Daily_Curly_Chem/issues?state=all&sort=created&direction=desc&per_page=100" --jq '.[] | select(.title == "TITLE" and (.pull_request | not)) | .number'`.
+   If it is empty, write agent-runs/DATE/issue.md: "Reference steps of the daily sets judged doubtful or wrong by
+   the scheduled task Daily tester (docs/AGENT_TASK_PROMPT.md, decision 116), one comment per day. The verdicts are
+   written by a model and not checked by a chemist; for the owner to confirm or reject." and create the issue with
+   `gh api repos/QDher/Daily_Curly_Chem/issues -f title="TITLE" -F body=@agent-runs/DATE/issue.md --jq .number`
+   (NUMBER = its output). If a comment of issue NUMBER already starts with "DATE, " skip the comment
+   (`gh api "repos/QDher/Daily_Curly_Chem/issues/NUMBER/comments?per_page=100" --jq '.[].body'`). Otherwise write
+   agent-runs/DATE/comment.md: the line "DATE, daily set SET" (SET = dailyDate of agent-runs/DATE/site/runs/<runId>.json),
+   then one line per step judged doubtful or wrong, as in the report (task, verdict, reason), and post it with
+   `gh api repos/QDher/Daily_Curly_Chem/issues/NUMBER/comments -F body=@agent-runs/DATE/comment.md --jq .html_url`.
+   End issue.md and comment.md with a blank line, then "---", then "_Generated by [Claude Code](https://claude.ai/code)_".
+   Write nothing else there: no remarks, entries or answers of people. If a `gh api` command fails, quote its error in
+   the final message and go on: the reports are already published.
 5. Final message: per tester the figures and the replay line, and whether steps 3a and 3b came from the workflow
-   artifact (with its workflow run id) or were done in this session; the published version; the main points of the
-   reports in at most 8 lines.
+   artifact (with its workflow run id) or were done in this session; the published version; the url of the issue
+   comment of step 4b, or why there is none; the main points of the reports in at most 8 lines.
 
 Rules. The entries are synthetic (labels of agent testers) and never tester data. Do not change the testers, the
 seeds, the code or the data to get better results: the results are the data. Do not read, write or delete the

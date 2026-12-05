@@ -83,8 +83,10 @@ jobs:
   # headless Chromium (tools/agent_tester.js); its entries are then replayed (tools/replay.js). The outputs are kept
   # as the artifact agent-runs-<date> for 14 days, never committed; the scheduled task fetches it, writes the reports
   # and publishes the runs with the review page, and does these steps itself when it cannot fetch it. Runs are dated
-  # the next day in New York, the morning the task publishes them (as before); with testers_only, today. A failure
-  # here does not stop the site (deploy needs only build).
+  # with the New York date of the job's start plus 12 hours (decision 116): the morning the task publishes them, also
+  # when GitHub starts the scheduled run late (up to noon in New York); before 2026-12-05 the set's date plus one day,
+  # which no longer matched the task's date once the builds started after midnight in New York. With testers_only,
+  # today in New York. A failure here does not stop the site (deploy needs only build).
   testers:
     needs: build
     if: ${{ !cancelled() && github.event_name != 'push' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
@@ -111,7 +113,7 @@ jobs:
           SET_DAY: ${{ needs.build.outputs.day }}
         run: |
           set +e
-          if [ -n "$SET_DAY" ]; then DATE=$(date -d "$SET_DAY + 1 day" +%F); else DATE=$(TZ=America/New_York date +%F); fi
+          if [ -n "$SET_DAY" ]; then DATE=$(TZ=America/New_York date -d '+12 hours' +%F); else DATE=$(TZ=America/New_York date +%F); fi
           echo "date=$DATE" >> "$GITHUB_OUTPUT"
           SET=$(node -e "console.log(require('./data/daily/latest.json').date)")
           echo "### Agent testers: runs of $DATE (newest daily set $SET, commit $(git rev-parse --short HEAD))" >> "$GITHUB_STEP_SUMMARY"

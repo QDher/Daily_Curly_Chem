@@ -29,7 +29,7 @@ const ring = (() => {
 const box = { x: 0, y: 0, w: 16, h: 9 };
 const { SN2, ALDOL, DISULFIDE, build: buildSheet } = require('../tools/agent_convention_sheet.js');
 const Readings = require('../src/readings.js');
-// rules the testers break on purpose: rule 4 only while they apply it (on hold, decision 112)
+// rules the testers break on purpose: rule 4 only while they apply it (on hold 2026-12-03 to 12-05, decisions 112, 116)
 const breaksOn = () => Object.keys(Ink.BREAKS).filter((k) => Ink.CONVENTION.path || Ink.BREAKS[k].rule !== 4);
 const arrowOf = (d) => Ink.arrows(d, SN2.scene, SN2.reference);
 
@@ -255,22 +255,37 @@ test('copies are drawn as with ink 0.3.0 (same habits and noise for the same see
   ok(h === 'ffb11d51444f542fd17e105505588ef5e1fffc03922dc6a89acc702e6ad15218', 'hash ' + h);
 });
 
-test('rule 4 on hold (decision 112): ink labelled 0.14.0, no arrow drawn or checked for the atom on its path', () => {
-  ok(Ink.CONVENTION.path === false && Ink.VERSION === '0.14.0', 'hold: path ' + Ink.CONVENTION.path + ', ink ' + Ink.VERSION);
-  for (const name of ['john0010', 'john0007', 'john0012', 'john0013']) for (let s = 0; s < 100; s++) {
-    for (const step of [ALDOL, DISULFIDE]) {
-      const out = Ink.arrows(Ink.drawing(Ink.writer(name), Ink.seedOf(name, 'hold', s)), step.scene, step.reference);
-      const where = name + ' seed ' + s + ' ' + step.name;
-      ok(out.cases.every((c) => !('path' in c)), where + ': path case');
-      ok(out.convention === 'ok' || out.convention.rule !== 'path-through-other', where + ': rule 4 broken on purpose');
-      out.strokes.forEach((st, i) => ok(!Ink.arrowBreaks(step.scene, step.reference[i], st, null).some((k) => k.startsWith('path-')), where + ': path checked'));
-    }
-  }
+test('ink 0.15.0 (decision 116): rule 4 applied again after the hold of decision 112', () => {
+  ok(Ink.CONVENTION.path === true && Ink.VERSION === '0.15.0', 'path ' + Ink.CONVENTION.path + ', ink ' + Ink.VERSION);
+  ok(breaksOn().includes('path-through-other'), 'path-through-other broken on purpose');
 });
 
-test('ink 0.15.0 (R8, rule 4 switched on for this test only): an arrow from a bond to a distant atom passes through the atom that forms the bond, also the farther one; read first by readings 0.2.0; broken on purpose through the other', () => {
-  Ink.CONVENTION.path = true;
-  try { rule4(); } finally { Ink.CONVENTION.path = false; }
+test('ink 0.15.0 (R8): an arrow from a bond to a distant atom passes through the atom that forms the bond, also the farther one; read first by readings 0.2.0; broken on purpose through the other', () => {
+  rule4();
+});
+
+test('ink 0.15.0 (B33, decision 116): fewer overlapping arrows; a second arrow clears the first by its side or a taller arc; the first arrow unchanged', () => {
+  // offline measure on the arrow steps of the standard set and the daily sets (ink 0.14.0: 5.7 % with 50 seeds)
+  const outp = execFileSync('node', [path.join(__dirname, '..', 'tools', 'arrow_overlaps.js'), '--seeds', '10'], { encoding: 'utf8' });
+  const m = outp.match(/attempts with overlapping arrows: (\d+) of (\d+)/);
+  ok(m && Number(m[1]) / Number(m[2]) < 0.03, 'overlaps: ' + (m ? m[1] + ' of ' + m[2] : outp));
+  // a second arrow whose two sides both run over the first: drawn taller on a side that clears it
+  const w = Ink.writer('john0013');
+  let cleared = 0, n = 0;
+  for (let s = 0; s < 40; s++) {
+    const d = Ink.drawing(w, s);
+    const first = Ink.arc(d, { x: 0, y: 0 }, { x: 3, y: 0 }, { segs: [], prev: [] });
+    const second = Ink.arc(d, { x: 0.6, y: 0 }, { x: 2.4, y: 0 }, { segs: [], prev: [first] });
+    const { overlapPair } = require('../tools/arrow_overlaps.js');
+    n += 1;
+    if (!overlapPair(first, second)) cleared += 1;
+  }
+  ok(cleared >= 0.9 * n, 'second arrow clear of the first in ' + cleared + ' of ' + n);
+  // the first arrow of a step does not depend on B33 (no arrow drawn before it)
+  const d1 = Ink.drawing(Ink.writer('john0010'), 3), d2 = Ink.drawing(Ink.writer('john0010'), 3);
+  const a = Ink.arc(d1, { x: 0, y: 0 }, { x: 3, y: 0.5 }, { segs: [], prev: [] });
+  const b = Ink.arc(d2, { x: 0, y: 0 }, { x: 3, y: 0.5 }, { segs: [] });
+  ok(JSON.stringify(a) === JSON.stringify(b), 'first arrow');
 });
 function rule4() {
   const ref = DISULFIDE.reference[0]; // S-S to the carbon, via the upper sulfur (farther from the carbon)
@@ -930,6 +945,22 @@ test('ink 0.9.0: copies record the values they used; boundary attempts stay in t
 });
 
 // ---------- copies set apart (decision 89) ----------
+test('review data 0.10.0 (decision 116): every copy of john0012 listed on the run dates 2026-12-05 to 2026-12-18, not before or after, nor for another tester', () => {
+  const D = require('../tools/agent_review_data.js');
+  const copy = { type: 'T2', outcome: 'confirmed', seed: 3, measures: { letterGap: [0.05], secondLineLength: [0.8], secondLineSpacing: [0.2] } };
+  const run = (tester, date) => ({ tester, date, traits: { precision: 'medium' } });
+  let inside = 0, before = 0, other = 0;
+  for (let k = 0; k < 200; k++) {
+    const c = Object.assign({}, copy, { seed: k });
+    if (D.listedOf(c, run('john0012', '2026-12-10'), false)) inside += 1;
+    if (D.listedOf(c, run('john0012', '2026-12-04'), false) || D.listedOf(c, run('john0012', '2026-12-19'), false)) before += 1;
+    if (D.listedOf(c, run('john0010', '2026-12-10'), false)) other += 1;
+  }
+  ok(inside === 200, 'inside the dates: ' + inside + ' of 200');
+  ok(before < 100 && other < 100, 'outside the dates ' + before + ', other tester ' + other + ' (sample of the clear copies only)');
+  ok(D.VERSION === '0.10.0' && D.ALL_COPIES.john0012[0] === '2026-12-05', 'version and dates');
+});
+
 test('set apart: a copy with OH written on the O of a C=O is set apart with its atom; a copy of an alcohol is not; panels and people are not read', () => {
   const SetApart = require('../tools/agent_set_apart.js');
   const InkS = require('../src/ink.js');
