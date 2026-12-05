@@ -1,0 +1,296 @@
+{
+ "date": "2026-12-05",
+ "note": "Daily set built by tools/make_daily.js.",
+ "found": {
+  "arrows": 5,
+  "copies": 5
+ },
+ "versions": {
+  "solver": "0.2.0",
+  "recognize": "0.10.0"
+ },
+ "tasks": [
+  {
+   "id": "d20261205-a1",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "jacs2026-dmap-boc-protection-acetylpyrrole-ester-cc1065",
+    "date": "2026-12-04"
+   },
+   "conditions": "4-Dimethylaminopyridine (0.15 equiv), Methyl 4-acetyl-1H-pyrrole-2-carboxylate (1.00 equiv), Triethylamine (1.10 equiv); CH2Cl2, 0 degC to room temperature over 12 h",
+   "start": [
+    "COC(=O)c1cc(C(C)=O)cn1C([O-])(OC(C)(C)C)[n+]1ccc(N(C)C)cc1"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s0a13"
+     },
+     "to": {
+      "bond": [
+       "s0a12",
+       "s0a13"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a12",
+       "s0a19"
+      ]
+     },
+     "to": {
+      "atom": "s0a19"
+     }
+    }
+   ],
+   "expected": [
+    "COC(=O)c1cc(C(C)=O)cn1C(=O)OC(C)(C)C",
+    "CN(C)c1ccncc1.COC(=O)c1cc(C(C)=O)cn1C(=O)OC(C)(C)C"
+   ]
+  },
+  {
+   "id": "d20261205-c1",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "ccc1967-arnold-reagent-formylation-ethyl-diazoacetate",
+    "date": "2026-12-04"
+   },
+   "target": "CCOC(=O)C(C=O)=[N+]=[N-]"
+  },
+  {
+   "id": "d20261205-a2",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "anie2026-saponification-decarboxylation-tetraponerine",
+    "date": "2026-11-07"
+   },
+   "conditions": "NaOH (1 M, aq.); THF, rt, 1 h",
+   "start": [
+    "COC([O-])(O)C1C2CCCN2C2CCCN2C1=O"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s0a3"
+     },
+     "to": {
+      "bond": [
+       "s0a2",
+       "s0a3"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a1",
+       "s0a2"
+      ]
+     },
+     "to": {
+      "atom": "s0a1"
+     }
+    }
+   ],
+   "expected": [
+    "[O-]C(=O)C1C2CCCN2C2CCCN2C1=O",
+    "OC(=O)C1C2CCCN2C2CCCN2C1=O",
+    "C[O-].O=C(O)C1C(=O)N2CCCC2N2CCCC12"
+   ]
+  },
+  {
+   "id": "d20261205-c2",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "ccc1967-arnold-reagent-formylation-ethyl-diazoacetate",
+    "date": "2026-12-04"
+   },
+   "target": "C[N+](C)=CCl"
+  },
+  {
+   "id": "d20261205-a3",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-hantzsch-pyrrole-ethyl-2-methylpyrrole-3-carboxylate",
+    "date": "2026-11-07"
+   },
+   "conditions": "ClCH₂CHO (chloroacetaldehyde). Draw the hydrogen you need first (button H).",
+   "start": [
+    "N=C(C)C(C(=O)OCC)C(O)CCl",
+    "ClCC=O"
+   ],
+   "drawH": [
+    "s0a3"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a0"
+     },
+     "to": {
+      "atom": "h1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a3",
+       "h1"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s0a3",
+       "s0a9"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a9",
+       "s0a10"
+      ]
+     },
+     "to": {
+      "atom": "s0a10"
+     }
+    }
+   ],
+   "expected": [
+    "N=C(C)C(C(=O)OCC)=CCCl",
+    "CCOC(=O)C(=CCCl)C(C)=N.O=CC[ClH+].[OH-]"
+   ]
+  },
+  {
+   "id": "d20261205-c3",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "ccc1967-arnold-reagent-formylation-ethyl-diazoacetate",
+    "date": "2026-12-04"
+   },
+   "target": "CCOC(=O)C([N+]#N)C(Cl)N(C)C"
+  },
+  {
+   "id": "d20261205-a4",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "jacs1969-corey-saponification-iodolactonization",
+    "date": "2026-11-06"
+   },
+   "conditions": "NaOH (aq.); H₂O",
+   "start": [
+    "O=C1CC2C=CC(O1)C2COC",
+    "[OH-]"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a0"
+     },
+     "to": {
+      "atom": "s0a1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a0",
+       "s0a1"
+      ]
+     },
+     "to": {
+      "atom": "s0a0"
+     }
+    }
+   ],
+   "expected": [
+    "[O-]C1(O)CC2C=CC(O1)C2COC",
+    "OC1(O)CC2C=CC(O1)C2COC",
+    "COCC1C2C=CC1OC([O-])(O)C2"
+   ]
+  },
+  {
+   "id": "d20261205-c4",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "jacs2026-dmap-boc-protection-acetylpyrrole-ester-cc1065",
+    "date": "2026-12-04"
+   },
+   "target": "CC(C)(C)OC(=O)OC(=O)OC(C)(C)C"
+  },
+  {
+   "id": "d20261205-a5",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "jacs1969-corey-saponification-iodolactonization",
+    "date": "2026-11-06"
+   },
+   "conditions": "NaOH (aq.); H₂O",
+   "start": [
+    "[O-]C1(O)CC2C=CC(O1)C2COC"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s0a2"
+     },
+     "to": {
+      "atom": "s0a7"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a7",
+       "s0a8"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s0a8",
+       "s0a1"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a1",
+       "s0a2"
+      ]
+     },
+     "to": {
+      "atom": "s0a2"
+     }
+    }
+   ],
+   "expected": [
+    "OC1C=CC(CC(=O)[O-])C1COC",
+    "OC1C=CC(CC(=O)O)C1COC",
+    "COCC1C(O)C=CC1CC(=O)[O-]"
+   ]
+  },
+  {
+   "id": "d20261205-c5",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "jacs2026-dmap-boc-protection-acetylpyrrole-ester-cc1065",
+    "date": "2026-12-04"
+   },
+   "target": "COC(=O)c1cc(C(C)=O)cn1C(=O)OC(C)(C)C"
+  }
+ ]
+}
