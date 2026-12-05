@@ -187,10 +187,10 @@
     "problem": "jacs1969-corey-saponification-iodolactonization",
     "date": "2026-11-06"
    },
-   "conditions": "NaOH (aq.); H₂O",
+   "conditions": "CO₂, KI₃ (I₂ + KI); H₂O, 0 °C",
    "start": [
-    "O=C1CC2C=CC(O1)C2COC",
-    "[OH-]"
+    "OC1C=CC(CC(=O)[O-])C1COC",
+    "II"
    ],
    "reference": [
     {
@@ -198,25 +198,37 @@
       "lp": "s1a0"
      },
      "to": {
-      "atom": "s0a1"
+      "atom": "s0a2"
      }
     },
     {
      "from": {
       "bond": [
-       "s0a0",
-       "s0a1"
+       "s0a2",
+       "s0a3"
       ]
      },
      "to": {
-      "atom": "s0a0"
+      "atom": "s1a0",
+      "via": "s0a3"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s1a0",
+       "s1a1"
+      ]
+     },
+     "to": {
+      "atom": "s1a1"
      }
     }
    ],
    "expected": [
-    "[O-]C1(O)CC2C=CC(O1)C2COC",
-    "OC1(O)CC2C=CC(O1)C2COC",
-    "COCC1C2C=CC1OC([O-])(O)C2"
+    "OC1C2[I+]C2C(CC(=O)[O-])C1COC",
+    "OC1C2[I+]C2C(CC(=O)O)C1COC",
+    "COCC1C(O)C2[I+]C2C1CC(=O)[O-].[I-]"
    ]
   },
   {
@@ -237,49 +249,34 @@
     "problem": "jacs1969-corey-saponification-iodolactonization",
     "date": "2026-11-06"
    },
-   "conditions": "NaOH (aq.); H₂O",
+   "conditions": "CO₂, KI₃ (I₂ + KI); H₂O, 0 °C",
    "start": [
-    "[O-]C1(O)CC2C=CC(O1)C2COC"
+    "OC1C2[I+]C2C(CC(=O)[O-])C1COC"
    ],
    "reference": [
     {
      "from": {
-      "lp": "s0a2"
+      "lp": "s0a9"
      },
      "to": {
-      "atom": "s0a7"
+      "atom": "s0a4"
      }
     },
     {
      "from": {
       "bond": [
-       "s0a7",
-       "s0a8"
+       "s0a3",
+       "s0a4"
       ]
      },
      "to": {
-      "bond": [
-       "s0a8",
-       "s0a1"
-      ]
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a1",
-       "s0a2"
-      ]
-     },
-     "to": {
-      "atom": "s0a2"
+      "atom": "s0a3"
      }
     }
    ],
    "expected": [
-    "OC1C=CC(CC(=O)[O-])C1COC",
-    "OC1C=CC(CC(=O)O)C1COC",
-    "COCC1C(O)C=CC1CC(=O)[O-]"
+    "O=C1CC2C(O1)C(I)C(O)C2COC",
+    "COCC1C(O)C(I)C2OC(=O)CC12"
    ]
   },
   {

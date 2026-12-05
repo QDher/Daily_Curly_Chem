@@ -108,8 +108,8 @@
   "COC(=O)c1cc(C(C)=O)cn1C([O-])(OC(C)(C)C)[n+]1ccc(N(C)C)cc1>CN(C)c1ccncc1.COC(=O)c1cc(C(C)=O)cn1C(=O)OC(C)(C)C",
   "COC([O-])(O)C1C(=O)N2CCCC2N2CCCC12>C[O-].O=C(O)C1C(=O)N2CCCC2N2CCCC12",
   "CCOC(=O)C(C(C)=N)C(O)CCl.O=CCCl>CCOC(=O)C(=CCCl)C(C)=N.O=CC[ClH+].[OH-]",
-  "COCC1C2C=CC1OC(=O)C2.[OH-]>COCC1C2C=CC1OC([O-])(O)C2",
-  "COCC1C2C=CC1OC([O-])(O)C2>COCC1C(O)C=CC1CC(=O)[O-]"
+  "COCC1C(O)C=CC1CC(=O)[O-].II>COCC1C(O)C2[I+]C2C1CC(=O)[O-].[I-]",
+  "COCC1C(O)C2[I+]C2C1CC(=O)[O-]>COCC1C(O)C(I)C2OC(=O)CC12"
  ],
  "copies": [
   "CC(=O)OC1CC2OC(=O)CC2C1C=O",
