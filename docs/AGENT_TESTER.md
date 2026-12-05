@@ -906,7 +906,10 @@ copies would be drawn with the same strokes as the first run (ink 0.4.0 draws co
   `tester.txt`, `exit.txt`, `replay.txt`) goes into the artifact `agent-runs-<date>` (14 days; about 14 MB for four
   testers), never committed; the figures are in the job summary. Runs are dated with the New York date of the job's
   start plus 12 hours (decision 116; before, the set's date plus one day), the morning the task publishes them, also
-  when the scheduled run starts late (up to noon in New York). The scheduled task fetches the artifact with `gh api`
+  when the scheduled run starts late (up to noon in New York). A run started by hand that builds the set (a repair with
+  `rebuild`) is dated with the date of the newest daily set, the set it drew (decision 118, request R9); when it is
+  made after the day's task has run, no task takes it and only the session that started it publishes its runs, as a
+  further run of that date (`--suffix`). The scheduled task fetches the artifact with `gh api`
   (step 2b, decision 116: the newest artifact `agent-runs-DATE` created after noon in New York the day before DATE;
   before, with the GitHub MCP tools, which were not available in its sessions) and does steps 3a and 3b itself when it
   cannot. Checked from an interactive session on 2026-12-04 (list and download of the artifact); not yet from a

@@ -89,8 +89,10 @@ jobs:
   # and publishes the runs with the review page, and does these steps itself when it cannot fetch it. Runs are dated
   # with the New York date of the job's start plus 12 hours (decision 116): the morning the task publishes them, also
   # when GitHub starts the scheduled run late (up to noon in New York); before 2026-12-05 the set's date plus one day,
-  # which no longer matched the task's date once the builds started after midnight in New York. With testers_only,
-  # today in New York. A failure here does not stop the site (deploy needs only build).
+  # which no longer matched the task's date once the builds started after midnight in New York. A run started by hand
+  # (workflow_dispatch without testers_only, e.g. a repair with rebuild) is dated with the date of the newest daily set,
+  # the set it built and drew (decision 118), so that a repair in the daytime does not take the next day's date. With
+  # testers_only, today in New York. A failure here does not stop the site (deploy needs only build).
   testers:
     needs: build
     if: ${{ !cancelled() && github.event_name != 'push' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
@@ -115,11 +117,15 @@ jobs:
         id: run
         env:
           SET_DAY: ${{ needs.build.outputs.day }}
+          EVENT: ${{ github.event_name }}
         run: |
           set +e
-          if [ -n "$SET_DAY" ]; then DATE=$(TZ=America/New_York date -d '+12 hours' +%F); else DATE=$(TZ=America/New_York date +%F); fi
-          echo "date=$DATE" >> "$GITHUB_OUTPUT"
           SET=$(node -e "console.log(require('./data/daily/latest.json').date)")
+          # testers_only: today in New York; started by hand: the date of the set (decision 118); scheduled: start + 12 h
+          if [ -z "$SET_DAY" ]; then DATE=$(TZ=America/New_York date +%F)
+          elif [ "$EVENT" = "workflow_dispatch" ]; then DATE=$SET
+          else DATE=$(TZ=America/New_York date -d '+12 hours' +%F); fi
+          echo "date=$DATE" >> "$GITHUB_OUTPUT"
           echo "### Agent testers: runs of $DATE (newest daily set $SET, commit $(git rev-parse --short HEAD))" >> "$GITHUB_STEP_SUMMARY"
           status=0
           for T in $(node -e "console.log(require('./tools/agent_testers.json').rotation.join(' '))"); do

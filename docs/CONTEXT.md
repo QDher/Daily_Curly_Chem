@@ -158,7 +158,7 @@ Push to `main` deploys the site in 2 to 3 minutes (`.github/workflows/pages.yml`
   `data/problems.json` from `main` of the sites, runs `tools/make_daily.js` with the New York date, commits
   `data/daily/` when it changed, then tests and deploys. No Claude session and no secret is involved. Then the job
   `testers` runs the agent testers on the set just built and keeps their outputs as the artifact `agent-runs-<date>`
-  (decision 72; dated with the New York date of the job's start plus 12 hours, decision 116; the scheduled task
+  (decision 72; dated with the New York date of the job's start plus 12 hours, decision 116, a run started by hand by the date of the set it built, decision 118; the scheduled task
   "Daily tester" fetches it with `gh api`, reports and publishes them). Local run:
   `node tools/make_daily.js --onepot FILE --namerxn FILE [--date YYYY-MM-DD] [--dry]` (about 1 minute).
 - Page (user request of 2026-11-16): the intro has a day selection (earlier and later buttons, list of the days
