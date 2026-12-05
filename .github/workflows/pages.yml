@@ -17,6 +17,10 @@ on:
         description: 'Only the agent testers (no daily set, no site); their runs are dated today in New York'
         type: boolean
         default: false
+      rebuild:
+        description: 'Build the newest daily set again (only for a set that could not be published: tools/make_daily.js --rebuild)'
+        type: boolean
+        default: false
 permissions:
   contents: write
   pages: write
@@ -48,7 +52,7 @@ jobs:
           mkdir -p _in
           curl -fsSL https://raw.githubusercontent.com/QDher/Daily-organic-chemistry-puzzles/main/data/problems.json -o _in/onepot.json
           curl -fsSL https://raw.githubusercontent.com/QDher/Daily-name-reaction-puzzle/main/data/problems.json -o _in/namerxn.json
-          node tools/make_daily.js --onepot _in/onepot.json --namerxn _in/namerxn.json --date "${{ steps.day.outputs.date }}"
+          node tools/make_daily.js --onepot _in/onepot.json --namerxn _in/namerxn.json --date "${{ steps.day.outputs.date }}" ${{ (github.event_name == 'workflow_dispatch' && inputs.rebuild) && '--rebuild' || '' }}
           rm -rf _in
           if [ -n "$(git status --porcelain data/daily)" ]; then
             git config user.name "github-actions[bot]"

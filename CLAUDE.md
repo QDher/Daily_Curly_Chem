@@ -42,6 +42,8 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
 - Daily set (`tools/make_daily.js`, `src/solver.js`, `data/daily/`): built by the workflow, never by hand. A change
   of the solver rules increases `Solver.VERSION`; `node test/test_daily.js` must pass. Do not edit `data/daily/`.
   Solver 0.2.0 refuses results no single step forms (`Solver.plausible`); sets built before are not rebuilt.
+  The tool refuses an arrow task whose shown structure has an overlap; `--rebuild` (workflow input `rebuild`) builds the
+  newest set again, only when it could not be published (decision 117).
   The page lists the days from `data/daily/index.json` (written by the tool); the fixed set of `data/tasks.json`
   is shown only with `?set=standard` (tests, agent testers), not to testers.
 - Entries: from decision 67 (2026-11-26) the page sends them to the separate Worker `curly-entries` of this

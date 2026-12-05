@@ -6,9 +6,14 @@
 // clean drawing of it. Tasks already used (earlier daily sets, data/tasks.json) are not used again.
 // When fewer than 5 + 5 good tasks are left, the set of the day is empty ("no new task").
 //
-//   node tools/make_daily.js --onepot FILE --namerxn FILE [--date YYYY-MM-DD] [--out data/daily] [--dry]
+//   node tools/make_daily.js --onepot FILE --namerxn FILE [--date YYYY-MM-DD] [--out data/daily] [--dry] [--rebuild]
 //
 // FILE: data/problems.json of each site. --dry prints the result and writes nothing.
+// An arrow task is also refused when the structure the page would show for it has an overlap (an atom on a bond, two
+// bonds crossing; Scene.overlaps on the start with its hydrogens shown): the test of the shown structures would
+// fail on the set and the site would not be published (failed build of 2026-12-05).
+// --rebuild builds the set of the date again when it exists, for the newest date only: its tasks are taken out of
+// used.json first. For a set that could not be published; never for a set testers have seen.
 const fs = require('fs');
 const path = require('path');
 const initRDKit = require('@rdkit/rdkit');
@@ -29,6 +34,7 @@ function args() {
   const a = process.argv.slice(2), o = {};
   for (let i = 0; i < a.length; i++) {
     if (a[i] === '--dry') o.dry = true;
+    else if (a[i] === '--rebuild') o.rebuild = true;
     else if (a[i] === '--index') o.index = true;
     else if (a[i].startsWith('--')) o[a[i].slice(2)] = a[++i];
   }
@@ -115,6 +121,10 @@ function make(R, opt) {
         if (hit) break;
       }
       if (!hit) continue;
+      // the structure the page shows for this task (hydrogens of atoms other than carbon as atoms) must have no overlap
+      const shown = quiet(() => Tasks.showHydrogens(Tasks.startScene(R, { start: hit.start, drawH: hit.sol.drawH }), hit.sol.drawH));
+      const ov = shown ? Scene.overlaps(shown) : null;
+      if (!ov || ov.crossings.length || ov.near.length) continue;
       const startCan = hit.start.map(can).sort().join('.');
       out.push({
         key: startCan + '>' + hit.sol.result,
@@ -202,8 +212,21 @@ async function main() {
   if (o.index) { console.log('index: ' + writeIndex() + ' days'); return; }
   const date = o.date || new Date().toISOString().slice(0, 10);
   // one set per date: a second run on the same day changes nothing
-  if (!o.dry && fs.existsSync(path.join(out, date + '.json'))) { writeIndex(); console.log(date + ': already built, nothing changed'); return; }
   const usedFile = path.join(out, 'used.json');
+  if (!o.dry && fs.existsSync(path.join(out, date + '.json'))) {
+    if (!o.rebuild) { writeIndex(); console.log(date + ': already built, nothing changed'); return; }
+    const dated = fs.readdirSync(out).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
+    if (dated[dated.length - 1] !== date + '.json') { console.log(date + ': not the newest set, not rebuilt'); return; }
+    // the tasks of that set are the last ones added to used.json
+    const old = JSON.parse(fs.readFileSync(path.join(out, date + '.json'), 'utf8'));
+    const u = JSON.parse(fs.readFileSync(usedFile, 'utf8'));
+    const nA = old.tasks.filter((t) => t.type === 'T1').length, nC = old.tasks.filter((t) => t.type === 'T2').length;
+    if (nA) u.arrows.splice(-nA);
+    if (nC) u.copies.splice(-nC);
+    fs.writeFileSync(usedFile, JSON.stringify(u, null, 1) + '\n');
+    fs.unlinkSync(path.join(out, date + '.json'));
+    console.log(date + ': set removed (' + nA + ' arrow tasks, ' + nC + ' structures), built again');
+  }
   const used = fs.existsSync(usedFile) ? JSON.parse(fs.readFileSync(usedFile, 'utf8')) : { arrows: [], copies: [] };
   // the tasks of the fixed set are not used again
   const fixed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'tasks.json'), 'utf8'));

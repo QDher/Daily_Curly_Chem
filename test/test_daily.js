@@ -104,6 +104,11 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
   });
 
   test('daily set: the same input gives the same set; used tasks are not given again', () => {
+    // an arrow task whose shown structure has an overlap is refused by the tool (failed build of 2026-12-05)
+    for (const k of first.tasks.filter((x) => x.type === 'T1')) {
+      const ov = Scene.overlaps(Tasks.showHydrogens(Tasks.startScene(R, k), k.drawH));
+      if (ov.crossings.length || ov.near.length) throw new Error('overlap in the shown structure of ' + k.id);
+    }
     const again = Daily.make(R, Object.assign({}, base, { arrows: 3, copies: 6 }));
     eq(JSON.stringify(again.tasks), JSON.stringify(first.tasks), 'deterministic');
     const next = Daily.make(R, Object.assign({}, base, { arrows: 3, copies: 6, used: first.keys }));
