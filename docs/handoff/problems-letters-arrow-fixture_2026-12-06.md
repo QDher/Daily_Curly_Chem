@@ -166,3 +166,7 @@ entries"; the review page has no view of the letter entries.
 
 Added the same day (decision 132): a letter set on its own link, `?set=letters-1` (20 letter tasks, two per element),
 done in addition to the daily sets; page 0.19.0 shows a one-off set marked `alone` without the list of days.
+
+First letters (decision 133): the set `letters-1` was drawn by `4f7c82a3` on 2026-12-06: 67 letters, 5 to 8 per symbol.
+Its entries were sent under the other tester's label (the browser held that code) and were corrected in the entry
+store. Before a tester draws on a device another tester used: "Switch tester" on the page.
