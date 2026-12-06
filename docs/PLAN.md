@@ -129,7 +129,7 @@ problem than image recognition.
 | Version | Method | Needs |
 |---|---|---|
 | R0 (test run) | geometry: strokes cut at corners into segments = bonds; close endpoints merged = atoms; parallel close segments = double or triple bond; small strokes near a vertex = label, matched against templates (N, O, S, P, F, Cl, Br, I, H, B, Si, +, −) with a point-cloud recognizer; unrecognized label → the user picks the element. Structure, arrow and erase are explicit modes | no training, no API call; runs in the page |
-| R1 (optional cross-check) | the ink as an image to the Claude API, fixed JSON output (graph), through the feedback Worker (API key as Worker secret, limit per visitor and day) | API cost; accuracy to be measured |
+| R1 (optional cross-check; not pursued, decision 127 of 2026-12-06: the recognizer of the page stays the only reader of testers' drawings) | the ink as an image to the Claude API, fixed JSON output (graph), through the feedback Worker (API key as Worker secret, limit per visitor and day) | API cost; accuracy to be measured |
 | R2 (after data collection) | model trained on (strokes, confirmed graph) pairs; pre-training on synthetic ink (published structures redrawn with jitter) and on open hand-drawn recognition work (DECIMER hand-drawn, ChemPix; not reviewed here); also learns stroke type (structure, arrow, label), which removes the modes | collected pairs; GPU (Nibi) |
 
 In the modes of R0 every stroke carries its type, so the test run already yields labelled strokes for R2.
@@ -300,6 +300,11 @@ for phase 3. Its entries (people, and judged agent entries below) are the data f
   repositories (identical files, as `src/chemkey.js`) and added by `src/build.js` as an optional step after the
   product is found; the daily pages do not load code from the test-run site.
 - Testers: 3 to 5, with at least one mouse and one touch screen or stylus, and at least two declared levels.
+- Verified problems (decision 128, 2026-12-06): no chemist has checked a problem; a problem counts as verified when at
+  least 3 different visitors of its site found the product without showing the answer and no remark says the problem
+  is wrong (`node tools/verified.js`, `data/problem_notes.json`). A species of a problem task carries where its
+  structure comes from (`origin`) when the paper of the problem was read. Labels made from answers are kept apart by
+  both: verified or not, and origin.
 - Tasks (about 14, from published problems of both sites, none of which is marked verified yet: the steps used are
   reviewed first; about 20 minutes):
 

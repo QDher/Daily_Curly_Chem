@@ -54,6 +54,15 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   loses its accepted reading at the first rank and a held-out fixture gains one. When a readings version is tuned on
   a fixture, set its entry in `TUNED` of `tools/measure_arrows.js`. A rule that asks testers to draw in a certain way
   is not judged on entries drawn before they were told it (decision 126).
+- Verified problems (decision 128): a problem of the sites counts as verified when at least 3 visitors found its
+  product without showing the answer and no remark says the problem is wrong (`node tools/verified.js`); the status is
+  computed when it is needed, never stored with a set. A session reads the remarks only to list in
+  `data/problem_notes.json` the problems they say are wrong (problem and part, never the text) and to move
+  `readUpTo`. The `verified` flag, the pages and the prompts of the two sites are not changed from here. A species of
+  a problem task carries `origin` (paper, paper text, established mechanism) when the paper of its problem was read
+  (`tools/make_daily.js --candidates`, from `data/candidates.json` of the One-Pot repository); nothing is guessed.
+- The recognizer of the page is the only reader of testers' drawings (decision 127): no engine and no model reading
+  the ink as an image is added to evaluate them.
 - `src/chemkey.js` is the file of the two daily sites, copied unchanged (decision 124): never edit it here; a change
   is made in the sites first, then copied, and the SHA-256 in `test/test_tasks.js` is updated.
 - Stage 3 (decision 123): on the daily sites the curly interface will be an optional step after the product is

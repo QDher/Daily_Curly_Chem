@@ -1,0 +1,21 @@
+{
+ "note": "Problems of the two daily sites that a visitor's remark says are wrong (decision 128): read by a session from the remarks that the Worker's feedback_export returns. Only the problem and the part concerned are kept, never the text of a remark. readUpTo: remarks made up to this time were read; tools/verified.js does not count a problem with a later remark as verified. A session that reads the remarks again adds the problems concerned and moves readUpTo.",
+ "readUpTo": "2026-12-06T16:29:18.000Z",
+ "wrong": [
+  {
+   "site": "onepot",
+   "problem": "jacs2026-dibal-hemiacetal-hwe-olefination-rhabdobranin",
+   "part": "intermediates"
+  },
+  {
+   "site": "onepot",
+   "problem": "anie2026-claisen-condensation-cyclodehydration-chromone-chaetosemin",
+   "part": "mechanism"
+  },
+  {
+   "site": "namerxn",
+   "problem": "smn-knorr-pyrazole-3-5-dimethylpyrazole",
+   "part": "intermediates"
+  }
+ ]
+}

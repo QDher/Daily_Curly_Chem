@@ -9,9 +9,14 @@
 // LETTERS below and are checked here. A problem already used is not used again; the letter structures of an element
 // come back once all of them were used. Fewer than 2 problems left: the set has 1 or none, and the letter tasks.
 //
-//   node tools/make_daily.js --onepot FILE --namerxn FILE [--date YYYY-MM-DD] [--out data/daily] [--dry] [--rebuild]
+//   node tools/make_daily.js --onepot FILE --namerxn FILE [--candidates FILE] [--date YYYY-MM-DD] [--out data/daily]
+//                            [--dry] [--rebuild]
 //
 // FILE: data/problems.json of each site. --dry prints the result and writes nothing.
+// --candidates: data/candidates.json of the One-Pot repository (decision 128). A species of a problem made from a
+// paper that was read then carries where its structure comes from (origin: "paper", "paper text" or "established
+// mechanism", as recorded when the paper was read). Without the file, or for a structure it does not hold, a
+// species has no origin: nothing is guessed.
 // An arrow task is also refused when the structure the page would show for it has an overlap (an atom on a bond, two
 // bonds crossing; Scene.overlaps on the start with its hydrogens shown): the test of the shown structures would
 // fail on the set and the site would not be published (failed build of 2026-12-05).
@@ -25,6 +30,7 @@ const Solver = require('../src/solver.js');
 const Recognize = require('../src/recognize.js');
 const Ink = require('../src/ink.js');
 const Tasks = require('../src/tasks.js');
+const ChemKey = require('../src/chemkey.js');
 
 const N_ARROWS = 5, N_COPIES = 5;
 // From 2026-12-06 (decisions 120 and 121) a daily set holds problems to work through with arrows (puzzle tasks, T5)
@@ -61,6 +67,23 @@ function args() {
     else if (a[i].startsWith('--')) o[a[i].slice(2)] = a[++i];
   }
   return o;
+}
+
+// Where the structures of a problem come from (decision 128): per "site/problem id", the intermediates and the
+// product of the sequences read in a paper (data/candidates.json of the One-Pot repository: sequences with problemId
+// and details). The product of a sequence read is a compound of the paper.
+const ORIGINS = ['paper', 'paper text', 'established mechanism'];
+function originsOf(doc) {
+  const out = {};
+  const list = doc && doc.candidates ? (Array.isArray(doc.candidates) ? doc.candidates : Object.values(doc.candidates)) : [];
+  for (const c of list) for (const q of (c && c.sequences) || []) {
+    if (!q || !q.problemId || !q.details) continue;
+    const key = 'onepot/' + q.problemId;
+    const rows = out[key] || (out[key] = []);
+    for (const im of q.details.intermediates || []) if (im && typeof im.smiles === 'string' && ORIGINS.includes(im.source)) rows.push({ smiles: im.smiles, origin: im.source });
+    if (q.details.product && typeof q.details.product.smiles === 'string') rows.push({ smiles: q.details.product.smiles, origin: 'paper' });
+  }
+  return out;
 }
 
 function setsOf(file) {
@@ -194,6 +217,22 @@ function make(R, opt) {
     }
     if (!ok(p.product.smiles)) return null;
     species.push({ name: 'product', forms: [p.product.smiles] });
+    // where each structure comes from, when the paper of the problem was read (decision 128): the same structure
+    // as written, else the same species for the sites' comparison (src/chemkey.js)
+    const known = (opt.origins && opt.origins[e.site + '/' + p.id]) || [];
+    if (known.length) {
+      const safe = (fn) => { try { return quiet(fn); } catch (x) { return null; } };
+      const rows = known.map((k) => ({ origin: k.origin, can: safe(() => Scene.canonicalSmiles(R, k.smiles)), info: safe(() => ChemKey.speciesInfo(R, k.smiles)) }));
+      for (const sp of species) {
+        const cans = sp.forms.map((f) => safe(() => Scene.canonicalSmiles(R, f)));
+        let hit = rows.find((k) => k.can && cans.includes(k.can));
+        if (!hit) {
+          const infos = sp.forms.map((f) => safe(() => ChemKey.speciesInfo(R, f))).filter(Boolean);
+          hit = rows.find((k) => k.info && infos.some((d) => safe(() => ChemKey.matches(d, k.info))));
+        }
+        if (hit) sp.origin = hit.origin;
+      }
+    }
     let base = quiet(() => Tasks.startScene(R, { start }));
     if (!base) return null;
     const ov = Scene.overlaps(Tasks.showHydrogens(base, []));
@@ -326,7 +365,7 @@ function supply(R, opt) {
 
 async function main() {
   const o = args();
-  if (!o.index && (!o.onepot || !o.namerxn)) { console.log('usage: node tools/make_daily.js --onepot FILE --namerxn FILE [--date YYYY-MM-DD] [--out data/daily] [--dry] | --index [--out data/daily]'); process.exit(2); }
+  if (!o.index && (!o.onepot || !o.namerxn)) { console.log('usage: node tools/make_daily.js --onepot FILE --namerxn FILE [--candidates FILE] [--date YYYY-MM-DD] [--out data/daily] [--dry] | --index [--out data/daily]'); process.exit(2); }
   const R = await initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rdkit')), f) });
   const out = o.out || path.join(__dirname, '..', 'data', 'daily');
   // index.json: the days that have a set, oldest first, with task counts (day selection of the page)
@@ -368,7 +407,10 @@ async function main() {
   const fixed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'tasks.json'), 'utf8'));
   const base = { arrows: used.arrows.slice(), copies: used.copies.slice(), puzzles: used.puzzles.slice(), letters: used.letters.slice() };
   for (const t of fixed.tasks) if (t.target) base.copies.push(Scene.canonicalSmiles(R, t.target));
-  const r = make(R, { onepot: setsOf(o.onepot), namerxn: setsOf(o.namerxn), date, used: base });
+  // sources of the structures (decision 128): a file that is missing or unreadable gives no origin and stops nothing
+  let origins = {};
+  if (o.candidates) { try { origins = originsOf(JSON.parse(fs.readFileSync(o.candidates, 'utf8'))); } catch (x) { console.log('candidates not read (' + x.message + '): no origin written'); } }
+  const r = make(R, { onepot: setsOf(o.onepot), namerxn: setsOf(o.namerxn), date, used: base, origins });
   const doc = {
     date,
     note: r.tasks.length ? 'Daily set built by tools/make_daily.js: problems to work through with arrows (T5, at most ' + N_PUZZLES + ', as many as the problems of the sites give) and letter tasks (T6).' : 'No new task.',
@@ -390,5 +432,5 @@ async function main() {
   writeIndex();
 }
 
-module.exports = { make, supply, eligible, setsOf, N_ARROWS, N_COPIES, N_PUZZLES, N_LETTERS, LETTERS, LETTER_ORDER };
+module.exports = { make, supply, eligible, setsOf, originsOf, ORIGINS, N_ARROWS, N_COPIES, N_PUZZLES, N_LETTERS, LETTERS, LETTER_ORDER };
 if (require.main === module) main();
