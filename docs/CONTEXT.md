@@ -361,6 +361,7 @@ Common to both:
 - From 2026-12-06 (decision 131): no agent drawing (scheduled task "Daily tester" disabled, workflow job `testers`
   only by hand); the daily set holds 10 letter tasks only (page 0.18.0: `repeat`, `shouldRead`); arrows and problems
   on hold; order of the work in `docs/PLAN.md`, end of section F.
+- One-off letter set of 2026-12-06 (decision 132): `?set=letters-1`, 20 letter tasks, shown alone (page 0.19.0).
 - Every published problem has `"verified": false` (2026-11-13): structures taken from them are not chemist-checked.
   From 2026-12-06 (decisions 128 and 129) a problem counts as verified by its visitors, and the sites set the flag
   themselves (`src/verified.py` there, step 3d of their scheduled tasks): 19 of 93 One-Pot and 2 of 34 Name Reaction

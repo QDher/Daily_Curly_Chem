@@ -1,0 +1,128 @@
+{
+ "name": "letters-1",
+ "title": "Letters: 20 small structures",
+ "alone": true,
+ "note": "One-off set of 2026-12-06 (decision 132), opened with ?set=letters-1: 20 letter tasks (T6), two per element of the page’s buttons other than carbon, taken from the end of each line of LETTERS in tools/make_daily.js so that the daily sets of the coming days give other structures. Done in addition to the daily sets, to start the collection of handwritten letters. alone: the page shows this set by itself, without the list of days (decision 113).",
+ "tasks": [
+  {
+   "id": "let1-l01",
+   "type": "T6",
+   "element": "N",
+   "target": "CCC=NC"
+  },
+  {
+   "id": "let1-l02",
+   "type": "T6",
+   "element": "S",
+   "target": "CC(C)SC(C)C"
+  },
+  {
+   "id": "let1-l03",
+   "type": "T6",
+   "element": "P",
+   "target": "CP1CCCC1"
+  },
+  {
+   "id": "let1-l04",
+   "type": "T6",
+   "element": "F",
+   "target": "FC1CCCC1"
+  },
+  {
+   "id": "let1-l05",
+   "type": "T6",
+   "element": "Cl",
+   "target": "ClC1CCCC1"
+  },
+  {
+   "id": "let1-l06",
+   "type": "T6",
+   "element": "Br",
+   "target": "BrC1CCCC1"
+  },
+  {
+   "id": "let1-l07",
+   "type": "T6",
+   "element": "I",
+   "target": "IC1CCCC1"
+  },
+  {
+   "id": "let1-l08",
+   "type": "T6",
+   "element": "B",
+   "target": "Bc1ccccc1"
+  },
+  {
+   "id": "let1-l09",
+   "type": "T6",
+   "element": "Si",
+   "target": "CC[Si](C)(CC)CC"
+  },
+  {
+   "id": "let1-l10",
+   "type": "T6",
+   "element": "O",
+   "target": "CC(C)=O"
+  },
+  {
+   "id": "let1-l11",
+   "type": "T6",
+   "element": "N",
+   "target": "Nc1ccccc1"
+  },
+  {
+   "id": "let1-l12",
+   "type": "T6",
+   "element": "S",
+   "target": "CSc1ccccc1"
+  },
+  {
+   "id": "let1-l13",
+   "type": "T6",
+   "element": "P",
+   "target": "Pc1ccccc1"
+  },
+  {
+   "id": "let1-l14",
+   "type": "T6",
+   "element": "F",
+   "target": "C=CCF"
+  },
+  {
+   "id": "let1-l15",
+   "type": "T6",
+   "element": "Cl",
+   "target": "C=CCCl"
+  },
+  {
+   "id": "let1-l16",
+   "type": "T6",
+   "element": "Br",
+   "target": "C=CCBr"
+  },
+  {
+   "id": "let1-l17",
+   "type": "T6",
+   "element": "I",
+   "target": "C=CCI"
+  },
+  {
+   "id": "let1-l18",
+   "type": "T6",
+   "element": "B",
+   "target": "CCC[B-](C)(C)C"
+  },
+  {
+   "id": "let1-l19",
+   "type": "T6",
+   "element": "Si",
+   "target": "C[Si]1(C)CCCC1"
+  },
+  {
+   "id": "let1-l20",
+   "type": "T6",
+   "element": "O",
+   "target": "C=CCO"
+  }
+ ]
+}

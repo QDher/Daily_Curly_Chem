@@ -354,7 +354,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.waitForSelector('#result:not([hidden])');
     await page.click('#yes');
     const e = await page.evaluate(() => window.__entries[window.__entries.length - 1]);
-    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.18.0', 'page version');
+    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.19.0', 'page version');
     // the entry replays: the stored strokes give the stored readings
     const again = await page.evaluate((en) => {
       const out = Readings.read(en.scene, en.strokes.map((st) => ({ start: st.points[0], end: st.points[st.points.length - 1], points: st.points })));
@@ -657,7 +657,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.click('#r-no');
     let e = await page.evaluate(() => window.__entries[0]);
     eq(e.accepted, false); eq(e.shown.match, false, 'shown: differs'); eq(e.shown.differences.includes('1 Br missing'), true, 'differences recorded');
-    eq(e.versions.page, '0.18.0', 'page version');
+    eq(e.versions.page, '0.19.0', 'page version');
     // the structure itself
     await page.evaluate((ink) => ink.forEach((pts) => window.__app.input.addInk(pts)), inkFor(tgt, 1));
     await page.click('#read');
@@ -1316,6 +1316,25 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     eq(await p2.isHidden('#copy-how'), true, 'fixed line left out when the task has its own');
     await p2.selectOption('#step', { index: 1 });
     eq(await p2.textContent('#instr'), set2.tasks[1].text, 'instruction of the second task');
+    // a set marked alone (page 0.19.0, decisions 113 and 132): shown by itself, no list of days, nothing of the daily page
+    const p0 = await go('?set=pen-check');
+    eq(await p0.isVisible('#daily-info') && await p0.isVisible('#intro-days') && await p0.isHidden('#intro-set'), true, 'a set not marked alone keeps the days beside it');
+    const p3 = await go('?set=letters-1');
+    const set3 = require('../data/sets/letters-1.json');
+    eq(set3.alone, true, 'set marked alone');
+    eq(await p3.isVisible('#start-set'), true, 'button of the set');
+    eq(await p3.textContent('#start-set'), 'Start: ' + set3.title, 'title on the button');
+    for (const id of ['#daybar', '#daily-info', '#start-daily', '#intro-days', '#start']) eq(await p3.isHidden(id), true, id + ' not shown');
+    eq(await p3.isVisible('#intro-set'), true, 'line about the set');
+    await p3.click('#start-set');
+    eq(await p3.locator('#step option').count(), set3.tasks.length, 'tasks of the set');
+    eq(await p3.evaluate(() => window.__app.tasks.every((x) => x.type === 'T6')), true, 'letter tasks only');
+    eq(await p3.isVisible('#keep'), true, 'record button'); eq(await p3.isVisible('#refuse-wrap'), true, 'tick');
+    eq(await p3.isHidden('#atoms'), true, 'no row of atoms'); eq(await p3.isVisible('#target-wrap'), true, 'structure shown');
+    eq(await p3.textContent('#to-days'), 'Back to the start', 'no word about days');
+    await p3.click('#to-days');
+    for (const id of ['#daybar', '#daily-info', '#start-daily', '#intro-days']) eq(await p3.isHidden(id), true, id + ' not shown after coming back');
+    eq(await p3.isVisible('#start-set'), true, 'button of the set again');
     eq(await (await go('')).isHidden('#start-set'), true, 'no button without the parameter');
     eq(await (await go('?set=no-such-set')).isHidden('#start-set'), true, 'no button for an unknown set');
   });

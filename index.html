@@ -116,7 +116,8 @@ pre { overflow-x: auto; font-size: 12px; background: var(--bg); border: 1px soli
       <button id="start" hidden>Start the standard set</button>
       <button id="start-set" hidden></button>
     </div>
-    <p class="muted">Each day: up to 2 problems to work through with arrows, and 5 small structures to copy with a letter written by hand; the sets of Saturday and Sunday are listed from Monday. Earlier days stay available in the list (before 7 December 2026: 5 arrow tasks and 5 structures to copy). You can skip a task with &ldquo;Next task&rdquo;.</p>
+    <p class="muted" id="intro-days">Each day: 10 small structures to copy with a letter written by hand; each can be drawn several times. The sets of Saturday and Sunday are listed from Monday. Earlier days stay available in the list (before 7 December 2026: 5 arrow tasks and 5 structures to copy). You can skip a task with &ldquo;Next task&rdquo;.</p>
+    <p class="muted" id="intro-set" hidden>Small structures to copy with a letter written by hand; each can be drawn several times. You can skip a task with &ldquo;Next task&rdquo;.</p>
     <p class="muted" id="intro-data"></p>
     <p id="intro-msg" role="status"></p>
     <div class="row">
@@ -435,7 +436,7 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   // 0.17.0 (2026-12-06, decision 124): in a problem, a structure submitted counts as a species of the problem when
   // one of its molecules is that species, also as a tautomer or in another protonation state (the comparison of the
   // daily sites, src/chemkey.js); recorded as submitted.equivalent when it is not the species as written.
-  const PAGE = '0.18.0';
+  const PAGE = '0.19.0';
   const HELP = {
     arrow: 'Drag from a lone pair (the atom) or a bond to an atom, a bond, or the space between two atoms. Hydrogens on O, N and other atoms that are not carbon are shown with their bond. Hydrogens on carbon are used only when drawn (button H). From a bond to a distant atom: draw the arrow through the atom of that bond that forms the new bond (it gets a green ring).',
     draw: 'Draw bonds as lines. For atoms other than carbon: choose one in the row above and click where it goes (it snaps to the end of a bond), or with a mouse point at the place and type its letters (B then r for Br; + and \u2212 for charges), or right-click the place and type the symbol in the box (Br, N+, O-), then Enter. Letters written by hand are also read, less reliably.',
@@ -1119,7 +1120,16 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   };
   $('start').onclick = () => begin(data.tasks);
   $('start').hidden = !showStandard;
-  // the one-off set of the address (?set=<name>), offered beside the days to those given the link
+  // the one-off set of the address (?set=<name>), offered beside the days to those given the link. A set marked
+  // "alone" (page 0.19.0, decisions 113 and 132) is shown by itself: no list of days and nothing of the daily page.
+  let alone = false;
+  function soloScreen() {
+    for (const id of ['daybar', 'daily-info', 'start-daily', 'intro-days']) $(id).hidden = true;
+    $('intro-set').hidden = false;
+    $('start-set').classList.add('primary');
+    $('to-days').textContent = 'Back to the start';
+    $('to-days').title = 'Back to the start of this set';
+  }
   if (oneOff) {
     try {
       const r = await fetch('data/sets/' + setName + '.json', { cache: 'no-store' });
@@ -1128,6 +1138,7 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
         $('start-set').textContent = 'Start: ' + (extra.title || setName);
         $('start-set').hidden = false;
         $('start-set').onclick = () => begin(extra.tasks);
+        alone = extra.alone === true;
       }
     } catch (e) { /* no such set: only the days are offered */ }
   }
@@ -1162,10 +1173,12 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
     $('start-daily').hidden = !d;
     $('day-prev').disabled = $('day').selectedIndex <= 0;
     $('day-next').disabled = $('day').selectedIndex >= $('day').options.length - 1;
+    if (alone) soloScreen();
   };
   fillDays();
   showDay();
   $('daybar').hidden = $('day').options.length < 2 && !days.length;
+  if (alone) soloScreen();
   $('day').onchange = () => { say('intro-msg', ''); showDay(); };
   $('day-prev').onclick = () => { $('day').selectedIndex -= 1; showDay(); };
   $('day-next').onclick = () => { $('day').selectedIndex += 1; showDay(); };

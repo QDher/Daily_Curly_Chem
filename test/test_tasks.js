@@ -142,15 +142,21 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     eq(Math.hypot(Math.cos(tp) * 0.36 - 0, Math.sin(tp) * 0.36 + 0.9) >= 0.8, true, 'pair clear of the other atom');
   });
 
-  test('one-off sets (data/sets): copies only, unique ids, every structure to copy is valid and has a layout', () => {
+  test('one-off sets (data/sets): copies or letter tasks only, unique ids, every structure to copy is valid and has a layout', () => {
     const fs = require('fs');
     const dir = path.join(__dirname, '..', 'data', 'sets');
     for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => x.endsWith('.json')) : []) {
       const set = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
       eq(set.name + '.json', f, 'name of ' + f);
       eq(new Set(set.tasks.map((t) => t.id)).size, set.tasks.length, 'ids of ' + f);
+      if (set.alone !== undefined && set.alone !== true) throw new Error(f + ': alone');
       for (const t of set.tasks) {
-        eq(t.type, 'T2', t.id);
+        if (t.type !== 'T2' && t.type !== 'T6') throw new Error(f + ' ' + t.id + ': type ' + t.type);
+        if (t.type === 'T6') {
+          // a letter task: one element other than carbon, named by the task
+          const els = [...new Set(Scene.fromSpecies(R, t.target.split('.')).atoms.map((a) => a.el).filter((el) => el !== 'C'))];
+          if (els.length !== 1 || els[0] !== t.element) throw new Error(f + ' ' + t.id + ': element ' + t.element + ', structure holds ' + els.join(','));
+        }
         if (t.atoms !== undefined && t.atoms !== 'buttons' && t.atoms !== 'hand') throw new Error(f + ' ' + t.id + ': atoms ' + t.atoms);
         if (t.text !== undefined && (typeof t.text !== 'string' || t.text.length < 10 || t.text.length > 200)) throw new Error(f + ' ' + t.id + ': text');
         const sc = Scene.fromSpecies(R, t.target.split('.'));

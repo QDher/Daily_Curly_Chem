@@ -164,3 +164,5 @@ names what differs), not built yet; (4) a new agent ink from the correct drawing
 Not done: the count of letters per symbol is not shown to the testers or reported by the scheduled task "Daily curly
 entries"; the review page has no view of the letter entries.
 
+Added the same day (decision 132): a letter set on its own link, `?set=letters-1` (20 letter tasks, two per element),
+done in addition to the daily sets; page 0.19.0 shows a one-off set marked `alone` without the list of days.
