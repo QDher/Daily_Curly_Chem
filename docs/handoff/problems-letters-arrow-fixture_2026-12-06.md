@@ -88,9 +88,63 @@ Worker, the two scheduled tasks and their prompts, the two site repositories.
 | 1 | Stage 3 is the optional step after the product is found; Ketcher stays | decision 123; open: B41 (does the problem task of the test page show the product) and coverage as a criterion |
 | 2 | A structure counts as a species when one molecule is that species, also as a tautomer or in another protonation state (the sites' `src/chemkey.js`, page 0.17.0); only the reagents that hold a carbon are drawn (18 of 94 problems qualify) | decision 124; open: a proton handed over inside one molecule (B39) |
 | 3 | No new tester for now | decision 125 |
-| 4 | Asked for more detail on what a smaller agent loop would take (a page was made); not decided | – |
+| 4 | Asked for more detail on what a smaller agent loop would take (a page was made). Then the user restated the goal of the agent task: the proposals are weighed again against it, none is applied (section 8) | decision 130; open: B44 |
 | 5 | Question answered in the session: the letter tasks collect labelled letters; the recognizer still reads letters with its templates until a reader is built and accepted on them. User, later the same day: no action on this point until the new recognizer is in; asked whether this can be enforced (answered in the session: a rule for sessions, or a test that pins the letter reading and stops the deployment when it changes; neither is in place). On hold (user, 2026-12-06): nothing is added for this point for now | B38 |
 | 6 | Question answered in the session: the engines measured in QDher/chem-structure-reading are DECIMER, MolScribe and MolParser; the reading by eye in a session (Claude reading the image) was the reference they were compared with, and was itself checked on 3 of 28 structures only. Reading the fixture drawings as images in a session is possible without any installation and not done. User, later the same day: the recognizer of the page is kept | decision 127 |
 | 7 | Question answered in the session: `candidates.json` of the One-Pot repository holds 185 intermediates with their source (104 drawn in the paper, 29 from its text, 52 from the established mechanism) for 71 sequences read; 7 of these sequences are used in problems; the 93 problems of the window keep `label` and `forms` only, none is verified. User, later the same day: a problem counts as verified when several people found the answer and no note says it is wrong; sources carried over to problems and intermediates . Then: the sites follow the rule, with 3 visitors | decisions 128 and 129 |
 | 8 | No change; a rule is not validated on entries drawn before the testers knew it | decision 126 |
+
+## 8. Agent task weighed against its goal (decision 130): proposals of the session, not decided
+
+The goal is in `docs/PLAN.md` (end of section F). The six proposals for a smaller agent loop, seen again:
+
+| Proposal of point 4 | Under the goal of decision 130 |
+|---|---|
+| 1. Daily run as a pass or fail check, no daily review | Stands, for another reason: step 1 is reached, so the plain attempts of a daily run no longer answer a question. Reviewer time goes to panels (step 2) and to reproductions (step 3) |
+| 2. Panels only on a question raised by people's failures | Reversed. Panels are the instrument of step 2 and have to cover the ink measures. Failures of people set the order of the panels, not whether one is made |
+| 3. Reviewer time on people's entries | Kept as a preparation of step 3: a drawing of a person is a reference only once its label is checked ("did the person draw the structure asked") |
+| 4. Agent ink on a fixed schedule | Stands, stronger: a training set has to be made again from a recipe, so every generated drawing records the ink version, the profile, the seed and the value of every measure |
+| 5. B13, B16, B17 closed or given a criterion | Not closed. These judgements ("should not give the structure", "misread") are examples of drawings the recognizer should refuse |
+| 6. Who | Agent side, unchanged |
+
+What the goal needs and the repository does not have:
+
+- One question and one meaning of "correct" for the reviewers, asked without showing what the drawing was meant to be.
+  The review page has several questions today ("should it have given the right structure", "was the outcome right",
+  "is the letter attached", "is it a double bond"); as training labels they have to mean one thing.
+- Boundaries: 9 measures were put on panels so far (6 of the arrow convention, 3 of copies), each alone with the others
+  at the median of people. Combinations of measures, the other elements and the bond measures (wobble, corners, ring
+  closing) have no boundary. The two reviewers agree less near a boundary (kappa 0.71, then 0.55): the share of
+  "yes" per value is a better label than one limit.
+- Step 3: checked labels on the references (294 copies, 124 arrow entries, none checked by a reviewer); the layout of
+  the person (the ink takes a scene with coordinates, so the scene read from the person's drawing can be given to
+  it: not tried); the ink measures of one drawing instead of the pooled profile.
+- The answer "drawing not valid": what the recognizer returns and from which drawings it learns it (the refused side
+  of each boundary; B13, B16, B17).
+- Measure of the result: on drawings of people only (rule already in force). The ink is fitted to two hands; how
+  human-like it is for other people cannot be measured before other people draw (decision 125 holds new testers).
+
+Side proposal of the user (not decided): the user gives a reaction sequence with every intermediate, one bond made or
+broken per structure, and the correct arrows, as the source of truth; agents reproduce it, either from the structures
+alone (they find and draw the arrows) or by drawing the structures as people do with exactly the arrows given.
+Comments of the session:
+
+- It gives what the repository lacks: arrows that a chemist wrote. The reference entries of the problem tasks are found
+  by the solver, and a model judged 95 of them: sound 50, doubtful 30, wrong 15.
+- Format: SMILES carry neither arrows nor which atom is which from one structure to the next. Either the atoms are
+  numbered the same way through the sequence (atom maps) and the arrows are written apart, or the ChemDraw file is
+  given as CDXML, which keeps the atoms, their positions and the arrows. Reading arrows from CDXML is not tried.
+- Check without a person: the arrows of a step, applied by `src/arrows.js` to its structure, must give the next
+  structure (the check `data/tasks.json` already passes).
+- One bond at a time: a concerted step (substitution in one step, elimination, pericyclic) has no species between its
+  bond changes, so one bond per structure would draw species that do not exist. One elementary step per structure,
+  with as many arrows as it has, keeps the sequence true; the interpreter and the ink handle several arrows.
+- From the structures alone: when every intermediate is given, the arrows of a step follow from comparing two
+  structures; the solver does this without chemical reasoning, and the result measures the solver against the true
+  arrows. Chemical reasoning is needed only when intermediates are left out.
+- With the arrows given: this is what the ink does today; the drawings carry true labels by construction and serve
+  step 4. For training a recognizer the label has to match the drawing; the chemistry being true matters for what
+  people will draw and for the sites.
+- The same sequences can be problem tasks for the testers, with a reference that is true (18 of 94 problems qualify
+  today and few references reach the product).
 

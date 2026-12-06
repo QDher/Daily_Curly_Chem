@@ -129,6 +129,12 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   that lists the options; choosing between readings belongs to the ranking component (C3).
 - Text shown to testers before they answer follows the content rules of the site repositories (no reaction names,
   no mechanism words).
+- Goal of the agent task (decision 130; `docs/PLAN.md`, end of section F): agents draw human-like structures and
+  arrows, flawed ones included, for a very large training set of the recognizer of the page (structures, arrows,
+  later letters, and the answer "drawing not valid"). Step 1 (human-like and correct) is reached, step 2
+  (boundaries of what reviewers accept) is in progress, step 3 (reproductions of people's drawings) and step 4
+  (whole mechanisms held to be true) follow. Judgements of reviewers are labels for that set; they are not judged by
+  what they gain for the rule-based recognizer.
 - Agent testers (john0002, john0003, ...; `docs/AGENT_TESTER.md`, `tools/agent_testers.json`): synthetic entries,
   never tester data, never counted with entries of people, never committed. Never reuse a name or change the seed
   or traits of a tester that has run; a change of `tools/agent_ink.js` increases its `VERSION` and is followed by

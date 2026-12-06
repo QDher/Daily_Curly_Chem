@@ -12,6 +12,31 @@ Files: `tools/agent_testers.json` (testers and rotation), `tools/agent_ink.js` (
 `tools/agent_convention_sheet.js` (reviewer sheet of the arrow convention, written to `tools/agent_convention_sheet.html`),
 `docs/AGENT_TASK_PROMPT.md` (prompt of the scheduled task), `console/` (Console resources, not used).
 
+## Goal
+
+Goal of the agent task (user, 2026-12-06, decision 130). Main goal: agents draw structures and arrows as people do,
+with the variation and the imperfections of people, so that some drawings are not correct; these drawings make a very
+large training set for the recognizer of structures and arrows. Reason: the recognizers of hand-drawn structures that
+exist are heavy (hundreds of MB to 1 GB) and read no arrows. The recognizer to train is an evolution of the one of the
+page, runs in the page if possible, and takes over the reading of letters. It must be able to answer "drawing not
+valid" instead of always giving a structure: drawings judged not correct are kept as examples of that answer.
+
+| Step | Content | State on 2026-12-06 |
+|---|---|---|
+| 1 | Agents draw structures and arrows that reviewers judge human-like and correct | reached (user) |
+| 2 | Agents vary the ink on purpose and reviewers judge each drawing correct or not: what is always accepted, what is always refused, and where the boundary lies | in progress (user) |
+| 3 | Drawings of people from this page are the references: agents reproduce them with variations inside the limits of step 2; reviewers judge both that the reproduction shows the same structure and arrows and that it looks drawn by a person | not started |
+| 4 | Agents draw structures and arrows of whole mechanisms, on mechanisms held to be true and correct | long term |
+
+Agents are the present scripted testers for now. Note: finding the arrows of a step from its structures alone may
+need chemical reasoning, which these testers do not have. The proposals of 2026-12-06 for a smaller agent loop were
+weighed against what the judgements gained for the rule-based recognizer; they are to be weighed again against this
+goal and none is applied.
+
+Open after this decision (board B44): one question and one meaning of "correct" for the reviewers, since the
+judgements become training labels; the list of ink measures with a known boundary; what step 3 needs (checked
+labels of the references, the layout of the person, the ink measures of one drawing).
+
 ## What the data are and are not
 
 - **Synthetic.** A model has no hand: the ink is made by code from the intended arrows or structure, with noise
