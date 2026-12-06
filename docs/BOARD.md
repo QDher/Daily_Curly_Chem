@@ -31,7 +31,7 @@ Last updated: 2026-12-06 (people side, sixth update of the day: decision 131 of 
 
 | Files | Side | What | Since | Until |
 |---|---|---|---|---|
-| – | – | none in progress | – | – |
+| `index.html`, `data/sets/letters-1.json`, tests | people side | A letter set on its own link (`?set=letters-1`), asked by the user on 2026-12-06 in addition to the daily sets; the page shows such a set alone, without the list of days; page 0.19.0 | 2026-12-06 | the same day |
 
 Note (people side, 2026-12-06, decision 131): pushed and finished. Shared files changed: `index.html` (page 0.18.0: letter task with `repeat` and `shouldRead`, a tick beside "Record drawing"); `tools/make_daily.js` (defaults `DAILY`: no problem, 10 letter tasks; boron in `LETTERS`); `.github/workflows/pages.yml` (job `testers` only by hand). The scheduled task "Daily tester" is disabled. `tools/agent_tester.js`, the review data and the review page are not changed; their tests still run in `npm run check` on a set with problems asked for explicitly.
 
