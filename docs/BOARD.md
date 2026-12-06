@@ -31,7 +31,7 @@ Last updated: 2026-12-06 (people side, fifth update of the day: decision 130 of 
 
 | Files | Side | What | Since | Until |
 |---|---|---|---|---|
-| – | – | none in progress | – | – |
+| `index.html`, `tools/make_daily.js`, `.github/workflows/pages.yml`, tests | people side | Decision of the user of 2026-12-06 (to be logged as 131): agent drawing stopped; the daily set holds letter tasks only (10, no problem); letter task with "Draw again" and a tick "should not be recognized"; page 0.18.0 | 2026-12-06 | the same day |
 
 Note (people side, 2026-12-06, decision 129): pushed and finished. No shared file of the page changed. Removed here: `tools/verified.js`, `data/problem_notes.json` (the rule now runs in the site repositories). The site repositories were changed by this session at the user's request (script, validator check, rules, prompts of both scheduled tasks, first application of the rule); nothing of the curly modules went there.
 
