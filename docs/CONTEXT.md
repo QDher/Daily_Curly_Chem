@@ -28,6 +28,11 @@ hold at most 2 problems to work through with arrows (T5) and 5 letter tasks (T6)
 copies; people's arrows have a fixture (`test/fixtures/arrows_2026-12-04.json`) and a measure
 (`node tools/measure_arrows.js`). Section "Daily set" below; `docs/handoff/problems-letters-arrow-fixture_2026-12-06.md`.
 
+Page 0.17.0 (2026-12-06, decisions 123 to 126): a structure of a problem is compared as on the daily sites
+(`src/chemkey.js`, copied unchanged: one molecule that is the species, tautomers and protonation left out); only the
+reagents that hold a carbon are on the canvas; stage 3 is an optional step after the product is found (Ketcher
+stays); no new tester for now; a rule told to testers is not judged on entries drawn before it.
+
 ## What a new session does not have
 
 - The tester codes: only their hashes are here. A session uses its own code from the environment variable
@@ -126,7 +131,7 @@ Console resources of the agent testers, not used),
 
 ```bash
 npm ci && npm run setup          # RDKit copied into rdkit/ (not committed)
-npm test                         # arrows 19, readings 15, recognizer 26, tasks 28, daily 13: each ends with N/N passed (about 5 min)
+npm test                         # arrows 19, readings 15, recognizer 26, tasks 29, daily 13: each ends with N/N passed (about 5 min)
 npm run test:page                # 42 browser tests (Playwright, already installed in cloud sessions)
 npm run test:agent               # 49 tests of the agent testers; runs on the standard set and on a set of problems and letter tasks
 node tools/measure_arrows.js     # people's arrows: rank of the accepted reading (--against FILE: another build of src/readings.js)
@@ -154,10 +159,12 @@ date and place of the build are unchanged):
   (`Solver.solveFrom`), each `{ arrows, drawH?, gives }`; a hydrogen it needs is named `h1` (`Tasks.chainSpec` writes
   the arrows for the scene of the page; `Tasks.runChain` runs them). The reference is not the mechanism of the problem
   and stops where the solver stops (a proton handed over inside one molecule, a step of more than three arrows).
-  Supply on 2026-12-06: 21 of 94 eligible problems.
+  Supply on 2026-12-06: 21 of 94 eligible problems; 18 with only the reagents that hold a carbon on the canvas
+  (decision 124).
 - Page: the entries of one visit to a problem carry `chain: { problem, n, from }` (from = `seq` of the entry
-  continued from, null at the start); "Submit this structure as an answer" gives `submitted: { smiles, match, protons,
-  found }` (`found`: "intermediate k", "product" or null); the line under the conditions says what is found.
+  continued from, null at the start); "Submit this structure as an answer" gives `submitted: { smiles, match,
+  equivalent, found }` (`found`: "intermediate k", "product" or null, by `Tasks.speciesFound` with `src/chemkey.js`,
+  decision 124); the line under the conditions says what is found.
 - Letter task: structures of `LETTERS` in `tools/make_daily.js` (96; one element other than carbon, 3 to 8 atoms, at
   least two C–C bonds), five elements a day in the order of `LETTER_ORDER`. The page shows no row of atoms and no
   reading; "Record drawing" stores `{ kind: "drawing", collected: true, element, recognized, target: { smiles, match },

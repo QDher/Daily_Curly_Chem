@@ -228,6 +228,7 @@ pre { overflow-x: auto; font-size: 12px; background: var(--bg); border: 1px soli
 <script src="src/readings.js"></script>
 <script src="src/glyphs.js"></script>
 <script src="src/recognize.js"></script>
+<script src="src/chemkey.js"></script>
 <script src="src/tasks.js"></script>
 <script src="src/canvas.js"></script>
 <script>
@@ -428,7 +429,10 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   // compared with every species of the problem; no number of arrows is told) in place of the arrow tasks of one step,
   // and letter tasks (T6: a small structure copied with its letter written by hand, recorded without a reading shown)
   // in place of the structures to copy. Sets built before keep their tasks.
-  const PAGE = '0.16.0';
+  // 0.17.0 (2026-12-06, decision 124): in a problem, a structure submitted counts as a species of the problem when
+  // one of its molecules is that species, also as a tautomer or in another protonation state (the comparison of the
+  // daily sites, src/chemkey.js); recorded as submitted.equivalent when it is not the species as written.
+  const PAGE = '0.17.0';
   const HELP = {
     arrow: 'Drag from a lone pair (the atom) or a bond to an atom, a bond, or the space between two atoms. Hydrogens on O, N and other atoms that are not carbon are shown with their bond. Hydrogens on carbon are used only when drawn (button H). From a bond to a distant atom: draw the arrow through the atom of that bond that forms the new bond (it gets a green ring).',
     draw: 'Draw bonds as lines. For atoms other than carbon: choose one in the row above and click where it goes (it snaps to the end of a bond), or with a mouse point at the place and type its letters (B then r for Br; + and \u2212 for charges), or right-click the place and type the symbol in the box (Br, N+, O-), then Enter. Letters written by hand are also read, less reliably.',
@@ -822,11 +826,11 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   // Separate choice: the structure as an answer to the problem. It does not judge the arrows.
   $('submit').onclick = () => {
     if (step.type === 'T5') {
-      // a problem: the structure is compared with every species of the problem (its intermediates and the product);
-      // one that differs from a species only by protons counts as that species, as on the daily sites
+      // a problem: the structure is compared with every species of the problem (its intermediates and the product),
+      // as on the daily sites: one molecule that is the species, also as a tautomer or in another protonation state
       const smiles = Scene.canonical(R, readings[shown].scene);
-      const hit = Tasks.speciesFound(R, readings[shown].scene, step.species);
-      lastEntry.submitted = { smiles, match: !!(hit && hit.exact), protons: hit && !hit.exact ? true : undefined, found: hit ? hit.name : null };
+      const hit = Tasks.speciesFound(R, readings[shown].scene, step.species, step.substrate || step.start[0]);
+      lastEntry.submitted = { smiles, match: !!(hit && hit.exact), equivalent: hit && !hit.exact ? true : undefined, found: hit ? hit.name : null };
       sync(lastEntry);
       showLog();
       showTrail();

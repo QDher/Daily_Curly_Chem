@@ -8,6 +8,9 @@
 // gains it. A fixture stays held-out until a rule is found on it; then its entry in TUNED is set.
 // Limit of the measure: the version that recorded an entry is favoured, since a tester often accepts the first
 // reading shown when it is plausible; the rows are therefore split by the version that recorded the entries.
+// Decision 126 (user, 2026-12-06): a rule that asks testers to draw in a certain way (the atom on the path of an
+// arrow, decision 110) is not judged on entries drawn before the testers were told it. Such entries are printed but
+// count neither for nor against the rule; told with readings 0.2.0: the path rule (page 0.15.0, 2026-12-03).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -57,7 +60,7 @@ if (require.main === module) {
   if (other) {
     const lib = require(path.resolve(other));
     const old = rows(lib);
-    console.log('Against readings ' + lib.VERSION + ' (' + other + '):');
+    console.log('Against readings ' + lib.VERSION + ' (' + other + '); entries recorded before a rule was told do not count for or against that rule (decision 126):');
     now.forEach((r, i) => {
       const gained = [], lost = [];
       r.ranks.forEach((x, j) => { const y = old[i].ranks[j][3]; if (x[3] === 1 && y !== 1) gained.push(x); if (x[3] !== 1 && y === 1) lost.push(x); });

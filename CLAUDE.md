@@ -40,9 +40,11 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   the answer and never judge a tester's arrows. Exception (user, 2026-11-21, page 0.5.0): an arrow task says how many
   arrows its step uses, so that the tester knows where the step ends.
 - Daily set from 2026-12-06 (decisions 120 and 121, page 0.16.0): at most 2 problems to work through with arrows
-  (task type T5: entries linked by `chain`; a structure submitted is compared with every species of the problem, up
-  to protons, `Tasks.speciesFound`; no number of arrows told, nothing to reach shown; `reference` = the entries the
-  solver finds, never shown) and 5 letter tasks (T6: one element other than carbon, written by hand; recorded with
+  (task type T5: entries linked by `chain`; a structure submitted is compared with every species of the problem as
+  on the sites, `Tasks.speciesFound` with `src/chemkey.js`: one molecule that is the species counts, also as a
+  tautomer or in another protonation state (decision 124, page 0.17.0); only the reagents that hold a carbon are on
+  the canvas; no number of arrows told, nothing to reach shown; `reference` = the entries the solver finds, never
+  shown) and 5 letter tasks (T6: one element other than carbon, written by hand; recorded with
   `collected: true` and no reading shown; the label of the letter is the element of the task). Sets built before keep
   their arrow tasks (T1) and copies (T2); the page and the tools handle both. Do not show a reading in a letter task
   and do not tell the tester what a problem's next structure is.
@@ -50,7 +52,13 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   of `src/readings.js`: `node tools/arrow_fixture.js --write`, then `node tools/measure_arrows.js` and report the
   entries gained and lost; a change of `Readings.P` or of the ranking is accepted when no entry of a tuning fixture
   loses its accepted reading at the first rank and a held-out fixture gains one. When a readings version is tuned on
-  a fixture, set its entry in `TUNED` of `tools/measure_arrows.js`.
+  a fixture, set its entry in `TUNED` of `tools/measure_arrows.js`. A rule that asks testers to draw in a certain way
+  is not judged on entries drawn before they were told it (decision 126).
+- `src/chemkey.js` is the file of the two daily sites, copied unchanged (decision 124): never edit it here; a change
+  is made in the sites first, then copied, and the SHA-256 in `test/test_tasks.js` is updated.
+- Stage 3 (decision 123): on the daily sites the curly interface will be an optional step after the product is
+  found; Ketcher stays the way to answer. No new tester before the improvements of letters, drawings and arrows are
+  done on the present testers' drawings (decision 125).
 - Daily set (`tools/make_daily.js`, `src/solver.js`, `data/daily/`): built by the workflow, never by hand. A change
   of the solver rules increases `Solver.VERSION`; `node test/test_daily.js` must pass. Do not edit `data/daily/`.
   Solver 0.2.0 refuses results no single step forms (`Solver.plausible`); sets built before are not rebuilt.

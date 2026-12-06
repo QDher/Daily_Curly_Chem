@@ -18,9 +18,9 @@ Session summaries of 2026-11-14 are in `docs/handoff/` of each repository.
 |---|---|---|
 | 1 | QDher/Daily_Curly_Chem collects data from people and from agent testers judged by a person (section F), to obtain a well-behaved drawing and arrow interface | the creator judges the interface good enough |
 | 2 (in parallel with 1) | One-Pot Puzzles and Name Reaction Daily keep publishing; visitor feedback keeps being recorded to improve problem selection (`ML_PLAN.md` of QDher/Daily-organic-chemistry-puzzles) | continuous |
-| 3 | the curly interface replaces Ketcher on both daily pages for selected test users ("curly_merge" users); other visitors keep Ketcher | curly_merge users solve the daily problems with the curly interface |
+| 3 | on both daily pages, selected test users ("curly_merge" users) get the curly interface as an optional step once the product is found: the arrows from the substrate to the product, not scored; Ketcher stays the way to answer for everyone (user, 2026-12-06, decision 123; before: the curly interface in place of Ketcher for these users) | curly_merge users draw the arrows of the daily problems after solving them |
 | 4 | feedback and entries of the curly_merge users refine the interface on the more complex structures and mechanisms of the daily problems | the creator judges the interface ready for all visitors |
-| 5 | "final merge": the daily problems use the curly interface for all visitors | decided at that time |
+| 5 | "final merge": the daily problems use the curly interface for all visitors (what this means under decision 123 is not decided) | decided at that time |
 | 6 (final goal, if enough visitors provide data) | a model draws human-like curly-arrow mechanisms from substrate to product; its intermediates correspond to the arrow sets people draw, also when the problem's mechanism does not list them | – |
 
 Consequences for the sections below (2026-11-14):
@@ -28,6 +28,8 @@ Consequences for the sections below (2026-11-14):
   stage 3, not after the training work (replaces the order of 2026-11-13). Before the merge: add the entry kind
   `remark` to `MECH_KINDS`, exclude the labels of the agent testers, lower the limits, set the secret
   `MECH_EXPORT_KEY`. During stage 1 entries stay files saved by the testers.
+- Stage 3 (decision 123, 2026-12-06): Ketcher stays; the curly interface is an optional step after the product is
+  found. The sentence that follows is the earlier order of 2026-11-14 and holds for that step.
 - Stage 3 replaces Ketcher for the curly_merge users (before: freehand next to Ketcher). The two choices of section
   C3 stay separate on the daily pages: confirming the structure given by the arrows is the recorded entry; only a
   structure submitted as an answer is compared with the problem.
@@ -44,7 +46,8 @@ Consequences for the sections below (2026-11-14):
 
 Order of work in stages 1 and 2:
 1. Invitation of the five testers (no contact e-mail: entries are sent to the Worker `curly-entries`, decisions 67
-   and 68). Strokes of people are needed by: calibration of the agent ink, tuning of `Readings.P` and of
+   and 68). On hold (user, 2026-12-06, decision 125): no new tester until the improvements of letters, drawings and
+   arrows are done on the drawings of the two present testers. Strokes of people are needed by: calibration of the agent ink, tuning of `Readings.P` and of
    the recognizer, the evidence log of `docs/PLAN_DRAWING.md`, acceptance of any trained reading model.
 2. Agent testers: every tester every day by a Claude Code scheduled task (since 2026-11-16); the user judges the
    attempts in the review page.
@@ -273,8 +276,10 @@ Daily set from 2026-12-06 (user, decisions 119 to 121; review of 2026-12-05 and
 `docs/handoff/problems-letters-arrow-fixture_2026-12-06.md`). (1) Problems to work through replace the arrow tasks of
 one step: a problem of the sites dated before the set, with the substrate and the reagents that have a structure on
 the canvas; the tester goes from entry to entry, each from the structure confirmed before, and may submit any of them;
-the answer is compared with every species of the problem, up to protons. This is the use of stage 3 tried in stage 1,
-on the test page only: the sites are not changed. The criterion "first reading accepted" of the table below is
+the answer is compared with every species of the problem as on the sites (one molecule that is the species, also as a
+tautomer or in another protonation state; decision 124), and only the reagents that hold a carbon are drawn. This is
+the use of stage 3 tried in stage 1, on the test page only: the sites are not changed. Stage 3 itself is the step
+after the product is found (decision 123). The criterion "first reading accepted" of the table below is
 measured on these entries; the number of arrows of a step is no longer told. (2) Letter tasks replace the structures
 to copy: small structures with one element other than carbon written by hand, recorded without a reading shown; they
 collect the letters of people that R0 reads worst and that a letter reader (R2 for letters, proposal 6 B, not chosen)
@@ -427,5 +432,5 @@ Not built. The only requirement now is in section B: arrows by atom id and optio
 | Claude API in the test run (R1) | not used: R0 and I0 need no call; M0 runs in a maintenance session before the test run. Decide on R1 from the T2 results |
 | Who pays API calls in phase 3, daily limit | open |
 | Notice to visitors and publication of the data | page states that drawings (strokes with timing) and answers are stored anonymously; publication and licence (CC0 proposed) decided before phase 3 |
-| Ketcher | replaced by the curly interface for the curly_merge users in stage 3 and for all visitors in stage 5 (2026-11-14; before: kept, freehand as an additional input) |
+| Ketcher | kept as the way to answer; the curly interface is an optional step after the product is found, for the curly_merge users in stage 3 (2026-12-06, decision 123; 2026-11-14: replaced by the curly interface in stage 3 and for all visitors in stage 5; before: kept, freehand as an additional input) |
 | Selection of the curly_merge users and the switch on the daily pages | open (stage 3) |

@@ -1018,7 +1018,7 @@ test('end to end, problems and letter tasks (script 0.3.0): the entries of a pro
   // the entries of the page: linked in the order they were made
   const doc = JSON.parse(fs.readFileSync(path.join(dirN, runN.file), 'utf8'));
   const E = doc.entries.filter((e) => e.kind === 'arrows' && e.chain);
-  ok(E.length > 0 && E.every((e) => e.versions.page === '0.16.0' && e.chain.problem && Number.isInteger(e.chain.n)), 'chain of the arrow entries');
+  ok(E.length > 0 && E.every((e) => e.versions.page === '0.17.0' && e.chain.problem && Number.isInteger(e.chain.n)), 'chain of the arrow entries');
   const later = E.filter((e) => e.chain.from !== null);
   ok(later.every((e) => E.some((x) => x.seq === e.chain.from && x.step === e.step && Number.isInteger(x.accepted))), 'an entry continues from an accepted entry of the same problem');
   ok(pa.filter((a) => a.chain > 1 && a.outcome === 'accepted').length <= later.length, 'entries continued: ' + later.length);

@@ -162,7 +162,7 @@ function make(R, opt) {
   }
 
   // ---- problems to work through with arrows (puzzle tasks, T5) ----
-  // The canvas holds the substrate and every reagent of the problem that has a structure; the species to find are the
+  // The canvas holds the substrate and every reagent of the problem that has a structure and a carbon; the species to find are the
   // intermediates of the problem in their order (named "intermediate k", as the daily sites show a found one) and the
   // product. A problem is kept when all of that is in the scene format (elements, no radical, at most 30 atoms on the
   // canvas, no overlap in the structures shown), its texts are allowed, and the solver finds at least the first entry
@@ -175,7 +175,13 @@ function make(R, opt) {
     if (texts.some((t) => !t || BANNED.test(t))) return null;
     const conditions = texts.length === 1 ? texts[0] : texts.map((t, i) => (i + 1) + ') ' + t).join(' ');
     const start = organic(p.substrate.smiles);
-    for (const st of p.steps) for (const r of st.reagents) if (r && r.smiles) for (const f of organic(r.smiles)) start.push(f);
+    // Decision 124 (user, 2026-12-06): only the reagents that hold a carbon are drawn. A reagent without carbon
+    // (hydroxide, water, ozone, hydrogen peroxide, a Lewis acid) stays in the text of the conditions, whether the
+    // problem gives it a structure or not. opt.carbonOnly false puts every reagent with a structure on the canvas (as
+    // the sets of 2026-12-06 were meant to be built; used to count what the rule changes).
+    const hasCarbon = (f) => { const sc = quiet(() => Scene.fromSpecies(R, [f])); return !!sc && sc.atoms.some((a) => a.el === 'C'); };
+    const drawn = (f) => opt.carbonOnly === false || hasCarbon(f);
+    for (const st of p.steps) for (const r of st.reagents) if (r && r.smiles) for (const f of organic(r.smiles)) if (drawn(f)) start.push(f);
     if (!start.length || !start.every((x) => usable(x, 1, 30))) return null;
     if (start.reduce((n, x) => n + usable(x, 1, 30).atoms.length, 0) > 30) return null;
     const ok = (form) => organic(form).length > 0 && organic(form).every((x) => usable(x, 1, 40)) && !!can(form);
@@ -204,9 +210,10 @@ function make(R, opt) {
     }
     // kept only as far as the entries pass on the scenes the page shows and give the species they name (the check of
     // the tests): a set is never written with a reference that would fail them
-    const passed = quiet(() => Tasks.runChain(R, { start, species, reference })).length;
+    const substrate = organic(p.substrate.smiles).join('.');
+    const passed = quiet(() => Tasks.runChain(R, { start, substrate, species, reference })).length;
     if (!passed) return null;
-    return { key: e.site + '/' + p.id, source: { site: e.site, problem: p.id, date: e.date }, conditions, start, species, reference: reference.slice(0, passed) };
+    return { key: e.site + '/' + p.id, source: { site: e.site, problem: p.id, date: e.date }, conditions, start, substrate, species, reference: reference.slice(0, passed) };
   }
 
   // ---- letter tasks (T6) ----
@@ -298,7 +305,7 @@ function make(R, opt) {
   // problems, with the letter tasks shared out after each of them (after the first one when there is only one)
   const perP = puzzles.length ? Math.ceil(letters.length / puzzles.length) : letters.length;
   puzzles.forEach((c, k) => {
-    tasks.push({ id: 'd' + tag + '-p' + (k + 1), type: 'T5', source: c.source, conditions: c.conditions, start: c.start, species: c.species, reference: c.reference });
+    tasks.push({ id: 'd' + tag + '-p' + (k + 1), type: 'T5', source: c.source, conditions: c.conditions, start: c.start, substrate: c.substrate, species: c.species, reference: c.reference });
     letters.slice(perP * k, perP * k + perP).forEach((l) => tasks.push({ id: 'd' + tag + '-l' + (letters.indexOf(l) + 1), type: 'T6', target: l.target, element: l.element }));
   });
   if (!puzzles.length) letters.forEach((l, i) => tasks.push({ id: 'd' + tag + '-l' + (i + 1), type: 'T6', target: l.target, element: l.element }));

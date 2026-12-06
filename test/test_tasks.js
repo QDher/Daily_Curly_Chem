@@ -216,20 +216,32 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     eq(same('C[N+](C)(C)C.[I-]', 'CN(C)C.CI'), false, 'another bond');
   });
 
-  test('species of a problem: found exactly or up to protons, the last one that fits; none for the start or another structure', () => {
+  test('species of a problem (decision 124): one molecule that is the species counts, also as a tautomer or in another protonation state, as on the daily sites; none for the start or another structure', () => {
     const sc = (x) => Scene.fromSpecies(R, x.split('.'));
     const sp = [{ name: 'intermediate 1', forms: ['[O-]C(C#N)c1ccccc1', 'O[C-](C#N)c1ccccc1'] }, { name: 'product', forms: ['O=C(c1ccccc1)C(O)c1ccccc1'] }];
-    const found = (x) => JSON.stringify(Tasks.speciesFound(R, sc(x), sp));
-    eq(found('N#CC([O-])c1ccccc1.O=Cc1ccccc1'), '{"name":"intermediate 1","exact":true}', 'a form, with a reagent left over');
-    eq(found('OC(C#N)c1ccccc1'), '{"name":"intermediate 1","exact":false}', 'up to protons');
+    const found = (x) => JSON.stringify(Tasks.speciesFound(R, sc(x), sp, 'O=Cc1ccccc1'));
+    eq(found('N#CC([O-])c1ccccc1.O=Cc1ccccc1'), '{"name":"intermediate 1","exact":true}', 'a form, with the second equivalent of the substrate left over');
+    eq(found('OC(C#N)c1ccccc1'), '{"name":"intermediate 1","exact":false}', 'another protonation state');
     eq(found('O=C(c1ccccc1)C(O)c1ccccc1.[C-]#N'), '{"name":"product","exact":true}', 'product with a by-product');
+    eq(found('O=C(c1ccccc1)C([O-])c1ccccc1'), '{"name":"product","exact":false}', 'product without a proton');
+    eq(found('OC(c1ccccc1)=C(O)c1ccccc1'), '{"name":"product","exact":false}', 'a tautomer of the product (proton moved from oxygen)');
     eq(found('O=Cc1ccccc1.[C-]#N'), 'null', 'the start');
+    eq(found('O=Cc1ccccc1'), 'null', 'the substrate alone');
     eq(found('O=C(c1ccccc1)C(=O)c1ccccc1'), 'null', 'another structure');
+    // a form written with a by-product: its main molecule (the one most like the substrate) is enough
+    const two = [{ name: 'product', forms: ['CC(=O)OCC.O'] }];
+    eq(JSON.stringify(Tasks.speciesFound(R, sc('CCOC(C)=O'), two, 'CC(=O)O')), '{"name":"product","exact":false}', 'main molecule of a form with a by-product');
+    eq(JSON.stringify(Tasks.speciesFound(R, sc('O.CCO'), two, 'CC(=O)O')), 'null', 'the by-product alone is not the species');
+  });
+
+  test('src/chemkey.js is the file of the two daily sites, unchanged (a change is made there first, then copied)', () => {
+    const text = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'chemkey.js'));
+    eq(require('crypto').createHash('sha256').update(text).digest('hex'), 'c0cd50762e251b0c653ff7a246a347ed79552d14d2dd609ec80a6b80773ec8a4', 'SHA-256 of src/chemkey.js (QDher/Daily-organic-chemistry-puzzles at 4b54227)');
   });
 
   test('entries of a problem: a hydrogen of an atom other than carbon takes the id the page gave it; one of a carbon is to be drawn; the entries run one after the other', () => {
     // propanone and hydroxide: the hydrogen of a carbon next to C=O is taken by the oxygen of hydroxide
-    const task = { start: ['CC(C)=O', '[OH-]'], species: [{ name: 'intermediate 1', forms: ['CC(=O)[CH2-]'] }, { name: 'product', forms: ['CC([O-])=C'] }], reference: [] };
+    const task = { start: ['CC(C)=O', '[OH-]'], species: [{ name: 'intermediate 1', forms: ['CC(=O)[CH2-]'] }, { name: 'product', forms: ['CC(=O)CC(C)(C)O'] }], reference: [] };
     const base = Tasks.startScene(R, task);
     const c = base.atoms.find((a) => a.el === 'C' && a.h === 3), o = base.atoms.find((a) => a.el === 'O' && a.q === -1);
     task.reference.push({ arrows: [{ from: { lp: o.id }, to: { atom: 'h1' } }, { from: { bond: [c.id, 'h1'] }, to: { atom: c.id } }], drawH: [c.id], gives: 'intermediate 1' });

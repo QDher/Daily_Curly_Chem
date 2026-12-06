@@ -1,9 +1,11 @@
 // Tasks of the test run (data/tasks.json): start scenes, reference arrows, mechanisms step by step.
 // Runs in the page (window.Tasks, needs window.Arrows and window.Scene) and in Node.
+// Problems (T5) compare structures with src/chemkey.js, the file of the two daily sites (copied here unchanged; in
+// the page its functions are globals, loaded before this file).
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./arrows.js'), require('./scene.js'));
-  else root.Tasks = factory(root.Arrows, root.Scene);
-})(typeof self !== 'undefined' ? self : this, function (Arrows, Scene) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./arrows.js'), require('./scene.js'), require('./chemkey.js'));
+  else root.Tasks = factory(root.Arrows, root.Scene, typeof root.speciesInfo === 'function' ? { speciesInfo: root.speciesInfo, matches: root.matches, substrateFingerprint: root.substrateFingerprint } : null);
+})(typeof self !== 'undefined' ? self : this, function (Arrows, Scene, ChemKey) {
   'use strict';
 
   // Arrow written with atom ids -> arrow of src/arrows.js (bonds are looked up by their two atoms).
@@ -224,22 +226,36 @@
   }
 
   // Puzzle tasks (T5): which species of the problem a structure is. species: [{ name, forms: [SMILES] }], in the
-  // order of the problem (intermediates, then the product). A form is found when all its molecules are among those of
-  // the structure (a by-product or a reagent left over does not count against it): exactly ({ name, exact: true }),
-  // or up to protons ({ name, exact: false }). The last species that fits is given, so that a structure which
-  // already holds the product is not taken for an intermediate. null when none fits.
-  function speciesFound(R, scene, species) {
+  // order of the problem (intermediates, then the product). Decision 124 (user, 2026-12-06): a structure counts as a
+  // species when one of its molecules is that species, also as a tautomer or in another protonation state; what
+  // else is on the canvas (a reagent left over, a by-product, a second equivalent of the substrate) does not count
+  // against it. The comparison is that of the daily sites (src/chemkey.js): each molecule of the structure against
+  // the main molecule of each stored form (the one most like the substrate), tautomers by proton moves to or from
+  // N, O or S, protonation left out. { name, exact }: exact when every molecule of a form is in the structure as
+  // written. The last species that fits is given, so that a structure which already holds the product is not taken
+  // for an intermediate. null when none fits. substrate: SMILES of the substrate of the problem.
+  function speciesFound(R, scene, species, substrate) {
     const got = Scene.canonical(R, scene);
     const have = got ? got.split('.') : [];
+    if (!have.length) return null;
+    const safe = (fn) => { try { return fn(); } catch (e) { return null; } };
+    const refFp = ChemKey && substrate ? safe(() => ChemKey.substrateFingerprint(R, substrate)) : null;
+    const mine = ChemKey ? have.map((f) => safe(() => ChemKey.speciesInfo(R, f))) : [];
     let hit = null;
     for (const sp of species || []) {
-      let exact = false, near = false;
+      let exact = false, same = false;
       for (const f of sp.forms || []) {
         const c = Scene.canonicalSmiles(R, f);
         if (c && c.split('.').every((x) => have.includes(x))) { exact = true; break; }
-        if (!near) { try { near = sameUpToProtons(R, scene, Scene.fromSpecies(R, f.split('.'))); } catch (e) { near = false; } }
+        if (same) continue;
+        if (ChemKey) {
+          const stored = safe(() => ChemKey.speciesInfo(R, f, refFp || undefined));
+          same = !!stored && mine.some((d) => d && ChemKey.matches(d, stored));
+        }
+        // without the file of the sites (not loaded): up to protons only, every molecule of the form
+        if (!same && !ChemKey) same = !!safe(() => sameUpToProtons(R, scene, Scene.fromSpecies(R, f.split('.'))));
       }
-      if (exact || near) hit = { name: sp.name, exact };
+      if (exact || same) hit = { name: sp.name, exact };
     }
     return hit;
   }
@@ -308,7 +324,7 @@
       let res = null;
       try { res = Arrows.apply(shown, resolve(shown, spec)); } catch (e) { return out; }
       if (!res.ok) return out;
-      const found = speciesFound(R, res.scene, task.species);
+      const found = speciesFound(R, res.scene, task.species, task.substrate || task.start[0]);
       if (!found || found.name !== entry.gives) return out;
       out.push({ shown, spec, after: res.scene, found });
       base = Scene.relayout(R, res.scene);

@@ -80,3 +80,17 @@ Worker, the two scheduled tasks and their prompts, the two site repositories.
 - The first entries of people on a problem and on a letter task in the Worker export: `chain`, `submitted.found`,
   `collected`; `node tools/replay.js`, `node tools/failures.js`, `node tools/measure.js --entries`.
 - The testers are not told yet that the daily page changed (problems, letters written by hand, no reading shown).
+
+## 7. Decisions of the user on the open points (2026-12-06, after the page on the eight open points)
+
+| Point of section 4 | Decision or answer | Where |
+|---|---|---|
+| 1 | Stage 3 is the optional step after the product is found; Ketcher stays | decision 123; open: B41 (does the problem task of the test page show the product) and coverage as a criterion |
+| 2 | A structure counts as a species when one molecule is that species, also as a tautomer or in another protonation state (the sites' `src/chemkey.js`, page 0.17.0); only the reagents that hold a carbon are drawn (18 of 94 problems qualify) | decision 124; open: a proton handed over inside one molecule (B39) |
+| 3 | No new tester for now | decision 125 |
+| 4 | Asked for more detail on what a smaller agent loop would take (a page was made); not decided | – |
+| 5 | Question answered in the session: the letter tasks collect labelled letters; the recognizer still reads letters with its templates until a reader is built and accepted on them | B38 |
+| 6 | Question answered in the session: the engines measured in QDher/chem-structure-reading are DECIMER, MolScribe and MolParser; the reading by eye in a session (Claude reading the image) was the reference they were compared with, and was itself checked on 3 of 28 structures only. Reading the fixture drawings as images in a session is possible without any installation and not done | not decided |
+| 7 | Question answered in the session: `candidates.json` of the One-Pot repository holds 185 intermediates with their source (104 drawn in the paper, 29 from its text, 52 from the established mechanism) for 71 sequences read; 7 of these sequences are used in problems; the 93 problems of the window keep `label` and `forms` only, none is verified | not decided |
+| 8 | No change; a rule is not validated on entries drawn before the testers knew it | decision 126 |
+
