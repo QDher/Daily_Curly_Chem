@@ -64,6 +64,13 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   loses its accepted reading at the first rank and a held-out fixture gains one. When a readings version is tuned on
   a fixture, set its entry in `TUNED` of `tools/measure_arrows.js`. A rule that asks testers to draw in a certain way
   is not judged on entries drawn before they were told it (decision 126).
+- People's letters (decision 134): `tools/letter_split.js` splits a letter drawing into bond strokes and letter
+  strokes by search and gives its outcome (read, letter error, joining error). A drawing without a split is
+  "undetermined": it is not used, neither as a letter sample nor in the counts of errors, and is not written to a
+  fixture. Fixtures `test/fixtures/letters_*.json` (stroke points, the run of the letter, the outcome). From an
+  export: `node tools/letter_split.js <export> [--out test/fixtures/letters_<date>.json]`. After a change of the
+  recognizer: `node tools/letter_split.js --write` and report the outcomes per symbol; `node test/test_tasks.js`
+  checks the fixtures.
 - Verified problems (decisions 128 and 129): a problem of the sites counts as verified when at least 3 visitors found
   its product without showing the answer and no remark says the problem is wrong. The sites apply the rule themselves
   (`src/verified.py` and step 3d of their scheduled tasks, from 2026-12-06): `verified` and

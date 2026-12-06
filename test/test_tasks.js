@@ -142,6 +142,38 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     eq(Math.hypot(Math.cos(tp) * 0.36 - 0, Math.sin(tp) * 0.36 + 0.9) >= 0.8, true, 'pair clear of the other atom');
   });
 
+  test('letter drawings split into bonds and letter (tools/letter_split.js, decision 134): skeletons, the fixtures of people, a drawing without a letter', () => {
+    const LS = require('../tools/letter_split.js');
+    const fs = require('fs');
+    eq(JSON.stringify(LS.skeletons(R, 'ClC1CCCC1')), JSON.stringify(['CC1CCCC1']), 'one bond to the letter');
+    eq(JSON.stringify(LS.skeletons(R, 'CC(C)SC(C)C')), JSON.stringify(['CC(C)C.CC(C)C', 'CC(C)CC(C)C']), 'two bonds: joined, or stopping apart at the letter');
+    eq(JSON.stringify(LS.skeletons(R, 'CC(C)=O')), JSON.stringify(['C=C(C)C']), 'a double bond keeps its order');
+    eq(LS.skeletons(R, 'OCCN'), null, 'two atoms other than carbon: no letter task');
+    eq(LS.skeletons(R, 'CCC'), null, 'no atom other than carbon');
+    // three bonds of a chain and no letter: no stroke can be set aside, so the drawing has no split and is not used
+    const zig = [[[2, 4], [3.3, 3.25]], [[3.3, 3.25], [4.6, 4]], [[4.6, 4], [5.9, 3.25]]].map((st) => { const out = []; for (let k = 0; k <= 10; k++) out.push({ x: st[0][0] + (st[1][0] - st[0][0]) * k / 10, y: st[0][1] + (st[1][1] - st[0][1]) * k / 10 }); return out; });
+    eq(LS.judge(R, zig, 'CCCO', 'O').outcome, 'undetermined', 'bonds without a letter');
+    const files = LS.fixtures();
+    if (!files.length) throw new Error('no fixture test/fixtures/letters_*.json');
+    let n = 0;
+    const seen = {};
+    for (const f of files) {
+      const doc = JSON.parse(fs.readFileSync(f, 'utf8'));
+      for (const e of doc.letters) {
+        for (const k of Object.keys(e)) if (!['n', 'task', 'element', 'target', 'pointer', 'strokes', 'letter', 'reads'].includes(k)) throw new Error(f + ' ' + e.n + ': field ' + k);
+        if (!e.strokes.every((st) => st.every((p) => Array.isArray(p) && p.length === 2))) throw new Error(f + ' ' + e.n + ': points only');
+        const strokes = LS.pointsOf(e.strokes);
+        const j = LS.judge(R, strokes, e.target, e.element);
+        if (!j.letter) throw new Error(f + ' ' + e.n + ': no split (a drawing without a split is not kept in a fixture)');
+        eq(j.letter.start + '+' + j.letter.length, e.letter.start + '+' + e.letter.length, f + ' ' + e.n + ' letter strokes');
+        eq(j.outcome + ' ' + j.whole + ' ' + j.letterRead, e.reads.outcome + ' ' + e.reads.whole + ' ' + e.reads.letter, f + ' ' + e.n + ' reading');
+        if (!['read', 'letter', 'joining'].includes(j.outcome)) throw new Error(f + ' ' + e.n + ': outcome ' + j.outcome);
+        seen[j.outcome] = (seen[j.outcome] || 0) + 1;
+        n += 1;
+      }
+    }
+    console.log('letter drawings of people with a split: ' + n + ' (' + Object.entries(seen).map(([k, v]) => k + ' ' + v).join(', ') + ')');
+  });
   test('one-off sets (data/sets): copies or letter tasks only, unique ids, every structure to copy is valid and has a layout', () => {
     const fs = require('fs');
     const dir = path.join(__dirname, '..', 'data', 'sets');

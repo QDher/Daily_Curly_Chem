@@ -143,6 +143,32 @@ Limits of this figure: two symbols, two hands, the same people in the templates 
 10 structures a day when each is drawn 3 times, 40 days when each is drawn once. The count per symbol and tester is
 read from the entries (`collected: true`, `element`, `shouldRead`); the fixture and the measure are item B38.
 
+## What fails in a letter drawing: bonds, letter or joining (decision 134)
+
+`tools/letter_split.js` finds the strokes of the letter by search (the run of consecutive strokes whose removal leaves
+the carbon skeleton of the structure asked) and judges the two parts apart. A drawing without a split is not used.
+First set (`letters-1`, 67 drawings of one tester with a pen, recognizer 0.10.0):
+
+| Symbol | Drawings | Not used (no cause found) | Used | Read as asked | Letter error | Joining error | Letter read alone as |
+|---|---|---|---|---|---|---|---|
+| B | 7 | 3 | 4 | 0 | 4 | 0 | N 2, H 1, O 1 |
+| Br | 7 | 1 | 6 | 4 | 1 | 1 | Br 5, P 1 |
+| Cl | 8 | 1 | 7 | 0 | 7 | 0 | O 5, H 1, F 1 |
+| F | 6 | 0 | 6 | 2 | 3 | 1 | F 3, P 3 |
+| I | 8 | 1 | 7 | 1 | 1 | 5 | I 6, S 1 |
+| N | 6 | 1 | 5 | 1 | 4 | 0 | H 3, P 2 |
+| O | 5 | 2 | 3 | 1 | 2 | 0 | O 1, P 1, H 1 |
+| P | 5 | 0 | 5 | 5 | 0 | 0 | P 5 |
+| S | 8 | 5 | 3 | 0 | 3 | 0 | I 2, F 1 |
+| Si | 7 | 4 | 3 | 1 | 1 | 1 | Si 2, F 1 |
+| All | 67 | 18 | 49 | 15 | 26 | 8 | |
+
+Read from it: the bonds are rarely the cause (49 of 67 have right bonds once the letter is set aside, and the 18 others
+are undetermined, mostly S, Si and B, whose atom has two or more bonds or a charge). The letter is the cause in 26
+of the 49: Cl written in one stroke is read as O, N as H or P, B as N. The joining is the cause in 8, of which 5 are
+I: the letter is read as I alone and is not attached to its bond in the whole drawing. P is read in 5 of 5.
+The letter reader has these 49 runs of strokes as its first samples of people for the 10 symbols.
+
 ## Order
 
 1. Group 1: O, N, C, H (most frequent in the daily sets). Group 2: Cl, Br, S, Si. Group 3: P, F, I. Each group is

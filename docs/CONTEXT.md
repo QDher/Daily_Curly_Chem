@@ -131,11 +131,12 @@ Console resources of the agent testers, not used),
 
 ```bash
 npm ci && npm run setup          # RDKit copied into rdkit/ (not committed)
-npm test                         # arrows 19, readings 15, recognizer 26, tasks 29, daily 15: each ends with N/N passed (about 5 min)
+npm test                         # arrows 19, readings 15, recognizer 26, tasks 30, daily 15: each ends with N/N passed (about 5 min)
 npm run test:page                # 42 browser tests (Playwright, already installed in cloud sessions)
 npm run test:agent               # 49 tests of the agent testers; runs on the standard set and on a set of problems and letter tasks
 node tools/measure_arrows.js     # people's arrows: rank of the accepted reading (--against FILE: another build of src/readings.js)
 node tools/arrow_fixture.js      # the same per entry; --write after an intended change of src/readings.js
+node tools/letter_split.js       # people's letters: bonds and letter judged apart; <export> --out FILE builds a fixture; --write after a recognizer change
 npm run agent -- --agent john0002 --date 2026-11-15   # one agent tester run; outputs in agent-runs/<date>/ (ignored)
 node tools/update_fixture.js     # the 14 real drawings read by the current recognizer; --write updates the fixture
 node tools/replay.js FILE --verbose   # an entries file saved from the page

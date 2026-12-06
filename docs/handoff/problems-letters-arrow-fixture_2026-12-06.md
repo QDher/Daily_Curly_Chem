@@ -170,3 +170,6 @@ done in addition to the daily sets; page 0.19.0 shows a one-off set marked `alon
 First letters (decision 133): the set `letters-1` was drawn by `4f7c82a3` on 2026-12-06: 67 letters, 5 to 8 per symbol.
 Its entries were sent under the other tester's label (the browser held that code) and were corrected in the entry
 store. Before a tester draws on a device another tester used: "Switch tester" on the page.
+
+Split of the letter drawings (decision 134): `tools/letter_split.js`, fixture `test/fixtures/letters_2026-12-06.json`
+(49 of the 67 drawings; the 18 without a split are not used). Table and reading in `docs/PLAN_LETTERS.md`.
