@@ -31,7 +31,7 @@ Last updated: 2026-12-05 (agent side: request R9 answered, runs of a workflow ru
 
 | Files | Side | What | Since | Until |
 |---|---|---|---|---|
-| – | – | none in progress | – | – |
+| `index.html`, `src/tasks.js`, `src/solver.js`, `tools/make_daily.js`, `tools/agent_tester.js`, `tools/agent_review_data.js`, `tools/failures.js`, `tools/measure.js`, `test/` | people side | decisions of the user of 2026-12-06: puzzle tasks replace the arrow tasks of the daily set, letter tasks replace its copies, fixture of people's arrows (decision numbers when pushed) | 2026-12-06 | the push of that work |
 
 Note (2026-12-04, decision 115): testers and reviewers are named by their tester label in every file: `3005a301`
 ("reviewer A" in older texts), `4f7c82a3` (the user, "reviewer B"). The 2026-11-30 agreement section of
