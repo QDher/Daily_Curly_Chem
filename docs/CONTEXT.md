@@ -131,12 +131,11 @@ Console resources of the agent testers, not used),
 
 ```bash
 npm ci && npm run setup          # RDKit copied into rdkit/ (not committed)
-npm test                         # arrows 19, readings 15, recognizer 26, tasks 29, daily 15: each ends with N/N passed (about 5 min)
+npm test                         # arrows 19, readings 15, recognizer 26, tasks 29, daily 14: each ends with N/N passed (about 5 min)
 npm run test:page                # 42 browser tests (Playwright, already installed in cloud sessions)
 npm run test:agent               # 49 tests of the agent testers; runs on the standard set and on a set of problems and letter tasks
 node tools/measure_arrows.js     # people's arrows: rank of the accepted reading (--against FILE: another build of src/readings.js)
 node tools/arrow_fixture.js      # the same per entry; --write after an intended change of src/readings.js
-node tools/verified.js --dir DIR  # problems of the sites that count as verified (decision 128); DIR: answers of the Worker, see the file
 npm run agent -- --agent john0002 --date 2026-11-15   # one agent tester run; outputs in agent-runs/<date>/ (ignored)
 node tools/update_fixture.js     # the 14 real drawings read by the current recognizer; --write updates the fixture
 node tools/replay.js FILE --verbose   # an entries file saved from the page
@@ -360,8 +359,9 @@ Common to both:
 - Maintenance commits go to `main`: start from `origin/main`, rebase if the push is rejected, never force-push.
   No pull request unless asked. The scheduled-task prompt (`TASK_PROMPT.md`) is the authority for the daily runs.
 - Every published problem has `"verified": false` (2026-11-13): structures taken from them are not chemist-checked.
-  From 2026-12-06 (decision 128) a problem counts as verified by its visitors: `node tools/verified.js` (19 of 93
-  One-Pot and 2 of 34 Name Reaction problems on 2026-12-06). The sites' flag is not changed.
+  From 2026-12-06 (decisions 128 and 129) a problem counts as verified by its visitors, and the sites set the flag
+  themselves (`src/verified.py` there, step 3d of their scheduled tasks): 19 of 93 One-Pot and 2 of 34 Name Reaction
+  problems on 2026-12-06. `verifiedBy.rule` "visitors" says that no chemist checked the problem.
 - Text shown before solving: identities, amounts, solvent, temperature, time, work-up only. No reaction or person
   names, no reagent roles, no mechanism words. The same rule applies to the texts of `data/tasks.json` here.
 - Structure comparison on the sites uses `src/chemkey.js` (same file in both): tautomers by N/O/S proton moves are

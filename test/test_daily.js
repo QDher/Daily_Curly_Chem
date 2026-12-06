@@ -182,28 +182,6 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     eq(JSON.stringify(Daily.originsOf(doc)), JSON.stringify({ 'onepot/p1': [{ smiles: 'CCO', origin: 'paper text' }, { smiles: 'CC(=O)O', origin: 'paper' }, { smiles: 'CC[O-]', origin: 'established mechanism' }] }), 'origins of a candidates file');
     eq(JSON.stringify(Daily.originsOf({})), '{}', 'a file without candidates');
   });
-  test('verified problems (decision 128): at least 3 visitors found the product without showing the answer, no remark says the problem is wrong, no remark is unread', () => {
-    const V = require('../tools/verified.js');
-    eq(V.MIN, 3, 'visitors asked');
-    const st = (row, remarks, wrong, readUpTo) => { const x = V.status(row, remarks, wrong, readUpTo, V.MIN); return x.visitors + ' ' + x.verified + ' ' + x.why; };
-    eq(st({ n_results: 5, n_revealed: 2 }, [], false, '2026-12-06T00:00:00.000Z'), '3 true verified', 'three visitors, no remark');
-    eq(st({ n_results: 5, n_revealed: 3 }, [], false, '2026-12-06T00:00:00.000Z'), '2 false fewer than 3 visitors', 'answers shown do not count');
-    eq(st(undefined, undefined, false, null), '0 false fewer than 3 visitors', 'no result');
-    eq(st({ n_results: 4, n_revealed: 0 }, ['2026-12-01T10:00:00.000Z'], false, '2026-12-06T00:00:00.000Z'), '4 true verified', 'a remark that was read and does not say the problem is wrong');
-    eq(st({ n_results: 4, n_revealed: 0 }, ['2026-12-01T10:00:00.000Z'], true, '2026-12-06T00:00:00.000Z'), '4 false a remark says the problem is wrong', 'a remark says the problem is wrong');
-    eq(st({ n_results: 4, n_revealed: 0 }, ['2026-12-07T10:00:00.000Z'], false, '2026-12-06T00:00:00.000Z'), '4 false remark not read', 'a remark made after the last reading');
-    eq(st({ n_results: 4, n_revealed: 0 }, ['2026-12-01T10:00:00.000Z'], false, null), '4 false remark not read', 'remarks never read');
-    const res = V.compute({ onepot: { summary: [{ problem_id: 'a', n_results: 3, n_revealed: 0 }, { problem_id: 'b', n_results: 9, n_revealed: 0 }, { problem_id: 'zz-test', n_results: 9, n_revealed: 0 }],
-      feedback: [{ problem_id: 'b', remark: 'text never kept', created_at: '2026-12-01T10:00:00.000Z' }, { problem_id: 'a', remark: null, created_at: '2026-12-08T10:00:00.000Z' }], problems: [{ id: 'a', level: 'graduate' }, { id: 'b', level: 'advanced' }, { id: 'c', level: 'undergraduate' }] } },
-      { readUpTo: '2026-12-06T00:00:00.000Z', wrong: [{ site: 'onepot', problem: 'b', part: 'mechanism' }, { site: 'namerxn', problem: 'a', part: 'intermediates' }] }, 3);
-    eq(JSON.stringify(res.onepot.map((x) => [x.problem, x.visitors, x.verified])), JSON.stringify([['a', 3, true], ['b', 9, false], ['c', 0, false]]), 'problems of the site file only; a rating without a remark is no remark');
-    eq(JSON.stringify(res), JSON.stringify(res).replace('text never kept', ''), 'no remark text in the result');
-    eq(res.namerxn.length, 0, 'a site without data');
-    // the notes of the repository: problems and parts only
-    const notes = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'problem_notes.json'), 'utf8'));
-    if (!/^\d{4}-\d\d-\d\dT/.test(notes.readUpTo)) throw new Error('readUpTo');
-    for (const w of notes.wrong) if (Object.keys(w).sort().join(',') !== 'part,problem,site' || !V.SITES.includes(w.site) || !['intermediates', 'mechanism', 'product', 'substrate', 'conditions'].includes(w.part)) throw new Error('notes: ' + JSON.stringify(w));
-  });
   test('set of problems and letter tasks: the same input gives the same set; a problem used is not given again; the letter tasks go on through the elements and structures', () => {
     eq(JSON.stringify(Daily.make(R, now).tasks), JSON.stringify(today.tasks), 'deterministic');
     const next = Daily.make(R, Object.assign({}, now, { used: today.keys }));

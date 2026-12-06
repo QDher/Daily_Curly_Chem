@@ -23,7 +23,8 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   When a decision changes, update `docs/PLAN.md`, log it in `docs/DECISIONS.md` and update the status table of
   `README.md`. Contracts between the parts (problem repositories, page, entries, agent runs, review answers):
   `docs/INTERFACES.md`.
-- The two site repositories are not changed from here before the test run is evaluated. Deployment is a versioned
+- The two site repositories are not changed from here before the test run is evaluated (one exception asked by the
+  user, decision 129: the rule for verified problems). Deployment is a versioned
   copy of the modules into their `src/`, by pull request.
 - `src/arrows.js` (component C1): no dependency, runs in Node and in the page. Every rule is described in
   `docs/SCENE.md` and covered in `test/test_arrows.js`; `node test/test_arrows.js` must end with N/N passed. A change
@@ -54,12 +55,12 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   loses its accepted reading at the first rank and a held-out fixture gains one. When a readings version is tuned on
   a fixture, set its entry in `TUNED` of `tools/measure_arrows.js`. A rule that asks testers to draw in a certain way
   is not judged on entries drawn before they were told it (decision 126).
-- Verified problems (decision 128): a problem of the sites counts as verified when at least 3 visitors found its
-  product without showing the answer and no remark says the problem is wrong (`node tools/verified.js`); the status is
-  computed when it is needed, never stored with a set. A session reads the remarks only to list in
-  `data/problem_notes.json` the problems they say are wrong (problem and part, never the text) and to move
-  `readUpTo`. The `verified` flag, the pages and the prompts of the two sites are not changed from here. A species of
-  a problem task carries `origin` (paper, paper text, established mechanism) when the paper of its problem was read
+- Verified problems (decisions 128 and 129): a problem of the sites counts as verified when at least 3 visitors found
+  its product without showing the answer and no remark says the problem is wrong. The sites apply the rule themselves
+  (`src/verified.py` and step 3d of their scheduled tasks, from 2026-12-06): `verified` and
+  `verifiedBy: { rule: "visitors" }` of a problem in their `data/problems.json` are the status; read it there when it is
+  needed, it is not stored with a set and not computed here. No chemist has checked such a problem. A species of a
+  problem task carries `origin` (paper, paper text, established mechanism) when the paper of its problem was read
   (`tools/make_daily.js --candidates`, from `data/candidates.json` of the One-Pot repository); nothing is guessed.
 - The recognizer of the page is the only reader of testers' drawings (decision 127): no engine and no model reading
   the ink as an image is added to evaluate them.

@@ -302,7 +302,8 @@ for phase 3. Its entries (people, and judged agent entries below) are the data f
 - Testers: 3 to 5, with at least one mouse and one touch screen or stylus, and at least two declared levels.
 - Verified problems (decision 128, 2026-12-06): no chemist has checked a problem; a problem counts as verified when at
   least 3 different visitors of its site found the product without showing the answer and no remark says the problem
-  is wrong (`node tools/verified.js`, `data/problem_notes.json`). A species of a problem task carries where its
+  is wrong; from decision 129 the sites apply the rule themselves and the flag `verified` of a problem in their
+  `data/problems.json` is the status. A species of a problem task carries where its
   structure comes from (`origin`) when the paper of the problem was read. Labels made from answers are kept apart by
   both: verified or not, and origin.
 - Tasks (about 14, from published problems of both sites, none of which is marked verified yet: the steps used are
