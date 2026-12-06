@@ -31,7 +31,7 @@ Last updated: 2026-12-06 (people side: decisions 119 to 122 of the user and the 
 
 | Files | Side | What | Since | Until |
 |---|---|---|---|---|
-| – | – | none in progress | – | – |
+| `index.html`, `src/tasks.js`, `src/chemkey.js` (new, copy of the sites' file), `tools/make_daily.js`, `tools/measure_arrows.js`, `test/` | people side | decisions of the user of 2026-12-06 on the open points of the review: a structure of a problem compared as on the sites (tautomers, protonation, one molecule), stage 3 as a step after the answer | 2026-12-06 | the push of that work |
 
 Note (people side, 2026-12-06, decisions 119 to 122): pushed and finished. Shared files changed: `index.html` (page 0.16.0: task types T5 and T6, `chain`, `collected`), `src/tasks.js` (`speciesFound`, `sameUpToProtons`, `chainSpec`, `runChain`), `src/solver.js` (`solveFrom`, no rule changed), `tools/make_daily.js` (problems and letter tasks; the builders of T1 and T2 kept), `tools/failures.js`, `tools/measure.js`; new `tools/arrow_fixture.js`, `tools/measure_arrows.js`, `test/fixtures/arrows_2026-12-04.json`. Files of the agent side changed by this session so that the daily job and the review page keep working: `tools/agent_tester.js` (script 0.3.0, option `--daily`), `tools/agent_review_data.js` (data 0.11.0, option `--daily`), `test/test_agent.js` (two tests); `tools/agent_ink.js`, `tools/agent_review_page.html` and the prompt of the task "Daily tester" are unchanged. The first set of the new kind is the first one built after the push (dated 2026-12-07 or later); sets built before keep their tasks and stay listed. `npm run check`: arrows 19, readings 15, recognizer 26, tasks 28, daily 13, page 42, agent 49.
 
