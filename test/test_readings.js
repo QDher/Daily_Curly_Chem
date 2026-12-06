@@ -210,6 +210,28 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     });
   }
 
+  // People's arrows (decision 119): every entry of test/fixtures/arrows_*.json keeps the rank stored for its accepted
+  // reading. After an intended change of the readings: node tools/arrow_fixture.js --write, and report the entries
+  // gained and lost (node tools/measure_arrows.js).
+  test("people's arrows: the accepted reading of every fixture entry has the rank stored with it", () => {
+    const fs = require('fs');
+    const { rankOf, fixtures } = require('../tools/arrow_fixture.js');
+    const files = fixtures();
+    if (!files.length) throw new Error('no fixture test/fixtures/arrows_*.json');
+    for (const f of files) {
+      const doc = JSON.parse(fs.readFileSync(f, 'utf8'));
+      if (doc.readings !== Readings.VERSION) throw new Error(path.basename(f) + ' was made with readings ' + doc.readings + ': run node tools/arrow_fixture.js --write');
+      let first = 0;
+      for (const e of doc.arrows) {
+        const r = rankOf(e);
+        if (r.rank !== e.reads.rank) throw new Error(path.basename(f) + ' entry ' + e.n + ' (' + e.task + '): rank ' + r.rank + ', stored ' + e.reads.rank);
+        if (/"(times|pressure|tester|seconds|session)"/.test(JSON.stringify(e))) throw new Error(path.basename(f) + ' entry ' + e.n + ' holds more than stroke points');
+        if (r.rank === 1) first += 1;
+      }
+      console.log("people's arrows, accepted reading first: " + first + '/' + doc.arrows.length + ' (' + path.basename(f) + ', readings ' + doc.readings + ')');
+    }
+  });
+
   console.log(pass + '/' + total + ' passed');
   process.exit(pass === total ? 0 : 1);
 });
