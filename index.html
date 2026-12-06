@@ -29,6 +29,8 @@ p { margin: 6px 0; }
 .muted { color: var(--muted); font-size: 0.92rem; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 14px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+#refuse-wrap { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px; font-size: 14px; }
+#refuse-wrap input { width: 20px; height: 20px; }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
 .head h1 { margin: 0; }
 .who { display: flex; align-items: center; gap: 8px; }
@@ -149,6 +151,7 @@ pre { overflow-x: auto; font-size: 12px; background: var(--bg); border: 1px soli
       <button id="apply" class="primary">Apply arrows</button>
       <button id="read" class="primary" hidden>Read drawing</button>
       <button id="keep" class="primary" hidden>Record drawing</button>
+      <label id="refuse-wrap" hidden title="Tick it when this drawing went wrong and should not be read as the structure"><input type="checkbox" id="refuse"> should not be recognized</label>
       <button id="restart" hidden title="Back to the structures the problem starts from">Start the problem again</button>
     </div>
     <div class="row palette" id="atoms" role="group" aria-label="Atoms and charges" hidden></div>
@@ -354,7 +357,7 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
     T4: { label: 'Mechanism', text: 'This mechanism was written by an AI. For each step, say whether the arrows are correct.' },
     // 0.16.0: a problem of the daily sites worked through entry after entry (puzzle task), and a letter task
     T5: { label: 'Problem', text: 'Go from the structures shown to the product of the problem, one step at a time: draw the arrows of a step, press \u201cApply arrows\u201d, confirm the structure, then continue from it. Submit a structure as an answer when you think it is one of the problem\u2019s structures.' },
-    T6: { label: 'Letters', text: 'Copy the structure: bonds as lines, and the atom other than carbon written by hand, as on paper (with its hydrogens or its charge when it has some). Then press \u201cRecord drawing\u201d.' },
+    T6: { label: 'Letters', text: 'Copy the structure: bonds as lines, and the atom other than carbon written by hand, as on paper (with its hydrogens or its charge when it has some). Then press \u201cRecord drawing\u201d. You can then draw the same structure again: three drawings of each are useful. When a drawing went wrong, tick \u201cshould not be recognized\u201d before you record it.' },
   };
   const done = new Set();
 
@@ -432,7 +435,7 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   // 0.17.0 (2026-12-06, decision 124): in a problem, a structure submitted counts as a species of the problem when
   // one of its molecules is that species, also as a tautomer or in another protonation state (the comparison of the
   // daily sites, src/chemkey.js); recorded as submitted.equivalent when it is not the species as written.
-  const PAGE = '0.17.0';
+  const PAGE = '0.18.0';
   const HELP = {
     arrow: 'Drag from a lone pair (the atom) or a bond to an atom, a bond, or the space between two atoms. Hydrogens on O, N and other atoms that are not carbon are shown with their bond. Hydrogens on carbon are used only when drawn (button H). From a bond to a distant atom: draw the arrow through the atom of that bond that forms the new bond (it gets a green ring).',
     draw: 'Draw bonds as lines. For atoms other than carbon: choose one in the row above and click where it goes (it snaps to the end of a bond), or with a mouse point at the place and type its letters (B then r for Br; + and \u2212 for charges), or right-click the place and type the symbol in the box (Br, N+, O-), then Enter. Letters written by hand are also read, less reliably.',
@@ -481,6 +484,7 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
     $('apply').hidden = p !== 'arrows';
     $('read').hidden = p !== 'draw' || letters;
     $('keep').hidden = !(p === 'draw' && letters);
+    $('refuse-wrap').hidden = !(p === 'draw' && letters);
     $('atoms').hidden = p !== 'draw' || letters;
     setMode(p === 'arrows' ? 'arrow' : 'draw');
     if (letters) $('help').textContent = HELP.letters;
@@ -903,6 +907,9 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   // Letter task (T6, decision 121): the drawing is recorded as it is. It is read without showing the reading, so that
   // the entry can be replayed and measured, and so that the tester does not adapt the letters to what the page reads.
   // The label of the letter is the element of the task, not the reading.
+  // Page 0.18.0 (decision 131): the same structure can be drawn again (repeat: 1 for the first drawing of the task in
+  // this session, 2 for the second, ...), and a drawing counts as one that should be read unless the tester ticks
+  // "should not be recognized" before recording it (shouldRead: false).
   $('keep').onclick = () => {
     const ink = input.getInk();
     const typed = input.getTyped();
@@ -917,12 +924,17 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
       strokes: strokeData(ink), typed: [], hand: r.counts.labelStrokes, base: null, recognized: r.scene, unknown: r.unknown,
       corrections: [], final: null, smiles, accepted: false, flagged: null, collected: true, element: step.element || null,
       target: { smiles: want, match: !!smiles && smiles === want },
+      repeat: entries.filter((e) => e.kind === 'drawing' && e.collected && e.step === step.id).length + 1,
+      shouldRead: !$('refuse').checked,
     });
+    const n = entries.filter((e) => e.kind === 'drawing' && e.collected && e.step === step.id).length;
+    $('refuse').checked = false;
     markDone();
     showLog();
     load({ atoms: [], bonds: [] });
     setPhase('draw');
-    say('msg', 'Drawing recorded. Press \u201cNext task\u201d, or draw it again.', 'ok');
+    t0 = performance.now();
+    say('msg', (n === 1 ? 'Drawing recorded.' : n + ' drawings of this structure recorded.') + ' Draw it again, or press \u201cNext task\u201d.', 'ok');
   };
   function correct(change, apply) {
     if (!reading || !picked) return;

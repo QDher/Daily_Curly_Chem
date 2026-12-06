@@ -122,6 +122,27 @@ distortion and are marked `source: "template"` in the run records. Reviewers' an
 thresholds of legibility; the recognizer's readings of them are not a measure (the templates are its own, as for the
 synthetic benchmark) and are not used to tune it.
 
+## Letters of people first (user, 2026-12-06, decision 131)
+
+The daily set holds letter tasks only, 10 a day, one per element of the page's buttons other than carbon (O, N, S, P,
+F, Cl, Br, I, B, Si; `LETTERS` of `tools/make_daily.js`, 104 structures; hydrogens and charges come with the letters
+that carry them). A task can be drawn again; a drawing that went wrong is ticked "should not be recognized" and is
+then not a sample.
+
+Target: 40 letters per symbol and tester, 20 to fit and 20 held out: 400 letters per tester. Basis (session of
+2026-12-06, on the letters of people in `data/letter_samples.json` 0.6.0: O 190, N 30): a reader that matches a
+letter with templates, tried on held-out letters with the built-in templates of the other letters as competitors:
+
+| Letters of people used as templates, per symbol | 0 | 1 | 2 | 4 | 8 | 12 | 18 |
+|---|---|---|---|---|---|---|---|
+| Held-out N read as N | 70 % | 83 % | 88 % | 90 % | 93 % | 96 % | 99 % |
+| Held-out O read as O | 95 % | 95 % | 96 % | 97 % | 97 % | 97 % | 97 % |
+
+Limits of this figure: two symbols, two hands, the same people in the templates and in the test; two-letter symbols
+(Cl, Br, Si) and the symbols that look like a line or like each other (I, P and F, S) may need more. Time: 14 days at
+10 structures a day when each is drawn 3 times, 40 days when each is drawn once. The count per symbol and tester is
+read from the entries (`collected: true`, `element`, `shouldRead`); the fixture and the measure are item B38.
+
 ## Order
 
 1. Group 1: O, N, C, H (most frequent in the daily sets). Group 2: Cl, Br, S, Si. Group 3: P, F, I. Each group is

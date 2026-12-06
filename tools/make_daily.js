@@ -38,6 +38,9 @@ const N_ARROWS = 5, N_COPIES = 5;
 // builders of T1 and T2 tasks are kept (options arrows and copies, 0 by default) for the sets built before and for the
 // time copies of whole structures come back.
 const N_PUZZLES = 2, N_LETTERS = 5;
+// From the set built after 2026-12-06 (decision 131): letter tasks only, until the letters of people are enough for a
+// letter reader; problems with arrows are on hold. The builder of problems is kept (option puzzles).
+const DAILY = { puzzles: 0, letters: 10 };
 const PER_PROBLEM = { arrows: 2, copies: 3 };
 // Letter tasks: small structures with one element other than carbon, which the tester writes by hand (the letters of
 // people are the data; docs/PLAN_LETTERS.md). One line per element, in the order the days go through them.
@@ -51,8 +54,10 @@ const LETTERS = {
   Cl: ['CCCCl', 'CC(C)Cl', 'Clc1ccccc1', 'ClC1CCCCC1', 'CC(C)(C)Cl', 'CCCCCl', 'CCC(C)Cl', 'ClCCCCl', 'C=CCCl', 'ClC1CCCC1'],
   Br: ['CCCBr', 'CC(C)Br', 'Brc1ccccc1', 'BrC1CCCCC1', 'CC(C)(C)Br', 'CCCCBr', 'CCC(C)Br', 'BrCCCBr', 'C=CCBr', 'BrC1CCCC1'],
   I: ['CCCI', 'CC(C)I', 'Ic1ccccc1', 'IC1CCCCC1', 'CC(C)(C)I', 'CCCCI', 'CCC(C)I', 'ICCCI', 'C=CCI', 'IC1CCCC1'],
+  // boron: the tenth element of the page's buttons (decision 131)
+  B: ['CCB(CC)CC', 'CCCB(C)C', 'CC(C)B(C)C', 'CCCCB(C)C', 'CB1CCCC1', 'C=CCB(C)C', 'CCC[B-](C)(C)C', 'Bc1ccccc1'],
 };
-const LETTER_ORDER = ['O', 'Br', 'N', 'Cl', 'S', 'F', 'P', 'I', 'Si'];
+const LETTER_ORDER = ['O', 'Br', 'N', 'Cl', 'S', 'F', 'P', 'I', 'Si', 'B'];
 const ELEMENTS = ['C', 'N', 'O', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'B', 'Si'];
 const SPECTATORS = ['[Na+]', '[K+]', '[Li+]', '[Cs+]'];
 // words that must not appear in a text shown before the answer (same list as test/test_tasks.js)
@@ -288,7 +293,7 @@ function make(R, opt) {
 
   const used = opt.used;
   const nArrows = opt.arrows === undefined ? 0 : opt.arrows, nCopies = opt.copies === undefined ? 0 : opt.copies;
-  const nPuzzles = opt.puzzles === undefined ? N_PUZZLES : opt.puzzles, nLetters = opt.letters === undefined ? N_LETTERS : opt.letters;
+  const nPuzzles = opt.puzzles === undefined ? DAILY.puzzles : opt.puzzles, nLetters = opt.letters === undefined ? DAILY.letters : opt.letters;
   const puzzles = [];
   const arrows = [], copies = [];
   const perProblem = new Map();
@@ -413,7 +418,7 @@ async function main() {
   const r = make(R, { onepot: setsOf(o.onepot), namerxn: setsOf(o.namerxn), date, used: base, origins });
   const doc = {
     date,
-    note: r.tasks.length ? 'Daily set built by tools/make_daily.js: problems to work through with arrows (T5, at most ' + N_PUZZLES + ', as many as the problems of the sites give) and letter tasks (T6).' : 'No new task.',
+    note: r.tasks.length ? 'Daily set built by tools/make_daily.js: ' + (r.found.puzzles ? 'problems to work through with arrows (T5) and ' : '') + 'letter tasks (T6: a small structure to copy with its letter written by hand; from 2026-12-06, decision 131, letter tasks only).' : 'No new task.',
     found: r.found,
     versions: { solver: Solver.VERSION, recognize: Recognize.VERSION },
     tasks: r.tasks,
@@ -432,5 +437,5 @@ async function main() {
   writeIndex();
 }
 
-module.exports = { make, supply, eligible, setsOf, originsOf, ORIGINS, N_ARROWS, N_COPIES, N_PUZZLES, N_LETTERS, LETTERS, LETTER_ORDER };
+module.exports = { make, supply, eligible, setsOf, originsOf, ORIGINS, N_ARROWS, N_COPIES, N_PUZZLES, N_LETTERS, DAILY, LETTERS, LETTER_ORDER };
 if (require.main === module) main();

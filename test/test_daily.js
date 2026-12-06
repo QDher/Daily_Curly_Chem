@@ -144,7 +144,8 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     const h = heteroOf(t.target);
     if (h.length !== 1 || h[0] !== t.element) throw new Error(t.id + ': elements other than carbon ' + h.join(','));
   };
-  const now = { onepot, namerxn, date: '2026-11-14', used: { arrows: [], copies: [], puzzles: [], letters: [] } };
+  // sets of decisions 120 and 121: 2 problems and 5 letter tasks, asked for explicitly (the builder of problems is kept)
+  const now = { onepot, namerxn, date: '2026-11-14', used: { arrows: [], copies: [], puzzles: [], letters: [] }, puzzles: 2, letters: 5 };
   let today = null;
   test('set of problems and letter tasks: at most 2 problems with a reference that passes the interpreter entry after entry, 5 letter tasks of 5 elements', () => {
     today = Daily.make(R, now);
@@ -205,13 +206,25 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     console.log('letter structures: ' + new Set(seen).size + ' used of ' + all + ' listed');
   });
 
+  test('daily set from decision 131: 10 letter tasks and no problem by default, one of each element of the page\u2019s buttons other than carbon', () => {
+    eq(JSON.stringify(Daily.DAILY), JSON.stringify({ puzzles: 0, letters: 10 }), 'defaults');
+    const r = Daily.make(R, { onepot, namerxn, date: '2026-11-14', used: { arrows: [], copies: [], puzzles: [], letters: [] } });
+    eq(r.tasks.length, 10, 'tasks'); eq(r.tasks.filter((t) => t.type === 'T6').length, 10, 'letter tasks');
+    for (const t of r.tasks) checkLetters(t);
+    eq([...new Set(r.tasks.map((t) => t.element))].sort().join(','), ['B', 'Br', 'Cl', 'F', 'I', 'N', 'O', 'P', 'S', 'Si'].join(','), 'elements');
+    eq(JSON.stringify(r.found), JSON.stringify({ arrows: 0, copies: 0, puzzles: 0, letters: 10 }), 'found');
+    // the next day goes on with other structures of the same elements
+    const next = Daily.make(R, { onepot, namerxn, date: '2026-11-15', used: r.keys });
+    eq(next.tasks.length, 10, 'next day'); 
+    if (next.tasks.some((t) => r.tasks.some((x) => x.target === t.target))) throw new Error('a structure given two days running');
+  });
   test('set of problems and letter tasks: with no problem left the set holds the letter tasks', () => {
     const all = Daily.eligible(onepot, namerxn, '2026-11-14').map((e) => e.site + '/' + e.problem.id);
     const r = Daily.make(R, Object.assign({}, now, { used: { arrows: [], copies: [], puzzles: all, letters: [] } }));
     eq(r.tasks.filter((t) => t.type === 'T5').length, 0, 'problems'); eq(r.tasks.filter((t) => t.type === 'T6').length, 5, 'letter tasks');
   });
 
-  test('the published daily set, when there is one: 5 arrow tasks and 5 structures (10 in the set of 2026-11-13), references verified; from the set of 2026-12-07 on, at most 2 problems and 5 letter tasks', () => {
+  test('the published daily set, when there is one: 5 arrow tasks and 5 structures (10 in the set of 2026-11-13), references verified; from the set of 2026-12-07 on, at most 2 problems and 5 letter tasks, then 10 letter tasks and no problem (decision 131)', () => {
     const file = path.join(__dirname, '..', 'data', 'daily', 'latest.json');
     if (!fs.existsSync(file)) return;
     const d = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -219,7 +232,8 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     if (!d.tasks.some((t) => t.type === 'T1' || t.type === 'T2')) {
       const P = d.tasks.filter((t) => t.type === 'T5'), L = d.tasks.filter((t) => t.type === 'T6');
       if (P.length > 2) throw new Error('problems: ' + P.length);
-      eq(L.length, 5, 'letter tasks'); eq(P.length + L.length, d.tasks.length, 'no other task');
+      if (!(L.length === 5 || (L.length === 10 && P.length === 0))) throw new Error('letter tasks: ' + L.length + ' with ' + P.length + ' problems');
+      eq(P.length + L.length, d.tasks.length, 'no other task');
       for (const t of P) checkProblem(t);
       for (const t of L) checkLetters(t);
       return;

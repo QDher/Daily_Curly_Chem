@@ -439,6 +439,16 @@ need chemical reasoning, which these testers do not have. The proposals of 2026-
 weighed against what the judgements gained for the rule-based recognizer; they are to be weighed again against this
 goal and none is applied.
 
+Order of work before agents draw again (user, 2026-12-06, decision 131). Step 2 above is paused and the agent runs
+are stopped. In order: (a) the letter task alone, on the page of the daily set, until the letters of people are enough
+for a letter reader (target: 40 letters per symbol and tester, `docs/PLAN_LETTERS.md`); (b) the letter reader, as a
+part of the recognizer of the page; (c) full structures drawn carefully with a pen, 10 a day per tester, by theme
+(lines and corners, double and triple bonds, rings, crowded atoms, chains in one stroke, very small structures,
+several species, letters with hydrogens and charges), and the recognizer worked on where it fails on drawings that
+should be read; (d) a new agent ink made from the correct drawings; (e) back to step 2. Arrows are on hold until
+enough correct drawings exist. A drawing is correct when the recognizer reads the structure asked and the tester did
+not tick "should not be recognized": not every drawing of a person has to be read.
+
 ### G. Later: mechanisms on 3D structures
 
 Not built. The only requirement now is in section B: arrows by atom id and optional 3D coordinates in the graph.

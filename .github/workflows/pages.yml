@@ -97,7 +97,10 @@ jobs:
   # testers_only, today in New York. A failure here does not stop the site (deploy needs only build).
   testers:
     needs: build
-    if: ${{ !cancelled() && github.event_name != 'push' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    # Paused (decision 131, 2026-12-06): no agent drawing until the letters and drawings of people have been worked on.
+    # The job runs only when started by hand with testers_only; to resume the daily runs, put back the condition
+    # github.event_name != 'push' in place of the two conditions on workflow_dispatch and testers_only.
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.testers_only && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

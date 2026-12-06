@@ -40,6 +40,15 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   `src/arrows.js`, stated result, no names or mechanism words in the texts shown). References are never shown before
   the answer and never judge a tester's arrows. Exception (user, 2026-11-21, page 0.5.0): an arrow task says how many
   arrows its step uses, so that the tester knows where the step ends.
+- Order of work from 2026-12-06 (decision 131): no agent drawing for now (scheduled task "Daily tester" disabled; the
+  job `testers` of the workflow runs only when started by hand with `testers_only`; do not switch them on again
+  before the user says so). Drawings of people come first, by theme, letters first; arrows are on hold. The daily
+  set holds 10 letter tasks (T6) and nothing else (`DAILY` of `tools/make_daily.js`; the builders of problems, arrow
+  tasks and copies are kept and tested). Page 0.18.0: a letter task can be drawn again (`repeat`), and a drawing
+  counts as one that should be read unless the tester ticks "should not be recognized" (`shouldRead: false`). A
+  drawing is correct when the recognizer reads the structure asked and `shouldRead` is true; not every drawing of a
+  person has to be read. Target of the letter task: 40 letters per symbol and tester (`docs/PLAN_LETTERS.md`). The
+  next point describes the sets of 2026-12-07 and the builder of problems, which is on hold.
 - Daily set from 2026-12-06 (decisions 120 and 121, page 0.16.0): at most 2 problems to work through with arrows
   (task type T5: entries linked by `chain`; a structure submitted is compared with every species of the problem as
   on the sites, `Tasks.speciesFound` with `src/chemkey.js`: one molecule that is the species counts, also as a

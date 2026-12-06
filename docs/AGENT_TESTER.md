@@ -12,6 +12,10 @@ Files: `tools/agent_testers.json` (testers and rotation), `tools/agent_ink.js` (
 `tools/agent_convention_sheet.js` (reviewer sheet of the arrow convention, written to `tools/agent_convention_sheet.html`),
 `docs/AGENT_TASK_PROMPT.md` (prompt of the scheduled task), `console/` (Console resources, not used).
 
+Paused on 2026-12-06 (decision 131): no agent drawing until the letters and the drawings of people have been worked
+on. The scheduled task "Daily tester" is disabled and the workflow job `testers` runs only when started by hand with
+`testers_only`. The text below describes the task as it ran until then.
+
 ## Goal
 
 Goal of the agent task (user, 2026-12-06, decision 130). Main goal: agents draw structures and arrows as people do,

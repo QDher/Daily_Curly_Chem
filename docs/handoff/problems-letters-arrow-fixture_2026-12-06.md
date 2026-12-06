@@ -148,3 +148,19 @@ Comments of the session:
 - The same sequences can be problem tasks for the testers, with a reference that is true (18 of 94 problems qualify
   today and few references reach the product).
 
+## 9. Order of work before agents draw again (decision 131)
+
+Decided by the user after section 8: no agent drawing for now; people draw first, letters first; arrows on hold. Done
+in this session: scheduled task "Daily tester" disabled; workflow job `testers` only by hand; the daily set holds 10
+letter tasks (boron added, 104 structures); page 0.18.0 (a letter task can be drawn again, `repeat`; tick "should not
+be recognized", `shouldRead`). Target: 40 letters per symbol and tester (`docs/PLAN_LETTERS.md`, with the figures it
+rests on).
+
+Next, in order: (1) count the letters per symbol and tester from the export once entries exist, and build the fixture
+and the measure of letters (B38); (2) the letter reader, as a part of the recognizer of the page, accepted on held-out
+letters; (3) the task of full structures by theme (10 a day per tester; the same tick; `Tasks.differences` already
+names what differs), not built yet; (4) a new agent ink from the correct drawings; (5) the agent task again (B44).
+
+Not done: the count of letters per symbol is not shown to the testers or reported by the scheduled task "Daily curly
+entries"; the review page has no view of the letter entries.
+

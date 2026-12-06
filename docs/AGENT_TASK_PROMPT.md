@@ -7,6 +7,9 @@ America/New_York (06:17 until 2026-12-04, decision 116) and runs every agent tes
 2026-11-23; `visibleFrom` written by `tools/agent_review_data.js`). A change of the prompt is made in the scheduled
 task and here, with identical text.
 
+Disabled on 2026-12-06 (decision 131: no agent drawing for now); the prompt text below is unchanged and is the one the
+task holds.
+
 Backed up on 2026-12-04 (decision 116): step 2b fetches the artifact with `gh api` (the GitHub MCP tools were not
 available in the task's sessions) and takes only an artifact created after noon in New York the day before DATE;
 step 4b adds the reference steps judged doubtful or wrong to a GitHub issue per week; the task starts at 09:17 instead

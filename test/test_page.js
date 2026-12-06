@@ -129,7 +129,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     const R = await require('@rdkit/rdkit')({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rdkit')), f) });
     const w = process.stderr.write;
     process.stderr.write = () => true; // RDKit reports structures it cannot parse during the search
-    const made = Daily.make(R, { onepot: Daily.setsOf(path.join(__dirname, 'fixtures', 'problems_onepot.json')), namerxn: Daily.setsOf(path.join(__dirname, 'fixtures', 'problems_namerxn.json')), date: '2027-01-04', used: { arrows: [], copies: [], puzzles: [], letters: [] } });
+    const made = Daily.make(R, { onepot: Daily.setsOf(path.join(__dirname, 'fixtures', 'problems_onepot.json')), namerxn: Daily.setsOf(path.join(__dirname, 'fixtures', 'problems_namerxn.json')), date: '2027-01-04', used: { arrows: [], copies: [], puzzles: [], letters: [] }, puzzles: 2, letters: 5 });
     process.stderr.write = w;
     newSet = { date: '2027-01-04', found: made.found, tasks: made.tasks };
   }
@@ -226,6 +226,19 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     eq(await page.isHidden('#reading'), true, 'no reading shown');
     if (!(await page.textContent('#msg')).includes('recorded')) throw new Error('not said: ' + (await page.textContent('#msg')));
     if (!(await page.locator('#step option').nth(j).textContent()).endsWith('✓')) throw new Error('letter task not marked');
+    // page 0.18.0 (decision 131): the first drawing is one that should be read, unless the tester ticks the box
+    eq(d.repeat, 1, 'first drawing of the task'); eq(d.shouldRead, true, 'should be read unless ticked');
+    eq(await page.isVisible('#refuse-wrap'), true, 'tick shown'); eq(await page.isChecked('#refuse'), false, 'tick off');
+    // the same structure drawn again, this time marked as one that should not be recognized
+    await drag(page, P[0], P[1], 0);
+    await page.check('#refuse');
+    await page.click('#keep');
+    const d2 = await page.evaluate(() => window.__entries[window.__entries.length - 1]);
+    eq(d2.step, list[j].id, 'same task'); eq(d2.repeat, 2, 'second drawing'); eq(d2.shouldRead, false, 'ticked');
+    eq(d2.collected, true, 'recorded'); eq(d2.strokes.length, 1, 'strokes of the second drawing only');
+    eq(await page.isChecked('#refuse'), false, 'tick off again for the next drawing');
+    if (!(await page.textContent('#msg')).includes('2 drawings of this structure recorded')) throw new Error('count not said: ' + (await page.textContent('#msg')));
+    eq(await page.evaluate(() => window.__entries.length), before + 2, 'two entries');
   }
 
 
@@ -341,7 +354,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.waitForSelector('#result:not([hidden])');
     await page.click('#yes');
     const e = await page.evaluate(() => window.__entries[window.__entries.length - 1]);
-    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.17.0', 'page version');
+    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.18.0', 'page version');
     // the entry replays: the stored strokes give the stored readings
     const again = await page.evaluate((en) => {
       const out = Readings.read(en.scene, en.strokes.map((st) => ({ start: st.points[0], end: st.points[st.points.length - 1], points: st.points })));
@@ -644,7 +657,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.click('#r-no');
     let e = await page.evaluate(() => window.__entries[0]);
     eq(e.accepted, false); eq(e.shown.match, false, 'shown: differs'); eq(e.shown.differences.includes('1 Br missing'), true, 'differences recorded');
-    eq(e.versions.page, '0.17.0', 'page version');
+    eq(e.versions.page, '0.18.0', 'page version');
     // the structure itself
     await page.evaluate((ink) => ink.forEach((pts) => window.__app.input.addInk(pts)), inkFor(tgt, 1));
     await page.click('#read');

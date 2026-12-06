@@ -131,7 +131,7 @@ Console resources of the agent testers, not used),
 
 ```bash
 npm ci && npm run setup          # RDKit copied into rdkit/ (not committed)
-npm test                         # arrows 19, readings 15, recognizer 26, tasks 29, daily 14: each ends with N/N passed (about 5 min)
+npm test                         # arrows 19, readings 15, recognizer 26, tasks 29, daily 15: each ends with N/N passed (about 5 min)
 npm run test:page                # 42 browser tests (Playwright, already installed in cloud sessions)
 npm run test:agent               # 49 tests of the agent testers; runs on the standard set and on a set of problems and letter tasks
 node tools/measure_arrows.js     # people's arrows: rank of the accepted reading (--against FILE: another build of src/readings.js)
@@ -358,6 +358,9 @@ Common to both:
   `node src/build.js`.
 - Maintenance commits go to `main`: start from `origin/main`, rebase if the push is rejected, never force-push.
   No pull request unless asked. The scheduled-task prompt (`TASK_PROMPT.md`) is the authority for the daily runs.
+- From 2026-12-06 (decision 131): no agent drawing (scheduled task "Daily tester" disabled, workflow job `testers`
+  only by hand); the daily set holds 10 letter tasks only (page 0.18.0: `repeat`, `shouldRead`); arrows and problems
+  on hold; order of the work in `docs/PLAN.md`, end of section F.
 - Every published problem has `"verified": false` (2026-11-13): structures taken from them are not chemist-checked.
   From 2026-12-06 (decisions 128 and 129) a problem counts as verified by its visitors, and the sites set the flag
   themselves (`src/verified.py` there, step 3d of their scheduled tasks): 19 of 93 One-Pot and 2 of 34 Name Reaction
