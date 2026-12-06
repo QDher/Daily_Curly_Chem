@@ -173,3 +173,5 @@ store. Before a tester draws on a device another tester used: "Switch tester" on
 
 Split of the letter drawings (decision 134): `tools/letter_split.js`, fixture `test/fixtures/letters_2026-12-06.json`
 (49 of the 67 drawings; the 18 without a split are not used). Table and reading in `docs/PLAN_LETTERS.md`.
+
+Second letter set (decision 135): `?set=letters-2`, made as the first, structures with one atom other than carbon only.

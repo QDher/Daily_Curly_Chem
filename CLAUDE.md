@@ -127,7 +127,9 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   decision 113: a tester was confused). The page as it is (0.15.0) still shows the button beside the days; the user
   asked for no change now.
   From page 0.19.0 (decision 132) a set marked `alone: true` is shown by itself, with one start button and no list
-  of days: every new one-off set carries it. `letters-1` (20 letter tasks, `?set=letters-1`) is the first.
+  of days: every new one-off set carries it. `letters-1` and `letters-2` (20 letter tasks each, `?set=letters-1`,
+  `?set=letters-2`, decisions 132 and 135) are the first; a letter set holds structures with exactly one atom other
+  than carbon, so that `tools/letter_split.js` can split its drawings.
 - Weaknesses seen on real input: GitHub issues with the label `weakness` and the table in `docs/WEAKNESSES.md`
   (date, component, observation, cause, status). A correction comes with a test built from the reported strokes.
 - Arrow tasks show every hydrogen of an atom other than carbon as an atom with a bond (`Tasks.showHydrogens`,
