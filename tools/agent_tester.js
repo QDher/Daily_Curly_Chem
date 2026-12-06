@@ -5,6 +5,14 @@
 // consistency in tools/agent_testers.json). T3 and T4 are not done
 // (drawing a reagent next to a structure is not built yet; votes on a mechanism are a judgement of chemistry,
 // not of drawing). The questions at the end are not answered.
+// Script 0.3.0 (2026-12-06, decisions 120 and 121): the sets built from that day hold problems (T5) and letter tasks
+// (T6). A problem is done along its reference entries, each as an arrow attempt recorded with type T1 and the task id
+// "<problem id>.<entry>" (the attempt also names its problem and its place in the sequence, `puzzle` and `chain`), so
+// that the review data and the review page take it as an arrow attempt; the tester continues from each accepted
+// structure and stops at the first entry not read as intended. A letter task is done as a copy recorded with type T2
+// and `letters: true`, every atom other than carbon written by hand with a letter sample of people; the page records
+// it without a reading shown, and the outcome says what its silent reading gave ("confirmed": the structure asked;
+// "flagged": another one). A letter task whose element has no letter sample of people is not drawn.
 //
 // Decisions, as a tester would take them: an arrow reading is accepted when its structure is the one the
 // reference arrows give (readings before it are rejected); if none is, the arrows are drawn again once. A
@@ -41,7 +49,7 @@ const { execSync } = require('child_process');
 const Ink = require('./agent_ink.js');
 const { replay } = require('./replay.js');
 
-const VERSION = '0.2.1';
+const VERSION = '0.3.0';
 const root = path.join(__dirname, '..');
 const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
 const codeOf = (name) => 'agent-' + name;
@@ -56,6 +64,7 @@ function args() {
     date: get('date'),
     sets: (get('sets') || 'standard,daily').split(',').map((s) => s.trim()).filter(Boolean),
     types: (get('types') || 'T1,T2').split(',').map((s) => s.trim()).filter(Boolean),
+    daily: get('daily'), // a file served as data/daily/latest.json (tests: a set of problems and letter tasks)
     out: get('out'),
     tasks: get('tasks') ? Number(get('tasks')) : Infinity,
     index: get('index'),
@@ -78,13 +87,14 @@ function loadPlaywright() {
 }
 
 // The page of this clone, with its own tester list (only the code of this tester) and nothing sent anywhere.
-function serve(code) {
+function serve(code, daily) {
   const testers = JSON.stringify({ sha256: [sha(code)], retired: [] });
   const config = JSON.stringify({ worker: null, site: 'mechpilot', contact: null, remarks: [] });
   const server = http.createServer((req, res) => {
     const p = decodeURIComponent(req.url.split('?')[0]);
     if (p === '/data/testers.json') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(testers); }
     if (p === '/data/config.json') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(config); }
+    if (daily && p === '/data/daily/latest.json') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(fs.readFileSync(daily)); }
     const f = path.join(root, p.replace(/^\/$/, '/index.html'));
     if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
@@ -124,7 +134,7 @@ async function main() {
   let commit = null;
   try { commit = execSync('git rev-parse HEAD', { cwd: root }).toString().trim(); } catch (e) { /* not a git clone */ }
 
-  const server = await serve(code);
+  const server = await serve(code, opt.daily ? path.resolve(opt.daily) : null);
   const url = 'http://127.0.0.1:' + server.address().port + '/';
   const { chromium } = loadPlaywright();
   const browser = await chromium.launch(opt.chromium ? { executablePath: opt.chromium } : {});
@@ -164,11 +174,14 @@ async function main() {
     return f;
   };
 
-  async function doArrows(set, task) {
+  // One arrow task, or one entry of a problem (extra: { puzzle, chain, gives }; the reference then names its hydrogen
+  // h1 and is written for the scene of the page once the hydrogens are drawn). Returns true when a reading was
+  // accepted.
+  async function doArrows(set, task, extra) {
     for (let attempt = 1; attempt <= 2; attempt++) {
       const seed = Ink.seedOf(w.traits.seed, date, task.id, attempt);
       const d = Ink.drawing(w, seed);
-      const rec = { set, task: task.id, type: 'T1', attempt, seed, style: round(d.style), reference: task.reference };
+      const rec = Object.assign({ set, task: task.id, type: 'T1', attempt, seed, style: round(d.style), reference: task.reference }, extra ? { puzzle: extra.puzzle, chain: extra.chain, gives: extra.gives } : {});
       run.attempts.push(rec);
       const before = await seqs();
       await centre();
@@ -184,6 +197,11 @@ async function main() {
           await page.mouse.click(c.x, c.y);
         }
         rec.hydrogens = await page.evaluate(() => window.__app.input.getScene().atoms.filter((a) => a.el === 'H').map((a) => a.id));
+      }
+      if (extra) {
+        // the arrows of the entry with the ids of the hydrogens as the page has them
+        rec.reference = await page.evaluate((entry) => Tasks.chainSpec(window.__app.input.getScene(), entry).spec, extra.entry);
+        task = Object.assign({}, task, { reference: rec.reference });
       }
       const geo = await page.evaluate((ref) => {
         const app = window.__app, sc = app.input.getScene();
@@ -245,13 +263,70 @@ async function main() {
         rec.rank = k + 1;
         rec.submitted = await page.evaluate(() => { const e = window.__entries[window.__entries.length - 1]; return e.submitted; });
         rec.entries = await newSeqs(before);
-        return;
+        return true;
       }
       for (let j = 0; j < smiles.length; j++) await page.click('#no');
       rec.outcome = 'none-intended';
       rec.entries = await newSeqs(before);
       await page.click('#clear');
     }
+    return false;
+  }
+
+  // A problem (T5): its reference entries one after the other, each continued from the structure accepted before.
+  async function doPuzzle(set, task) {
+    for (let k = 0; k < task.reference.length; k++) {
+      const entry = task.reference[k];
+      const ok = await doArrows(set, { id: task.id + '.' + (k + 1), reference: entry.arrows, drawH: entry.drawH }, { puzzle: task.id, chain: k + 1, gives: entry.gives, entry });
+      if (!ok) return;
+      if (k + 1 < task.reference.length) await page.click('#continue');
+    }
+  }
+
+  // A letter task (T6): the structure with every atom other than carbon written by hand (a letter sample of people).
+  // The page records the drawing without showing a reading; the outcome says what its silent reading gave.
+  async function doLetters(set, task) {
+    const target = await page.evaluate((smi) => {
+      const app = window.__app;
+      const sc = Scene.fromSpecies(app.R, smi.split('.'));
+      return {
+        scene: { atoms: sc.atoms.map((a) => ({ id: a.id, el: a.el, q: a.q || 0, h: a.h || 0, x: a.x, y: a.y })), bonds: sc.bonds.map((b) => ({ a: b.a, b: b.b, order: b.order })) },
+        smiles: Scene.canonicalSmiles(app.R, smi),
+      };
+    }, task.target);
+    const box = { x: 0, y: 0, w: 16, h: 9 };
+    // the drawing of the first seed in which nothing is typed (a tester sometimes takes a button; not in this task)
+    let ink = null, seed = 0, d = null;
+    for (let k = 1; k <= 8 && !ink; k++) {
+      seed = Ink.seedOf(w.traits.seed, date, task.id, k);
+      d = Ink.drawing(w, seed);
+      const x = Ink.structure(d, target.scene, box, {});
+      if (!x.unsupported.length && !x.typed.length && x.hand && x.hand.length) ink = x;
+    }
+    const rec = { set, task: task.id, type: 'T2', attempt: 1, seed, style: d ? round(d.style) : null, intended: target.smiles, letters: true, element: task.element || null };
+    run.attempts.push(rec);
+    // not drawn: recorded like a task not done (attempt 0), so that the review page lists no empty attempt
+    if (!ink) { rec.attempt = 0; rec.outcome = 'not-drawn'; rec.message = 'no drawing with every letter by hand (no letter sample of people for ' + (task.element || 'this element') + ', or a tester without a pointer type)'; return; }
+    rec.hand = ink.hand;
+    if (ink.measures) rec.measures = ink.measures;
+    const before = await seqs();
+    await page.click('#m-draw');
+    await drawStrokes(ink.strokes, d.style.speed);
+    rec.strokes = ink.strokes.length;
+    Object.assign(rec, await page.evaluate(() => {
+      const app = window.__app;
+      const r3 = (v) => Math.round(v * 1000) / 1000;
+      return { ink: app.input.getInk().map((st) => st.points.map((p) => [r3(p.x), r3(p.y)])), typed: [] };
+    }));
+    await page.click('#keep');
+    const e = await page.evaluate(() => { const x = window.__entries[window.__entries.length - 1]; return x && x.collected ? { smiles: x.smiles, match: x.target.match, unknown: x.unknown.length, atoms: x.recognized.atoms.map((a) => ({ el: a.el, q: a.q || 0 })), bonds: x.recognized.bonds.map((b) => ({ order: b.order })) } : null; });
+    rec.entries = await newSeqs(before);
+    if (!e) { rec.outcome = 'no-reading'; rec.message = await page.textContent('#msg'); return; }
+    rec.reading = e.smiles;
+    rec.unknown = e.unknown;
+    rec.collected = true;
+    rec.outcome = e.match ? 'confirmed' : 'flagged';
+    if (!e.match) rec.reasons = reasons(target.scene, e);
   }
 
   async function doCopy(set, task) {
@@ -341,8 +416,10 @@ async function main() {
     run.sets.push(info);
     for (let i = 0; i < tasks.length && info.done < opt.tasks; i++) {
       const task = tasks[i];
-      if ((task.type === 'T1' || task.type === 'T2') && !opt.types.includes(task.type)) continue;
-      if (task.type !== 'T1' && task.type !== 'T2') {
+      // a problem counts with the arrow tasks (T1) and a letter task with the copies (T2) for --types
+      const kind = task.type === 'T5' ? 'T1' : task.type === 'T6' ? 'T2' : task.type;
+      if ((kind === 'T1' || kind === 'T2') && !opt.types.includes(kind)) continue;
+      if (kind !== 'T1' && kind !== 'T2') {
         run.attempts.push({ set, task: task.id, type: task.type, attempt: 0, outcome: 'not-done', message: task.type === 'T3' ? 'drawing a species next to a structure is not built' : 'votes on a mechanism are not part of the agent tester' });
         continue;
       }
@@ -350,6 +427,8 @@ async function main() {
       info.done += 1;
       try {
         if (task.type === 'T1') await doArrows(set, task);
+        else if (task.type === 'T5') await doPuzzle(set, task);
+        else if (task.type === 'T6') await doLetters(set, task);
         else await doCopy(set, task);
       } catch (e) {
         errors.push('driver: ' + task.id + ': ' + e.message.split('\n')[0]);
@@ -390,6 +469,20 @@ async function main() {
       handwritten: by('T2').filter((a) => a.hand && a.hand.length).length,
       boundary: by('T2').filter((a) => a.boundary).length,
     },
+    // sets from 2026-12-06 on: problems (their entries are among the arrow attempts above) and letter tasks (among the
+    // copies above; "confirmed" there = read as the structure asked without a reading shown)
+    problems: {
+      tasks: new Set(by('T1').filter((a) => a.puzzle).map((a) => a.puzzle)).size,
+      entries: new Set(by('T1').filter((a) => a.puzzle).map((a) => a.task)).size,
+      accepted: by('T1', 'accepted').filter((a) => a.puzzle).length,
+      productReached: by('T1', 'accepted').filter((a) => a.puzzle && a.gives === 'product').length,
+    },
+    letters: {
+      tasks: by('T2').filter((a) => a.letters).length,
+      readAsAsked: by('T2', 'confirmed').filter((a) => a.letters).length,
+      readOtherwise: by('T2', 'flagged').filter((a) => a.letters).length,
+      notDrawn: by('T2', 'not-drawn').filter((a) => a.letters).length,
+    },
     entries: doc.entries.length,
     errors: errors.length,
   };
@@ -402,6 +495,7 @@ async function main() {
   console.log('tester ' + name + ' (' + w.traits.text + '), date ' + date + ', label ' + label + ', device ' + run.device);
   console.log('arrow tasks ' + s.arrows.tasks + ': accepted ' + s.arrows.accepted + ' (first attempt, first reading ' + s.arrows.acceptedFirstAttemptFirstReading + '); no reading ' + s.arrows.noReading + '; no reading as intended ' + s.arrows.noneIntended + '; attempts with a rule broken on purpose ' + s.arrows.ruleBroken + '; boundary attempts ' + s.arrows.boundary);
   console.log('copy tasks ' + s.copies.tasks + ': confirmed ' + s.copies.confirmed + ' (first attempt ' + s.copies.confirmedFirstAttempt + '); flagged ' + s.copies.flagged + '; no reading ' + s.copies.noReading + '; not drawn ' + s.copies.notDrawn + '; with handwritten letters ' + s.copies.handwritten + '; boundary attempts ' + s.copies.boundary);
+  if (s.problems.tasks || s.letters.tasks) console.log('of which problems ' + s.problems.tasks + ': entries of their references ' + s.problems.entries + ', accepted ' + s.problems.accepted + ', product reached in ' + s.problems.productReached + '; letter tasks ' + s.letters.tasks + ': read as asked ' + s.letters.readAsAsked + ', read otherwise ' + s.letters.readOtherwise + ', not drawn ' + s.letters.notDrawn);
   console.log('entries ' + s.entries + '; replayed ' + run.replay.replayed + '/' + run.replay.of + '; errors ' + errors.length);
   for (const e of errors) console.log('  ' + e);
   console.log('files: ' + path.join(out, run.file) + ', ' + path.join(out, record));

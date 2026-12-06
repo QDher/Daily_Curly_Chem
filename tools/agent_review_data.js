@@ -17,7 +17,7 @@
 // in its database, reviews/<reviewer id>/answers/<runId>__<set>__<task>__<attempt>.
 //
 // Run: node tools/agent_review_data.js <run record> --out DIR [--index runs/index.json of the live page]
-//        [--entries FILE] [--report report.md] [--source TEXT] [--suffix TEXT]
+//        [--entries FILE] [--report report.md] [--source TEXT] [--suffix TEXT] [--daily FILE]
 // Writes DIR/runs/<runId>.json, DIR/runs/index.json (the given index plus this run; a run already in it is
 // refused) and DIR/entries/<name>, and prints the files to publish.
 'use strict';
@@ -25,7 +25,11 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const VERSION = '0.10.0';
+// Data 0.11.0 (2026-12-06, decisions 120 and 121; script 0.3.0): the entries of a problem (T5) come as arrow attempts
+// with the task id "<problem id>.<entry>" and the fields puzzle, chain and gives; their conditions are those of the
+// problem and their reference arrows those of the attempt. Letter tasks (T6) come as copies with letters: true; their
+// outcome says what the silent reading of the page gave (confirmed: the structure asked; flagged: another one).
+const VERSION = '0.11.0';
 // a >= b for versions written x.y.z
 const newer = (a, b) => { const p = (v) => String(v || '0').split('.').map(Number); const x = p(a), y = p(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return true; };
 const repo = path.join(__dirname, '..');
@@ -67,7 +71,7 @@ function listedOf(a, run, panelOpen) {
 function args() {
   const a = process.argv.slice(2);
   const get = (k) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : undefined; };
-  return { record: a[0], out: get('out'), index: get('index'), entries: get('entries'), report: get('report'), source: get('source'), suffix: get('suffix') };
+  return { record: a[0], out: get('out'), index: get('index'), entries: get('entries'), report: get('report'), source: get('source'), suffix: get('suffix'), daily: get('daily') };
 }
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
@@ -108,7 +112,8 @@ function build(R, run, opt) {
   const dailyDate = dailyInfo ? dailyInfo.date : null;
   let daily = [];
   if (dailyDate) {
-    const f = path.join(repo, 'data', 'daily', dailyDate + '.json');
+    // --daily FILE: the set the run drew, when it is not a set of data/daily/ (tests)
+    const f = opt.daily || path.join(repo, 'data', 'daily', dailyDate + '.json');
     if (!fs.existsSync(f)) throw new Error('daily set ' + dailyDate + ' not found in data/daily/');
     daily = JSON.parse(fs.readFileSync(f, 'utf8')).tasks;
   }
@@ -119,7 +124,7 @@ function build(R, run, opt) {
   const attempts = [];
   for (const a of run.attempts) {
     if (!a.attempt) continue;
-    const def = defs.get(a.set + '/' + a.task);
+    const def = defs.get(a.set + '/' + a.task) || defs.get(a.set + '/' + (a.puzzle || ''));
     const doc = {
       set: a.set, task: a.task, type: a.type, attempt: a.attempt, seed: a.seed, style: a.style,
       outcome: a.outcome, rank: a.rank || null, readings: a.readings || [], reading: a.reading === undefined ? null : a.reading,
@@ -133,10 +138,12 @@ function build(R, run, opt) {
     if (a.hand !== undefined) doc.hand = a.hand;
     if (a.boundary !== undefined) doc.boundary = a.boundary;
     if (a.measures !== undefined) doc.measures = a.measures;
+    if (a.puzzle !== undefined) { doc.puzzle = a.puzzle; doc.chain = a.chain; doc.gives = a.gives; }
+    if (a.letters) { doc.letters = true; doc.element = a.element || null; }
     doc.listed = listedOf(a, run, panelOpen);
     if (a.type === 'T1' && doc.scene) {
       // hydrogen counts: recorded from script 0.1.2; earlier records take them from the same start scene as the page
-      if (doc.scene.atoms.some((x) => x.h === undefined) && def) {
+      if (doc.scene.atoms.some((x) => x.h === undefined) && def && def.type === 'T1') {
         const sc = Tasks.withHydrogens(Tasks.startScene(R, def), def.drawH);
         const H = new Map(sc.atoms.map((x) => [x.id, x]));
         for (const x of doc.scene.atoms) {
@@ -170,17 +177,19 @@ function build(R, run, opt) {
   for (const a of run.attempts) {
     if (!a.attempt || seen.has(a.set + '/' + a.task)) continue;
     seen.add(a.set + '/' + a.task);
-    const def = defs.get(a.set + '/' + a.task);
+    const def = defs.get(a.set + '/' + a.task) || defs.get(a.set + '/' + (a.puzzle || ''));
     const t = { set: a.set, id: a.task, type: a.type, conditions: (def && def.conditions) || null };
     if (a.type === 'T1') {
       t.intended = a.intended || null;
       const sc = a.scene;
       const E = (id) => { const x = sc && sc.atoms.find((y) => y.id === id); return x ? x.el : '?'; };
-      t.refText = def ? def.reference.map((r) => {
+      // an entry of a problem carries its own arrows (those of the task are a list of entries)
+      const refList = a.puzzle ? a.reference : def ? def.reference : null;
+      t.refText = refList ? refList.map((r) => {
         const from = r.from.lp ? 'lone pair of ' + E(r.from.lp) : 'bond ' + E(r.from.bond[0]) + '–' + E(r.from.bond[1]);
         const to = r.to.atom ? E(r.to.atom) : r.to.bond ? 'bond ' + E(r.to.bond[0]) + '–' + E(r.to.bond[1]) : 'between ' + E(r.to.pair[0]) + ' and ' + E(r.to.pair[1]);
         return from + ' → ' + to;
-      }).join('; ') + (def.drawH ? ' (hydrogen drawn first)' : '') : null;
+      }).join('; ') + ((a.puzzle ? (a.hydrogens || []).length : def.drawH) ? ' (hydrogen drawn first)' : '') : null;
       want(t.intended);
     } else {
       t.target = a.intended || (def && def.target) || null;

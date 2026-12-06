@@ -245,6 +245,15 @@
   function solve(R, start, wantedSmiles, options) {
     const scene = Scene.fromSpecies(R, start);
     if (!scene) return null;
+    const s = solveFrom(R, scene, wantedSmiles, options);
+    return s ? Object.assign({ start }, s) : null;
+  }
+
+  // The same search on a scene that is given (its atom ids are kept): one entry from `scene` to one of the wanted
+  // structures. Used for a sequence of entries, each starting from the result of the one before (puzzle tasks of the
+  // daily set, tools/make_daily.js). Returns { drawH, arrows, scene (with the hydrogen drawn), after (the result),
+  // result (its species), tried } or null. No rule of the search differs from solve.
+  function solveFrom(R, scene, wantedSmiles, options) {
     const wanted = [], wantedFormulas = [];
     for (const w of wantedSmiles) {
       const parts = w.split('.').map((x) => Scene.canonicalSmiles(R, x));
@@ -277,7 +286,7 @@
       const s = solveScene(R, v.scene, wanted, wantedFormulas, opts);
       if (s) {
         const sp = species(R, s.scene);
-        return { start, drawH: v.drawH, arrows: s.arrows, scene: v.scene, result: sp ? sp.slice().sort().join('.') : null, tried: tried + s.tried };
+        return { drawH: v.drawH, arrows: s.arrows, scene: v.scene, after: s.scene, result: sp ? sp.slice().sort().join('.') : null, tried: tried + s.tried };
       }
       tried += 1;
     }
@@ -297,5 +306,5 @@
     });
   }
 
-  return { VERSION, solve, solveScene, species, formulas, acidicAtoms, toSpec, plausible };
+  return { VERSION, solve, solveFrom, solveScene, species, formulas, acidicAtoms, toSpec, plausible };
 });

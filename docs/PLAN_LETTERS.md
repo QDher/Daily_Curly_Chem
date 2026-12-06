@@ -3,6 +3,13 @@
 Recorded 2026-11-29 at the user's request (decision 79). Status: **planned, not started**. Agent side for steps a to c
 and for the agent ink in step d; people side for the recognizer in step d and for the letter samples of people.
 
+Note of 2026-12-06 (decision 121): the letters of people are now collected by the letter tasks of the daily set (one
+element other than carbon per structure, written by hand, recorded without a reading shown; `LETTERS` of
+`tools/make_daily.js`; the label of a letter is the element of its task). This is point 1 of request R7 for O, N, S, P,
+Si, F, Cl, Br, I and the charges written with them; written C and H alone are not asked. Steps a to c below (panels
+judged by reviewers) are not started; the review of 2026-12-05 proposes to keep thresholds for where a letter is
+attached and to let a reader trained on these letters name the symbol (proposal 6 B, not decided; board B38).
+
 ## Procedure (the one used for bonds, decisions 71 to 78)
 
 | Step | What | Done for bonds by | For letters |

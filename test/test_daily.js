@@ -67,7 +67,8 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     eq(Scene.canonical(R, run.raw), can('CC(N)C#N'));
   });
 
-  const base = { onepot, namerxn, date: '2026-11-14', used: { arrows: [], copies: [] } };
+  // the sets of arrow tasks of one step and structures to copy (built until 2026-12-06): problems and letter tasks off
+  const base = { onepot, namerxn, date: '2026-11-14', used: { arrows: [], copies: [] }, puzzles: 0, letters: 0 };
 
   test('daily set: undergraduate and graduate One-Pot problems, all Name Reaction problems, only from before the day of the set', () => {
     const all = Daily.eligible(onepot, namerxn, '2026-11-14');
@@ -123,11 +124,83 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     eq(r.keys.arrows.length + r.keys.copies.length, 0, 'nothing marked as used');
   });
 
-  test('the published daily set, when there is one: 5 arrow tasks and 5 structures (10 in the set of 2026-11-13), references verified', () => {
+  // ---- sets of today's kind (decisions 120 and 121): problems to work through (T5) and letter tasks (T6) ----
+  const heteroOf = (smi) => Array.from(new Set(Scene.fromSpecies(R, smi.split('.')).atoms.map((a) => a.el).filter((el) => el !== 'C')));
+  const checkProblem = (t) => {
+    if (!t.reference.length || !t.species.length || t.species[t.species.length - 1].name !== 'product') throw new Error(t.id + ': reference or species');
+    if (/addition|elimination|enolate|attack|tetrahedral/i.test(t.conditions)) throw new Error(t.id + ' text');
+    for (const e of t.reference) if (e.arrows.length > 3 || !t.species.some((x) => x.name === e.gives)) throw new Error(t.id + ' entry');
+    const run = Tasks.runChain(R, t);
+    if (run.length !== t.reference.length) throw new Error(t.id + ': the reference stops at entry ' + (run.length + 1));
+    const ov = Scene.overlaps(Tasks.showHydrogens(Tasks.startScene(R, t)));
+    if (ov.crossings.length || ov.near.length) throw new Error('overlap in the structures shown for ' + t.id);
+    // the species named by the entries follow the order of the problem
+    const order = t.reference.map((e) => t.species.findIndex((x) => x.name === e.gives));
+    for (let i = 1; i < order.length; i++) if (order[i] <= order[i - 1]) throw new Error(t.id + ': entries out of order');
+  };
+  const checkLetters = (t) => {
+    const sc = Scene.fromSpecies(R, t.target.split('.'));
+    if (!sc || sc.atoms.length < 3 || sc.atoms.length > 8) throw new Error(t.id + ' size');
+    const h = heteroOf(t.target);
+    if (h.length !== 1 || h[0] !== t.element) throw new Error(t.id + ': elements other than carbon ' + h.join(','));
+  };
+  const now = { onepot, namerxn, date: '2026-11-14', used: { arrows: [], copies: [], puzzles: [], letters: [] } };
+  let today = null;
+  test('set of problems and letter tasks: at most 2 problems with a reference that passes the interpreter entry after entry, 5 letter tasks of 5 elements', () => {
+    today = Daily.make(R, now);
+    const P = today.tasks.filter((t) => t.type === 'T5'), L = today.tasks.filter((t) => t.type === 'T6');
+    eq(P.length, 2, 'problems'); eq(L.length, 5, 'letter tasks'); eq(today.tasks.length, 7, 'tasks');
+    eq(today.tasks[0].type, 'T5', 'a problem first');
+    eq(new Set(today.tasks.map((t) => t.id)).size, 7, 'ids');
+    for (const t of P) checkProblem(t);
+    for (const t of L) checkLetters(t);
+    eq(new Set(L.map((t) => t.element)).size, 5, 'elements of the letter tasks');
+    eq(JSON.stringify(today.found), JSON.stringify({ arrows: 0, copies: 0, puzzles: 2, letters: 5 }), 'found');
+    for (const t of P) if (t.source.date >= '2026-11-14') throw new Error(t.id + ' uses a problem of the day of the set or later');
+  });
+
+  test('set of problems and letter tasks: the same input gives the same set; a problem used is not given again; the letter tasks go on through the elements and structures', () => {
+    eq(JSON.stringify(Daily.make(R, now).tasks), JSON.stringify(today.tasks), 'deterministic');
+    const next = Daily.make(R, Object.assign({}, now, { used: today.keys }));
+    const before = new Set(today.tasks.filter((t) => t.type === 'T5').map((t) => t.source.problem));
+    for (const t of next.tasks.filter((x) => x.type === 'T5')) if (before.has(t.source.problem)) throw new Error('problem given again: ' + t.source.problem);
+    const L1 = today.tasks.filter((t) => t.type === 'T6'), L2 = next.tasks.filter((t) => t.type === 'T6');
+    eq(L2.length, 5, 'letter tasks of the next set');
+    for (const t of L2) { checkLetters(t); if (L1.some((x) => x.target === t.target)) throw new Error('letter structure given again: ' + t.target); }
+    // nine elements in turn: the next set starts where the first one stopped
+    eq(L2[0].element, Daily.LETTER_ORDER[5], 'element after the first five');
+    // every structure of the list is valid, and after all structures of an element were used the first comes back
+    let used = { arrows: [], copies: [], puzzles: [], letters: [] }, seen = [];
+    for (let day = 0; day < 40; day++) {
+      const r = Daily.make(R, Object.assign({}, now, { used, puzzles: 0 }));
+      eq(r.tasks.length, 5, 'letter tasks of day ' + day);
+      for (const t of r.tasks) { checkLetters(t); seen.push(t.target); }
+      used = Object.assign({}, used, { letters: used.letters.concat(r.keys.letters) });
+    }
+    const all = Object.values(Daily.LETTERS).reduce((n, l) => n + l.length, 0);
+    if (new Set(seen).size !== all) throw new Error('structures used: ' + new Set(seen).size + ' of ' + all + ' listed (a listed structure is refused by the rules of the tool)');
+    console.log('letter structures: ' + new Set(seen).size + ' used of ' + all + ' listed');
+  });
+
+  test('set of problems and letter tasks: with no problem left the set holds the letter tasks', () => {
+    const all = Daily.eligible(onepot, namerxn, '2026-11-14').map((e) => e.site + '/' + e.problem.id);
+    const r = Daily.make(R, Object.assign({}, now, { used: { arrows: [], copies: [], puzzles: all, letters: [] } }));
+    eq(r.tasks.filter((t) => t.type === 'T5').length, 0, 'problems'); eq(r.tasks.filter((t) => t.type === 'T6').length, 5, 'letter tasks');
+  });
+
+  test('the published daily set, when there is one: 5 arrow tasks and 5 structures (10 in the set of 2026-11-13), references verified; from the set of 2026-12-07 on, at most 2 problems and 5 letter tasks', () => {
     const file = path.join(__dirname, '..', 'data', 'daily', 'latest.json');
     if (!fs.existsSync(file)) return;
     const d = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (!d.tasks.length) return;
+    if (!d.tasks.some((t) => t.type === 'T1' || t.type === 'T2')) {
+      const P = d.tasks.filter((t) => t.type === 'T5'), L = d.tasks.filter((t) => t.type === 'T6');
+      if (P.length > 2) throw new Error('problems: ' + P.length);
+      eq(L.length, 5, 'letter tasks'); eq(P.length + L.length, d.tasks.length, 'no other task');
+      for (const t of P) checkProblem(t);
+      for (const t of L) checkLetters(t);
+      return;
+    }
     eq(d.tasks.filter((t) => t.type === 'T1').length, 5); eq(d.tasks.filter((t) => t.type === 'T2').length, d.date <= '2026-11-13' ? 10 : 5);
     for (const t of d.tasks.filter((x) => x.type === 'T1')) {
       const s = Tasks.runStep(R, Tasks.startScene(R, t), { drawH: t.drawH, arrows: t.reference });
@@ -149,6 +222,12 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
         const got = Solver.species(R, r.scene);
         if (!t.expected.some((e) => e.split('.').every((x) => got.includes(can(x))))) throw new Error(f + ' ' + t.id + ' result');
         n += 1;
+      }
+      // problems (sets from 2026-12-07 on): the reference entries pass on the scenes the page shows, one after the other
+      for (const t of JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).tasks.filter((x) => x.type === 'T5')) {
+        if (Tasks.runChain(R, t).length !== t.reference.length) throw new Error(f + ' ' + t.id + ': reference');
+        const ov = Scene.overlaps(Tasks.showHydrogens(Tasks.startScene(R, t)));
+        if (ov.crossings.length || ov.near.length) throw new Error(f + ' ' + t.id + ': overlap in the structures shown');
       }
     }
     if (!n) throw new Error('no daily arrow task found');

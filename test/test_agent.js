@@ -958,7 +958,7 @@ test('review data 0.10.0 (decision 116): every copy of john0012 listed on the ru
   }
   ok(inside === 200, 'inside the dates: ' + inside + ' of 200');
   ok(before < 100 && other < 100, 'outside the dates ' + before + ', other tester ' + other + ' (sample of the clear copies only)');
-  ok(D.VERSION === '0.10.0' && D.ALL_COPIES.john0012[0] === '2026-12-05', 'version and dates');
+  ok(D.VERSION === '0.11.0' && D.ALL_COPIES.john0012[0] === '2026-12-05', 'version and dates');
 });
 
 test('set apart: a copy with OH written on the O of a C=O is set apart with its atom; a copy of an alcohol is not; panels and people are not read', () => {
@@ -986,6 +986,64 @@ test('set apart: a copy with OH written on the O of a C=O is set apart with its 
   ok(SetApart.setApart(Object.assign({}, run, { tester: 'person1' })).read === 0, 'people not read');
 });
 
+// ---- a set of problems (T5) and letter tasks (T6): script 0.3.0, review data 0.11.0 (decisions 120 and 121) ----
+// The set is built by tools/make_daily.js from the fixture problems and served to the page in place of the newest set.
+const dirN = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-new-'));
+const setFile = path.join(dirN, 'set.json');
+let runN = null, errN = null, siteN = null;
+try {
+  const makeSet = "const fs = require('fs'); const Daily = require('./tools/make_daily.js');"
+    + "require('@rdkit/rdkit')().then((R) => { process.stderr.write = () => true;"
+    + "const r = Daily.make(R, { onepot: Daily.setsOf('test/fixtures/problems_onepot.json'), namerxn: Daily.setsOf('test/fixtures/problems_namerxn.json'), date: '2027-01-04', used: { arrows: [], copies: [], puzzles: [], letters: [] } });"
+    + "fs.writeFileSync(process.argv[1], JSON.stringify({ date: '2027-01-04', tasks: r.tasks })); });";
+  execFileSync('node', ['-e', makeSet, setFile], { stdio: 'pipe', cwd: path.join(__dirname, '..'), timeout: 300000 });
+  try { execFileSync('node', [path.join(__dirname, '..', 'tools', 'agent_tester.js'), '--agent', 'john0010', '--date', '2027-01-05', '--sets', 'daily', '--daily', setFile, '--out', dirN], { stdio: 'pipe', timeout: 300000 }); } catch (e) { if (e.status !== 1) throw e; }
+  runN = JSON.parse(fs.readFileSync(path.join(dirN, 'run-2027-01-05-john0010.json'), 'utf8'));
+  execFileSync('node', [path.join(__dirname, '..', 'tools', 'agent_review_data.js'), path.join(dirN, 'run-2027-01-05-john0010.json'), '--out', path.join(dirN, 'site'), '--daily', setFile], { stdio: 'pipe', timeout: 120000 });
+  siteN = JSON.parse(fs.readFileSync(path.join(dirN, 'site', 'runs', '2027-01-05_john0010.json'), 'utf8'));
+} catch (e) { errN = e; }
+
+test('end to end, problems and letter tasks (script 0.3.0): the entries of a problem are arrow attempts linked to it, each continued from the one before; letter tasks are recorded without a reading; entries replay', () => {
+  if (errN) throw errN;
+  const set = JSON.parse(fs.readFileSync(setFile, 'utf8'));
+  const P = set.tasks.filter((t) => t.type === 'T5'), L = set.tasks.filter((t) => t.type === 'T6');
+  ok(P.length > 0 && L.length === 5, 'set: ' + P.length + ' problems, ' + L.length + ' letter tasks');
+  ok(runN.version === '0.3.0' && runN.errors.length === 0, 'script ' + runN.version + ', errors: ' + runN.errors.join('; '));
+  ok(runN.replay.failures.length === 0 && runN.replay.of > 0 && runN.replay.replayed === runN.replay.of, 'replay ' + JSON.stringify(runN.replay));
+  const pa = runN.attempts.filter((a) => a.puzzle);
+  ok(P.every((t) => pa.some((a) => a.puzzle === t.id && a.chain === 1)), 'the first entry of every problem is attempted');
+  for (const a of pa) ok(a.type === 'T1' && a.task === a.puzzle + '.' + a.chain && typeof a.gives === 'string' && Array.isArray(a.reference), 'fields of ' + a.task);
+  ok(pa.some((a) => a.outcome === 'accepted' && a.submitted && a.submitted.found === a.gives), 'no entry accepted with its species found');
+  for (const a of pa.filter((x) => x.chain > 1)) ok(pa.some((b) => b.puzzle === a.puzzle && b.chain === a.chain - 1 && b.outcome === 'accepted'), a.task + ' drawn although the entry before was not accepted');
+  // the entries of the page: linked in the order they were made
+  const doc = JSON.parse(fs.readFileSync(path.join(dirN, runN.file), 'utf8'));
+  const E = doc.entries.filter((e) => e.kind === 'arrows' && e.chain);
+  ok(E.length > 0 && E.every((e) => e.versions.page === '0.16.0' && e.chain.problem && Number.isInteger(e.chain.n)), 'chain of the arrow entries');
+  const later = E.filter((e) => e.chain.from !== null);
+  ok(later.every((e) => E.some((x) => x.seq === e.chain.from && x.step === e.step && Number.isInteger(x.accepted))), 'an entry continues from an accepted entry of the same problem');
+  ok(pa.filter((a) => a.chain > 1 && a.outcome === 'accepted').length <= later.length, 'entries continued: ' + later.length);
+  const la = runN.attempts.filter((a) => a.letters);
+  ok(la.length === L.length, 'letter tasks attempted: ' + la.length);
+  for (const a of la) ok(a.type === 'T2' && (a.outcome === 'not-drawn' ? a.attempt === 0 : a.collected === true && ['confirmed', 'flagged'].includes(a.outcome) && a.typed.length === 0 && a.hand.length > 0), 'letter task ' + a.task + ': ' + a.outcome);
+  ok(la.some((a) => a.collected), 'no letter task drawn');
+  const D = doc.entries.filter((e) => e.kind === 'drawing');
+  ok(D.length === la.filter((a) => a.collected).length && D.every((e) => e.collected === true && e.accepted === false && e.typed.length === 0 && typeof e.target.match === 'boolean'), 'drawing entries of the letter tasks');
+  ok(runN.summary.problems.tasks === P.length && runN.summary.letters.tasks === L.length, 'summary ' + JSON.stringify(runN.summary.problems) + ' ' + JSON.stringify(runN.summary.letters));
+});
+
+test('review data 0.11.0: the entries of a problem are arrow attempts with the conditions of the problem and their own reference arrows; letter tasks are copies; a letter task not drawn is not listed', () => {
+  if (errN) throw errN;
+  ok(siteN.data === '0.11.0' && siteN.script === '0.3.0', 'versions ' + siteN.data + ', ' + siteN.script);
+  const pa = siteN.attempts.filter((a) => a.puzzle);
+  ok(pa.length > 0 && pa.every((a) => a.type === 'T1' && a.scene && a.refArrows.length > 0 && a.chain >= 1), 'arrow attempts of the problems');
+  const pt = siteN.tasks.filter((t) => /\.\d+$/.test(t.id));
+  ok(pt.length > 0 && pt.every((t) => t.type === 'T1' && t.conditions && t.refText && t.intended), 'tasks of the problems: conditions, reference in words, structure intended');
+  const la = siteN.attempts.filter((a) => a.letters);
+  ok(la.length === runN.attempts.filter((a) => a.letters && a.collected).length && la.every((a) => a.type === 'T2' && a.ink.length > 0 && ['confirmed', 'flagged'].includes(a.outcome)), 'letter attempts: ' + la.length);
+  ok(siteN.attemptCount === siteN.attempts.length && siteN.attempts.every((a) => a.attempt >= 1), 'only attempts that were drawn');
+});
+
+fs.rmSync(dirN, { recursive: true, force: true });
 fs.rmSync(dir6, { recursive: true, force: true });
 fs.rmSync(dir, { recursive: true, force: true });
 console.log(pass + '/' + total + ' passed');

@@ -17,7 +17,8 @@ function targets() {
   const files = [path.join(data, 'tasks.json')].concat(fs.readdirSync(path.join(data, 'daily')).filter((f) => /^\d{4}-\d\d-\d\d\.json$/.test(f)).map((f) => path.join(data, 'daily', f)));
   const sets = path.join(data, 'sets'); // one-off sets (?set=<name>)
   if (fs.existsSync(sets)) for (const f of fs.readdirSync(sets).filter((x) => x.endsWith('.json'))) files.push(path.join(sets, f));
-  for (const f of files) for (const t of JSON.parse(fs.readFileSync(f, 'utf8')).tasks || []) if (t.type === 'T2' && t.target) out[t.id] = t.target;
+  // copies (T2) and letter tasks (T6, page 0.16.0)
+  for (const f of files) for (const t of JSON.parse(fs.readFileSync(f, 'utf8')).tasks || []) if ((t.type === 'T2' || t.type === 'T6') && t.target) out[t.id] = t.target;
   return out;
 }
 
@@ -39,7 +40,9 @@ function analyse(R, doc) {
       if (smi(e.recognized) === want) return;
       const next = later(i, e.step)[0];
       let did;
-      if (e.accepted && (e.corrections || []).length) did = right(e) ? 'corrected by tapping, then right' : 'corrected by tapping, still different';
+      // a letter task (page 0.16.0) is recorded without a reading shown: the tester could not react to it
+      if (e.collected) did = 'recorded without a reading shown (letter task)';
+      else if (e.accepted && (e.corrections || []).length) did = right(e) ? 'corrected by tapping, then right' : 'corrected by tapping, still different';
       else if (e.accepted) did = 'confirmed as read';
       else if (!next) did = e.flagged ? 'flagged, then left the task' : 'left the task';
       else if ((next.typed || []).length > (e.typed || []).length) did = 'drew again with more atoms from the buttons';

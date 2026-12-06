@@ -1,0 +1,82 @@
+# Handoff: review of 2026-12-05, decisions of 2026-12-06 (problems, letter tasks, fixture of arrows)
+
+People-side session of 2026-12-05 and 2026-12-06. The review itself was given in the session; this file keeps what
+the other side and a later session need. Figures come from command outputs of the session, with their date.
+
+## 1. Scope
+
+- Review of the test run, of the loop between people's entries and judged agent entries, and of the path to the two
+  puzzle sites, with the results of QDher/chem-structure-reading (structure recognition from images) as a second view.
+- Decisions of the user of 2026-12-06 on three of its proposals, implemented the same day (decisions 119 to 122).
+
+## 2. Findings of the review (2026-12-05)
+
+| Finding | Evidence |
+|---|---|
+| No recognizer version that came from agent drawings or reviewers' limits gained a drawing of people | 0.4.1: people's counts unchanged; 0.6.0 to 0.9.0: held-out 2026-11-27 unchanged (19 of 35 on the export), tuning set −1; gains came from people's strokes (0.10.0: 5 → 6 of 21, 18 → 21 of 35) |
+| The loop is closed on two persons | the two testers are the two reviewers; the pen ink target is one handwriting (B27); limits of 0.7.0 and 0.9.0 are one reviewer's 50 % points |
+| Labels "too permissive" and "misread" have no route into the recognizer | they may only make the reading stricter (decision 50), and a stricter rule rarely gains a held-out drawing (decision 92); B13, B16, B17 open since 2026-11-20 and 2026-11-24 |
+| The ink target follows the recognizer | recognizer 0.10.0 moved john0012 from 50 % to 59 % read |
+| The use on the puzzle sites was not specified and not exercised | `docs/PLAN.md` says both "replaces Ketcher" and "optional step after the product is found"; copies show the difference from a target, which a puzzle does not have (33 of 76 confirmed copies were not the target before page 0.3.0) |
+
+Coverage of the published problems by the tools as they were (one run on 2026-12-05, both `data/problems.json`,
+127 problems, builder limits and solver 0.2.0; scratch script, not in a repository):
+
+| | Undergraduate | Graduate | Advanced | Name Reaction | All |
+|---|---|---|---|---|---|
+| Species in the scene format | 150/153 | 144/152 | 168/199 | 159/167 | 621/671 |
+| Species accepted as a copy | 106/153 | 73/152 | 49/199 | 125/167 | 353/671 |
+| Transitions between listed species drawn as one entry | 38/122 | 41/121 | 22/168 | 47/133 | 148/544 |
+| Problems with every transition drawn | 1 | 4 | 0 | 2 | 7 |
+
+## 3. Decisions of 2026-12-06 and what was built
+
+| Decision | Built | Where |
+|---|---|---|
+| 119, fixture of people's arrows | `test/fixtures/arrows_2026-12-04.json` (124 entries, Worker export of 2026-12-06), `tools/arrow_fixture.js`, `tools/measure_arrows.js`, a test that keeps the ranks | `docs/DECISIONS.md` 119 |
+| 120, problems replace the arrow tasks of the daily set | builder, page 0.16.0 (T5, `chain`, `submitted.found`), `Tasks.speciesFound`, `Tasks.sameUpToProtons`, `Tasks.chainSpec`, `Tasks.runChain`, `Solver.solveFrom` | 120 |
+| 121, letter tasks replace the copies of the daily set | builder (`LETTERS`, 96 structures), page 0.16.0 (T6, `collected`) | 121 |
+| 122, agent testers on such sets | script 0.3.0, review data 0.11.0 | 122; board R10 |
+
+Figures of 2026-12-06:
+- Arrows, readings 0.2.0: accepted reading first in 74 of the 85 entries recorded with readings 0.1.0 (77 when
+  recorded) and in 39 of 39 recorded with 0.2.0; against readings 0.1.0: 2 gained, 4 lost. Pen 101 of 110, mouse 12
+  of 14. The entries recorded with 0.1.0 were drawn before the rule of decision 110 was told.
+- Problems: 21 of 94 eligible problems qualify; their references have 1 to 3 entries and reach the product in 2.
+- One agent run (john0010) on a set built for 2026-12-07 in a scratch folder: 3 of 3 reference entries accepted, 2 of
+  5 letter tasks drawn (O, N) and read as asked, 3 not drawn (Br, Cl, S: no letter sample of people), replay 5 of 5.
+
+## 4. Not done: proposals of the review and points raised with them
+
+| # | Proposal | State |
+|---|---|---|
+| 1 | Write what stage 3 is into the plan (answer input or step after solving, which levels, what counts in the score) and take the coverage of the problems as a readiness criterion computed by the builder | not done; the coverage was measured once (table above); the tool for it is not in the repository |
+| 2 | Puzzle mode | done as decision 120, with these parts open: comparison by `src/chemkey.js` (B40), reagents given as text only, a proton handed over inside one molecule (B39), no trail of the structures as a row of pictures (a line of text says what is found) |
+| 3 | Fixture of arrows | done as decision 119; open: B37 (next fixture, labels checked by reviewers, case 22 and B19 measured before a change) |
+| 4 | More testers before more rules (B8) | open, user |
+| 5 | Reduce the agent loop: a pass or fail run in the workflow without daily review, panels only for a question raised by people's failures, reviewer time on people's entries, ink recalibrated on a fixed schedule, B13, B16, B17 closed or given their own criterion | not done, not decided |
+| 6 | Letters: buttons as default, typed group labels (Me, Bn, Ts, OTBS), a letter reader | letter tasks collect the data (decision 121); typed group labels not done; reader not chosen (B38) |
+| 7 | Second reader offline: the fixture drawings as images read by the engines of QDher/chem-structure-reading (DECIMER has a hand-drawn model) | not done; installing the engines needs the user's agreement |
+| 8 | Reference steps verified by a second independent reading before stage 3; the source of each intermediate (`candidates.json` of the One-Pot repository) carried into `problems.json` | not done |
+
+Points left for the user from the letter proposal: a writer mark in a letter fixture (needed to measure a reader across
+writers; fixtures carry no tester label today); whether the reading stays hidden in letter tasks (built hidden);
+written carbon (left out).
+
+## 5. Files
+
+New: `tools/arrow_fixture.js`, `tools/measure_arrows.js`, `test/fixtures/arrows_2026-12-04.json`, this file.
+Changed: `index.html`, `src/tasks.js`, `src/solver.js`, `tools/make_daily.js`, `tools/failures.js`, `tools/measure.js`,
+`tools/agent_tester.js`, `tools/agent_review_data.js`, `test/test_tasks.js`, `test/test_readings.js`,
+`test/test_daily.js`, `test/test_page.js`, `test/test_agent.js`, `CLAUDE.md`, `README.md`, `docs/` (BOARD, CONTEXT,
+DECISIONS, INTERFACES, PLAN, PLAN_LETTERS, AGENT_TESTER). Not changed: `data/daily/` (the workflow builds the first
+set of the new kind), `src/readings.js`, `src/recognize.js`, `tools/agent_ink.js`, `tools/agent_review_page.html`, the
+Worker, the two scheduled tasks and their prompts, the two site repositories.
+
+## 6. To check after the push
+
+- The first scheduled build after the push: `data/daily/latest.json` with tasks of types T5 and T6, `npm test` green
+  in the workflow, the site published; the job `testers` (script 0.3.0) and the run of "Daily tester" on it.
+- The first entries of people on a problem and on a letter task in the Worker export: `chain`, `submitted.found`,
+  `collected`; `node tools/replay.js`, `node tools/failures.js`, `node tools/measure.js --entries`.
+- The testers are not told yet that the daily page changed (problems, letters written by hand, no reading shown).

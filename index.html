@@ -114,7 +114,7 @@ pre { overflow-x: auto; font-size: 12px; background: var(--bg); border: 1px soli
       <button id="start" hidden>Start the standard set</button>
       <button id="start-set" hidden></button>
     </div>
-    <p class="muted">Each day: 5 arrow tasks and 5 structures to copy, new when enough are available; the sets of Saturday and Sunday are listed from Monday. Earlier days stay available in the list. You can skip a task with &ldquo;Next task&rdquo;.</p>
+    <p class="muted">Each day: up to 2 problems to work through with arrows, and 5 small structures to copy with a letter written by hand; the sets of Saturday and Sunday are listed from Monday. Earlier days stay available in the list (before 7 December 2026: 5 arrow tasks and 5 structures to copy). You can skip a task with &ldquo;Next task&rdquo;.</p>
     <p class="muted" id="intro-data"></p>
     <p id="intro-msg" role="status"></p>
     <div class="row">
@@ -133,6 +133,7 @@ pre { overflow-x: auto; font-size: 12px; background: var(--bg); border: 1px soli
     </div>
     <p id="instr"></p>
     <p id="cond" class="muted"></p>
+    <p id="trail" role="status" hidden></p>
   <div id="tools-wrap">
     <div id="target-wrap" hidden>
       <p class="muted" id="copy-how">Copy this structure in the frame below: bonds as lines, atoms other than carbon and charges with the buttons above the frame. Then press “Read drawing”.</p>
@@ -147,6 +148,8 @@ pre { overflow-x: auto; font-size: 12px; background: var(--bg); border: 1px soli
       <button id="clear">Clear</button>
       <button id="apply" class="primary">Apply arrows</button>
       <button id="read" class="primary" hidden>Read drawing</button>
+      <button id="keep" class="primary" hidden>Record drawing</button>
+      <button id="restart" hidden title="Back to the structures the problem starts from">Start the problem again</button>
     </div>
     <div class="row palette" id="atoms" role="group" aria-label="Atoms and charges" hidden></div>
     <div class="stage" id="stage"></div>
@@ -333,7 +336,8 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
     if (r.ok) days = ((await r.json()).days || []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date));
   } catch (e) { /* no list of days */ }
   if (hasDaily && !days.some((d) => d.date === daily.date)) {
-    days.push({ date: daily.date, arrows: daily.tasks.filter((t) => t.type === 'T1').length, copies: daily.tasks.filter((t) => t.type === 'T2').length });
+    const n = (type) => daily.tasks.filter((t) => t.type === type).length;
+    days.push({ date: daily.date, arrows: n('T1'), copies: n('T2'), puzzles: n('T5'), letters: n('T6') });
   }
   days.sort((a, b) => (a.date < b.date ? -1 : 1));
   // Days dated Saturday or Sunday are listed from the next Monday (decision of 2026-11-23); ?ahead=1 lists them at
@@ -347,6 +351,9 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
     T2: { label: 'Copy', text: 'Copy the structure: bonds as lines, atoms other than carbon with the buttons.' },
     T3: { label: 'Draw and arrows', text: '' },
     T4: { label: 'Mechanism', text: 'This mechanism was written by an AI. For each step, say whether the arrows are correct.' },
+    // 0.16.0: a problem of the daily sites worked through entry after entry (puzzle task), and a letter task
+    T5: { label: 'Problem', text: 'Go from the structures shown to the product of the problem, one step at a time: draw the arrows of a step, press \u201cApply arrows\u201d, confirm the structure, then continue from it. Submit a structure as an answer when you think it is one of the problem\u2019s structures.' },
+    T6: { label: 'Letters', text: 'Copy the structure: bonds as lines, and the atom other than carbon written by hand, as on paper (with its hydrogens or its charge when it has some). Then press \u201cRecord drawing\u201d.' },
   };
   const done = new Set();
 
@@ -416,13 +423,19 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   // 0.14.0 (2026-12-03): tester identifiers of 7 characters are accepted beside the long codes.
   // 0.15.0 (2026-12-03): an arrow from a bond marks, by passing through it, the atom of that bond that forms the
   // new bond (green ring; readings 0.2.0); the reading with that atom is offered first.
-  const PAGE = '0.15.0';
+  // 0.16.0 (2026-12-06, decisions 120 and 121): a daily set holds problems to work through with arrows (T5: the
+  // structure confirmed in one entry is the start of the next; entries are linked (chain); a structure submitted is
+  // compared with every species of the problem; no number of arrows is told) in place of the arrow tasks of one step,
+  // and letter tasks (T6: a small structure copied with its letter written by hand, recorded without a reading shown)
+  // in place of the structures to copy. Sets built before keep their tasks.
+  const PAGE = '0.16.0';
   const HELP = {
     arrow: 'Drag from a lone pair (the atom) or a bond to an atom, a bond, or the space between two atoms. Hydrogens on O, N and other atoms that are not carbon are shown with their bond. Hydrogens on carbon are used only when drawn (button H). From a bond to a distant atom: draw the arrow through the atom of that bond that forms the new bond (it gets a green ring).',
     draw: 'Draw bonds as lines. For atoms other than carbon: choose one in the row above and click where it goes (it snaps to the end of a bond), or with a mouse point at the place and type its letters (B then r for Br; + and \u2212 for charges), or right-click the place and type the symbol in the box (Br, N+, O-), then Enter. Letters written by hand are also read, less reliably.',
     atom: 'Click where the atom or charge goes: the end of a bond, a corner, an atom, or an empty place. Press Draw to draw more bonds.',
     h: 'Tap an atom to draw one of its hydrogens.',
     erase: 'Tap a stroke to remove it.',
+    letters: 'Draw the bonds as lines and write the letter by hand at its place. Nothing is read back: the drawing is recorded as it is.',
   };
   const input = CurlyCanvas.create($('stage'), {
     onTapAtom: (id) => {
@@ -459,10 +472,14 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
       $('m-' + k).disabled = off;
       $('m-' + k).title = off ? (p === 'arrows' ? 'Not used in this task: it asks for arrows' : 'Not used in this task: it asks for a drawing') : $('m-' + k).dataset.title || '';
     }
+    // a letter task (T6) has no row of atoms and no reading: the drawing is recorded as it is
+    const letters = !!step && step.type === 'T6';
     $('apply').hidden = p !== 'arrows';
-    $('read').hidden = p !== 'draw';
-    $('atoms').hidden = p !== 'draw';
+    $('read').hidden = p !== 'draw' || letters;
+    $('keep').hidden = !(p === 'draw' && letters);
+    $('atoms').hidden = p !== 'draw' || letters;
     setMode(p === 'arrows' ? 'arrow' : 'draw');
+    if (letters) $('help').textContent = HELP.letters;
   }
   for (const k of ['arrow', 'draw', 'h', 'erase']) $('m-' + k).dataset.title = $('m-' + k).title;
 
@@ -512,20 +529,28 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
       ? ' The step asked for uses ' + step.reference.length + (step.reference.length === 1 ? ' arrow.' : ' arrows.') : '';
     // a task of a one-off set can carry its own instruction (0.13.0); the fixed line on how to copy is then left out
     $('instr').textContent = (step.draw ? step.draw.text : step.text || TYPE[step.type].text) + count;
-    $('copy-how').hidden = !!step.text;
+    $('copy-how').hidden = !!step.text || step.type === 'T6';
     // hydrogens of atoms other than carbon are shown: the request to draw one is dropped when none is left to draw
     let cond = (mech ? mech.conditions : step.conditions) || '';
     if (step.type === 'T1' && step.drawH && Tasks.hydrogensShown(Tasks.startScene(R, step), step.drawH)) cond = cond.replace('. Draw the hydrogen you need first (button H).', '.').replace(/\.\.$/, '.');
     $('cond').textContent = cond;
-    $('target-wrap').hidden = step.type !== 'T2';
+    $('target-wrap').hidden = step.type !== 'T2' && step.type !== 'T6';
+    $('restart').hidden = step.type !== 'T5';
+    $('trail').hidden = step.type !== 'T5';
     $('tools-wrap').hidden = step.type === 'T4';
     $('mech').hidden = step.type !== 'T4';
     $('next').textContent = i === tasks.length - 1 ? 'Finish' : 'Next task';
     showRemark();
-    if (step.type === 'T2') {
+    if (step.type === 'T2' || step.type === 'T6') {
       target.setScene(Scene.fromSpecies(R, step.target.split('.')));
       load({ atoms: [], bonds: [] });
       setPhase('draw');
+    } else if (step.type === 'T5') {
+      // a problem: the substrate and the reagents that have a structure; each entry continues from the one before
+      chain = { n: 0, from: null };
+      load(Tasks.showHydrogens(Tasks.startScene(R, step)));
+      setPhase('arrows');
+      showTrail();
     } else if (step.type === 'T3') {
       load(Tasks.startScene(R, step), { right: 7, minH: 7 });
       setPhase('draw');
@@ -714,6 +739,10 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
       accepted: accepted, // index of the reading the user confirmed, or null
       submitted: null, // filled only if the user submits the structure as an answer
     };
+    // a problem (T5): the entries of one visit to the task are linked, so that the sequence from the substrate can be
+    // read again: n counts them, from is the seq of the entry whose confirmed structure this one starts from (null:
+    // the structures the problem starts from)
+    if (step.type === 'T5') { chain.n += 1; entry.chain = { problem: step.source || null, n: chain.n, from: chain.from }; }
     entries.push(entry);
     showLog();
     return entry;
@@ -763,10 +792,47 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
     say('msg2', 'Arrows recorded.');
   };
 
-  $('continue').onclick = () => { load(Tasks.showHydrogens(readings[shown].clean)); setPhase('arrows'); };
+  $('continue').onclick = () => {
+    if (step.type === 'T5' && lastEntry) chain.from = lastEntry.seq;
+    load(Tasks.showHydrogens(readings[shown].clean));
+    setPhase('arrows');
+  };
+  // Problems (T5): where the tester stands. Found species are named as the daily sites name them ("intermediate k").
+  let chain = { n: 0, from: null };
+  const foundIn = (id) => {
+    const names = [];
+    for (const e of entries) if (e.kind === 'arrows' && e.step === id && e.submitted && e.submitted.found && !names.includes(e.submitted.found)) names.push(e.submitted.found);
+    return names;
+  };
+  function showTrail() {
+    if (!step || step.type !== 'T5') return;
+    const names = foundIn(step.id);
+    const all = (step.species || []).map((x) => x.name);
+    const left = all.filter((n) => !names.includes(n)).length;
+    say('trail', 'Structures of the problem to find: ' + all.length + ' (' + (all.length - 1) + (all.length - 1 === 1 ? ' intermediate' : ' intermediates') + ' and the product). Found: ' + (names.length ? names.join(', ') : 'none yet') + (left ? '.' : ': all of them.'), names.includes('product') ? 'ok' : '');
+  }
+  $('restart').onclick = () => {
+    if (!step || step.type !== 'T5') return;
+    chain.from = null;
+    load(Tasks.showHydrogens(Tasks.startScene(R, step)));
+    setPhase('arrows');
+    say('msg', 'Back at the structures the problem starts from. What you recorded is kept.');
+  };
 
   // Separate choice: the structure as an answer to the problem. It does not judge the arrows.
   $('submit').onclick = () => {
+    if (step.type === 'T5') {
+      // a problem: the structure is compared with every species of the problem (its intermediates and the product);
+      // one that differs from a species only by protons counts as that species, as on the daily sites
+      const smiles = Scene.canonical(R, readings[shown].scene);
+      const hit = Tasks.speciesFound(R, readings[shown].scene, step.species);
+      lastEntry.submitted = { smiles, match: !!(hit && hit.exact), protons: hit && !hit.exact ? true : undefined, found: hit ? hit.name : null };
+      sync(lastEntry);
+      showLog();
+      showTrail();
+      if (!hit) return say('msg2', 'This structure is not one of the problem\u2019s structures. You can continue from it.', 'bad');
+      return say('msg2', hit.name === 'product' ? 'This is the product: the problem is solved.' : 'This is ' + hit.name + ' of the problem. Continue from it toward the product.', 'ok');
+    }
     if (!step.expected) return say('msg2', 'This task has no answer to compare with.');
     const got = Scene.canonical(R, readings[shown].scene);
     // an expected structure is found when all its species are among the species of the result (a by-product
@@ -829,6 +895,30 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
     reading = { strokes: strokeData(ink), typed, hand: r.counts.labelStrokes, recognized: r.scene, unknown: r.unknown, edits: r.edits, scene: clean, corrections: [], blank, base: blank ? null : base };
     say('msg', '');
     showReading();
+  };
+  // Letter task (T6, decision 121): the drawing is recorded as it is. It is read without showing the reading, so that
+  // the entry can be replayed and measured, and so that the tester does not adapt the letters to what the page reads.
+  // The label of the letter is the element of the task, not the reading.
+  $('keep').onclick = () => {
+    const ink = input.getInk();
+    const typed = input.getTyped();
+    if (!ink.length) return say('msg', 'Draw the structure first.', 'bad');
+    if (typed.length) return say('msg', 'This task asks for the letter written by hand: remove the atom placed without handwriting (Erase or Clear) and write it.', 'bad');
+    const r = Recognize.recognize(ink, { nominal: 1.5, labels: [] });
+    const smiles = r.scene.atoms.length ? Scene.canonical(R, r.scene) : null;
+    const want = Scene.canonicalSmiles(R, step.target);
+    entries.push({
+      kind: 'drawing', versions: { recognize: Recognize.VERSION, page: PAGE }, tester, level, step: step.id,
+      seconds: Math.round((performance.now() - t0) / 100) / 10,
+      strokes: strokeData(ink), typed: [], hand: r.counts.labelStrokes, base: null, recognized: r.scene, unknown: r.unknown,
+      corrections: [], final: null, smiles, accepted: false, flagged: null, collected: true, element: step.element || null,
+      target: { smiles: want, match: !!smiles && smiles === want },
+    });
+    markDone();
+    showLog();
+    load({ atoms: [], bonds: [] });
+    setPhase('draw');
+    say('msg', 'Drawing recorded. Press \u201cNext task\u201d, or draw it again.', 'ok');
   };
   function correct(change, apply) {
     if (!reading || !picked) return;
@@ -986,7 +1076,7 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
     });
     for (const e of entries) {
       const i = tasks.findIndex((t) => t.id === e.step);
-      const finished = (e.kind === 'arrows' && Number.isInteger(e.accepted)) || e.kind === 'votes' || (e.kind === 'drawing' && e.accepted && i >= 0 && tasks[i].type === 'T2');
+      const finished = (e.kind === 'arrows' && Number.isInteger(e.accepted)) || e.kind === 'votes' || (e.kind === 'drawing' && e.accepted && i >= 0 && tasks[i].type === 'T2') || (e.kind === 'drawing' && e.collected && i >= 0 && tasks[i].type === 'T6');
       if (i >= 0 && finished) {
         done.add(e.step);
         const o = $('step').options[i];
@@ -1026,15 +1116,19 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
     } catch (e) { /* no such set: only the days are offered */ }
   }
   // Day selection: the newest day first in use; a day is marked when all its tasks were finished in this browser.
+  // number of tasks of a day, and its kinds in words (sets before 2026-12-07: arrow tasks and structures to copy)
+  const count = (d) => (d.arrows || 0) + (d.copies || 0) + (d.puzzles || 0) + (d.letters || 0);
+  const kinds = (d) => [[d.puzzles, 'problem', 'problems'], [d.arrows, 'arrow task', 'arrow tasks'], [d.letters, 'letter task', 'letter tasks'], [d.copies, 'structure to copy', 'structures to copy']]
+    .filter((x) => x[0]).map((x) => x[0] + ' ' + (x[0] === 1 ? x[1] : x[2])).join(' and ').replace(/ and (?=.* and )/g, ', ');
   const dayName = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const dayDone = (d) => {
     const tag = 'd' + d.date.replace(/-/g, '') + '-';
     const ok = new Set();
     for (const e of entries) {
       if (typeof e.step !== 'string' || !e.step.startsWith(tag)) continue;
-      if ((e.kind === 'arrows' && Number.isInteger(e.accepted)) || (e.kind === 'drawing' && e.accepted)) ok.add(e.step);
+      if ((e.kind === 'arrows' && Number.isInteger(e.accepted)) || (e.kind === 'drawing' && (e.accepted || e.collected))) ok.add(e.step);
     }
-    return ok.size >= d.arrows + d.copies;
+    return ok.size >= count(d);
   };
   const NONE = 'none';
   const fillDays = () => {
@@ -1048,7 +1142,7 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   const showDay = () => {
     const v = $('day').value;
     const d = days.find((x) => x.date === v);
-    $('daily-info').textContent = d ? 'Tasks of ' + d.date + ': ' + d.arrows + ' arrow tasks and ' + d.copies + ' structures to copy.' : 'No new task today.';
+    $('daily-info').textContent = d ? 'Tasks of ' + d.date + ': ' + kinds(d) + '.' : 'No new task today.';
     $('start-daily').hidden = !d;
     $('day-prev').disabled = $('day').selectedIndex <= 0;
     $('day-next').disabled = $('day').selectedIndex >= $('day').options.length - 1;

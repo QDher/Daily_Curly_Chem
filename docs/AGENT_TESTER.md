@@ -42,6 +42,27 @@ Files: `tools/agent_testers.json` (testers and rotation), `tools/agent_ink.js` (
 - Mouse only; stroke timing is not human (a point every 3 to 12 ms); the questions at the end, remarks, the
   draw-and-arrows tasks (T3) and the votes on mechanisms (T4) are not done.
 
+## Script 0.3.0: problems and letter tasks (2026-12-06, decisions 120 to 122)
+
+Written by a people-side session so that the daily runs keep working on the sets built from 2026-12-06 on; for the
+agent side to review (board R10).
+- A problem (T5) is done along its `reference` (the entries the solver found, `tools/make_daily.js`): each entry is an
+  arrow attempt recorded with type T1 and the task id `<problem id>.<entry>` (fields `puzzle`, `chain`, `gives`), drawn
+  with the same ink and convention as an arrow task (rule breaking included), accepted when a reading gives the
+  structure of the entry, submitted, then continued from ("Continue from this structure"). The tester stops at the
+  first entry not read as intended after two attempts. The agent knows only the reference, which is shorter than the
+  problem in most cases (it reaches the product in 2 of 21 problems on 2026-12-06).
+- A letter task (T6) is done as a copy recorded with type T2 and `letters: true`: every atom other than carbon is
+  written by hand with a letter sample of people (the first of 8 seeds in which nothing is typed). The page shows no
+  reading; the outcome says what its silent reading gave ("confirmed": the structure asked; "flagged": another one,
+  with `reasons`). An element without a letter sample of people is not drawn (attempt 0, `not-drawn`): on 2026-12-06
+  samples exist for O and N (and a few H, Si, I, + and −).
+- Review data 0.11.0 keeps these fields and gives a problem's entries the conditions of the problem and their own
+  reference arrows. The review page is unchanged: it shows them as arrow attempts and copies.
+- Summary of the run record: `problems` (tasks, entries, accepted, productReached) and `letters` (tasks, readAsAsked,
+  readOtherwise, notDrawn); the console lines "arrow tasks" and "copy tasks" count them too.
+- Option `--daily FILE` of the script and of the review data: a set served in place of the newest one (tests).
+
 ## Testers
 
 | Name | Label in entries | Precision | Consistency | Seed |

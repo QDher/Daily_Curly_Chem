@@ -202,6 +202,54 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     for (const x of texts) if (banned.test(x)) throw new Error(x);
   });
 
+  // ---- puzzle tasks (page 0.16.0, decision 120) ----
+  test('a structure that differs from a species only by protons counts as that species; a ketone and its alcohol, or two tautomers, do not', () => {
+    const sc = (x) => Scene.fromSpecies(R, x.split('.'));
+    const same = (a, b) => Tasks.sameUpToProtons(R, sc(a), sc(b));
+    eq(same('CC[O-]', 'CCO'), true, 'alkoxide and alcohol');
+    eq(same('O[C-](C#N)c1ccccc1', '[O-]C(C#N)c1ccccc1'), true, 'carbanion with OH and alkoxide with C-H');
+    eq(same('CC[NH3+].O', 'CCN'), true, 'ammonium, with a by-product beside it');
+    eq(same('Cc1ccc2[nH]ccc2c1C[O-]', 'Cc1ccc2[nH]ccc2c1CO'), true, 'a ring written another way does not count');
+    eq(same('CC(C)=O', 'CC(C)O'), false, 'ketone and alcohol');
+    eq(same('CC(C)=O', 'CC(O)=C'), false, 'two tautomers');
+    eq(same('CCN', 'CC[NH3+].O'), false, 'a molecule of the species asked is missing');
+    eq(same('C[N+](C)(C)C.[I-]', 'CN(C)C.CI'), false, 'another bond');
+  });
+
+  test('species of a problem: found exactly or up to protons, the last one that fits; none for the start or another structure', () => {
+    const sc = (x) => Scene.fromSpecies(R, x.split('.'));
+    const sp = [{ name: 'intermediate 1', forms: ['[O-]C(C#N)c1ccccc1', 'O[C-](C#N)c1ccccc1'] }, { name: 'product', forms: ['O=C(c1ccccc1)C(O)c1ccccc1'] }];
+    const found = (x) => JSON.stringify(Tasks.speciesFound(R, sc(x), sp));
+    eq(found('N#CC([O-])c1ccccc1.O=Cc1ccccc1'), '{"name":"intermediate 1","exact":true}', 'a form, with a reagent left over');
+    eq(found('OC(C#N)c1ccccc1'), '{"name":"intermediate 1","exact":false}', 'up to protons');
+    eq(found('O=C(c1ccccc1)C(O)c1ccccc1.[C-]#N'), '{"name":"product","exact":true}', 'product with a by-product');
+    eq(found('O=Cc1ccccc1.[C-]#N'), 'null', 'the start');
+    eq(found('O=C(c1ccccc1)C(=O)c1ccccc1'), 'null', 'another structure');
+  });
+
+  test('entries of a problem: a hydrogen of an atom other than carbon takes the id the page gave it; one of a carbon is to be drawn; the entries run one after the other', () => {
+    // propanone and hydroxide: the hydrogen of a carbon next to C=O is taken by the oxygen of hydroxide
+    const task = { start: ['CC(C)=O', '[OH-]'], species: [{ name: 'intermediate 1', forms: ['CC(=O)[CH2-]'] }, { name: 'product', forms: ['CC([O-])=C'] }], reference: [] };
+    const base = Tasks.startScene(R, task);
+    const c = base.atoms.find((a) => a.el === 'C' && a.h === 3), o = base.atoms.find((a) => a.el === 'O' && a.q === -1);
+    task.reference.push({ arrows: [{ from: { lp: o.id }, to: { atom: 'h1' } }, { from: { bond: [c.id, 'h1'] }, to: { atom: c.id } }], drawH: [c.id], gives: 'intermediate 1' });
+    const shown = Tasks.showHydrogens(base);
+    const first = Tasks.chainSpec(shown, task.reference[0]);
+    eq(first.need.join(','), c.id, 'hydrogen to draw on the carbon');
+    const drawn = Scene.drawHydrogen(shown, c.id);
+    eq(drawn.atom, 'h1', 'id of the hydrogen drawn');
+    eq(Tasks.chainSpec(drawn.scene, task.reference[0]).need.length, 0, 'nothing left to draw');
+    // a hydrogen of the oxygen of hydroxide is already an atom (x1): an entry that names it h1 gets its id
+    const hx = shown.bonds.filter((b) => b.a === o.id || b.b === o.id).map((b) => (b.a === o.id ? b.b : b.a))[0];
+    const other = Tasks.chainSpec(shown, { arrows: [{ from: { bond: [o.id, 'h1'] }, to: { atom: o.id } }], drawH: [o.id], gives: 'x' });
+    eq(other.need.length, 0, 'shown already'); eq(other.spec[0].from.bond[1], hx, 'id of the hydrogen shown');
+    const run = Tasks.runChain(R, task);
+    eq(run.length, 1, 'entries that pass'); eq(run[0].found.name, 'intermediate 1', 'species given');
+    // an entry that does not give the species it names stops the run
+    task.reference[0].gives = 'product';
+    eq(Tasks.runChain(R, task).length, 0, 'wrong species named');
+  });
+
   console.log(pass + '/' + total + ' passed');
   process.exit(pass === total ? 0 : 1);
 });

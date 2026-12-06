@@ -19,12 +19,15 @@ const posts = []; // bodies received by the stand-in for the feedback Worker
 let failPosts = false;
 const collected = []; // entries of the page tests, replayed at the end
 
-let dailyMode = 'file'; // 'file': data/daily/latest.json as it is; 'none': an empty set; 'missing': no file
+let dailyMode = 'file'; // 'file': data/daily/latest.json as it is; 'none': an empty set; 'missing': no file; 'new': newSet
+// a set of problems (T5) and letter tasks (T6) built from the fixture problems when the tests start (page 0.16.0)
+let newSet = null;
 
 const server = http.createServer((req, res) => {
   if (req.url.split('?')[0] === '/data/daily/latest.json' && dailyMode !== 'file') {
     if (dailyMode === 'missing') { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': 'application/json' });
+    if (dailyMode === 'new') return res.end(JSON.stringify(newSet));
     return res.end(JSON.stringify({ date: '2026-01-01', tasks: [], found: { arrows: 2, copies: 4 } }));
   }
   if (req.url.split('?')[0] === '/data/config.json') {
@@ -108,6 +111,123 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     const mid = (p, q) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
     return { sc, nb, C, mid };
   };
+
+  // number of tasks of a day of data/daily/index.json, whatever the kinds of its tasks
+  const countOf = (d) => (d.arrows || 0) + (d.copies || 0) + (d.puzzles || 0) + (d.letters || 0);
+  // entries that finish every task of a day (for the mark "done")
+  const finishing = (d) => {
+    const tag = 'd' + d.date.replace(/-/g, ''), e = [];
+    for (let i = 1; i <= (d.arrows || 0); i++) e.push({ seq: i, kind: 'arrows', step: tag + '-a' + i, accepted: 0 });
+    for (let i = 1; i <= (d.copies || 0); i++) e.push({ seq: 100 + i, kind: 'drawing', step: tag + '-c' + i, accepted: true });
+    for (let i = 1; i <= (d.puzzles || 0); i++) e.push({ seq: 200 + i, kind: 'arrows', step: tag + '-p' + i, accepted: 0 });
+    for (let i = 1; i <= (d.letters || 0); i++) e.push({ seq: 300 + i, kind: 'drawing', step: tag + '-l' + i, accepted: false, collected: true });
+    return e;
+  };
+  {
+    // the set of problems and letter tasks used by the tests: built by the tool from the fixture problems
+    const Daily = require(path.join(rootDir, 'tools', 'make_daily.js'));
+    const R = await require('@rdkit/rdkit')({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rdkit')), f) });
+    const w = process.stderr.write;
+    process.stderr.write = () => true; // RDKit reports structures it cannot parse during the search
+    const made = Daily.make(R, { onepot: Daily.setsOf(path.join(__dirname, 'fixtures', 'problems_onepot.json')), namerxn: Daily.setsOf(path.join(__dirname, 'fixtures', 'problems_namerxn.json')), date: '2027-01-04', used: { arrows: [], copies: [], puzzles: [], letters: [] } });
+    process.stderr.write = w;
+    newSet = { date: '2027-01-04', found: made.found, tasks: made.tasks };
+  }
+  // A set of page 0.16.0: one problem (T5) worked through from its reference entries, each arrow drawn from its ideal
+  // start to its ideal end, and one letter task (T6) recorded. Used with the set built from the fixture problems and
+  // with the published set.
+  async function newSetChecks(page, set) {
+    const list = set.tasks;
+    eq(await page.locator('#step option').count(), list.length, 'tasks');
+    const centre = () => page.evaluate(() => document.getElementById('stage').scrollIntoView({ block: 'center' }));
+    let done = false;
+    for (let i = 0; i < list.length && !done; i++) {
+      const t = list[i];
+      if (t.type !== 'T5') continue;
+      await page.selectOption('#step', { index: i });
+      if (/uses \d+ arrow/.test(await page.textContent('#instr'))) throw new Error('a problem tells a number of arrows');
+      eq(await page.textContent('#cond'), t.conditions, 'conditions shown');
+      eq(await page.isVisible('#trail'), true, 'what is found is shown');
+      if (!(await page.textContent('#trail')).includes('none yet')) throw new Error('trail of a problem not started: ' + (await page.textContent('#trail')));
+      eq(await page.isVisible('#restart'), true, 'button to start again');
+      eq(await page.isHidden('#target-wrap'), true, 'no structure to reach is shown');
+      let from = null, ok = true;
+      for (let k = 0; k < t.reference.length && ok; k++) {
+        await centre();
+        for (const id of await page.evaluate((entry) => Tasks.chainSpec(window.__app.input.getScene(), entry).need, t.reference[k])) {
+          await page.click('#m-h');
+          await centre();
+          const h = await page.evaluate((a) => { const app = window.__app; return app.input.toClient(app.input.getScene().atoms.find((x) => x.id === a)); }, id);
+          await page.mouse.click(h.x, h.y);
+        }
+        const r = await page.evaluate((entry) => {
+          const app = window.__app, sc = app.input.getScene();
+          const spec = Tasks.chainSpec(sc, entry).spec;
+          const A = (id) => sc.atoms.find((a) => a.id === id);
+          const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+          const near = (a, b) => ({ x: a.x + 0.8 * (b.x - a.x), y: a.y + 0.8 * (b.y - a.y) });
+          const strokes = spec.map((x) => ({
+            start: x.from.lp ? { x: A(x.from.lp).x, y: A(x.from.lp).y } : mid(A(x.from.bond[0]), A(x.from.bond[1])),
+            end: x.to.atom ? { x: A(x.to.atom).x, y: A(x.to.atom).y } : x.to.bond ? mid(A(x.to.bond[0]), A(x.to.bond[1])) : near(A(x.to.pair[0]), A(x.to.pair[1])),
+          }));
+          const res = Arrows.apply(sc, Tasks.resolve(sc, spec));
+          const want = res.ok ? Scene.canonical(app.R, res.scene) : null;
+          const readings = Readings.read(sc, strokes).readings.map((x) => Scene.canonical(app.R, x.scene));
+          return { rank: want ? readings.indexOf(want) : -1, ends: strokes.map((st) => [app.input.toClient(st.start), app.input.toClient(st.end)]) };
+        }, t.reference[k]);
+        if (r.rank < 0) { ok = false; break; }
+        await page.click('#m-arrow');
+        for (const [a, b] of r.ends) await drag(page, a, b, 12);
+        await page.click('#apply');
+        await page.waitForSelector('#result:not([hidden])');
+        for (let j = 0; j < r.rank; j++) await page.click('#no');
+        await page.click('#yes');
+        await page.click('#submit');
+        const e = await page.evaluate(() => window.__entries[window.__entries.length - 1]);
+        const gives = t.reference[k].gives;
+        eq(e.step, t.id, 'task id'); eq(e.accepted, r.rank, 'reading accepted');
+        eq(e.versions.page, await page.evaluate(() => window.__entries[window.__entries.length - 1].versions.page), 'page version');
+        eq(e.chain.n, k + 1, 'place of the entry in the sequence'); eq(e.chain.from, from, 'entry it continues from');
+        eq(e.chain.problem.problem, t.source.problem, 'problem of the entry');
+        eq(e.submitted.found, gives, 'species found'); eq(typeof e.submitted.match, 'boolean', 'exact or up to protons');
+        if (!(await page.textContent('#msg2')).includes(gives === 'product' ? 'the product' : gives)) throw new Error('answer not named: ' + (await page.textContent('#msg2')));
+        if (!(await page.textContent('#trail')).includes(gives)) throw new Error('trail without ' + gives);
+        from = e.seq;
+        if (k + 1 < t.reference.length) await page.click('#continue');
+      }
+      if (!ok) continue;
+      done = true;
+      // back to the start of the problem: the next entry continues from nothing
+      await page.click('#restart');
+      eq(await page.evaluate((start) => Scene.canonical(window.__app.R, window.__app.input.getScene()) === Scene.canonicalSmiles(window.__app.R, start.join('.')), t.start), true, 'structures of the start again');
+      if (!(await page.locator('#step option').nth(i).textContent()).endsWith('✓')) throw new Error('problem not marked');
+    }
+    if (!done) throw new Error('no problem of this set is read as expected from its reference entries');
+    // a letter task: the structure is shown, no row of atoms, no reading; the drawing is recorded as it is
+    const j = list.findIndex((t) => t.type === 'T6');
+    if (j < 0) throw new Error('no letter task in this set');
+    await page.selectOption('#step', { index: j });
+    eq(await page.isVisible('#target-wrap'), true, 'structure to copy shown');
+    eq(await page.isHidden('#atoms'), true, 'no row of atoms'); eq(await page.isHidden('#read'), true, 'no reading asked');
+    eq(await page.isVisible('#keep'), true, 'button to record'); eq(await page.isHidden('#trail'), true, 'no trail');
+    await page.click('#keep');
+    eq(await page.textContent('#msg'), 'Draw the structure first.', 'nothing drawn');
+    await centre();
+    const P = await page.evaluate(() => [[5, 4], [6.5, 4.8], [8, 4]].map((p) => window.__app.input.toClient({ x: p[0], y: p[1] })));
+    await drag(page, P[0], P[1], 0);
+    await drag(page, P[1], P[2], 0);
+    const before = await page.evaluate(() => window.__entries.length);
+    await page.click('#keep');
+    eq(await page.evaluate(() => window.__entries.length), before + 1, 'one entry recorded');
+    const d = await page.evaluate(() => window.__entries[window.__entries.length - 1]);
+    eq(d.kind, 'drawing'); eq(d.step, list[j].id, 'task id'); eq(d.collected, true, 'recorded as collected'); eq(d.accepted, false, 'nothing confirmed');
+    eq(d.element, list[j].element, 'element of the task'); eq(d.strokes.length, 2, 'strokes'); eq(d.typed.length, 0, 'no typed atom');
+    eq(d.target.match, false, 'two lines are not the structure'); eq(typeof d.target.smiles, 'string', 'structure asked');
+    eq(await page.isHidden('#reading'), true, 'no reading shown');
+    if (!(await page.textContent('#msg')).includes('recorded')) throw new Error('not said: ' + (await page.textContent('#msg')));
+    if (!(await page.locator('#step option').nth(j).textContent()).endsWith('✓')) throw new Error('letter task not marked');
+  }
+
 
   await test('desktop: two arrows, first reading, accept, submit as answer', async () => {
     const { page, errors } = await open({ width: 1100, height: 900 });
@@ -221,7 +341,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.waitForSelector('#result:not([hidden])');
     await page.click('#yes');
     const e = await page.evaluate(() => window.__entries[window.__entries.length - 1]);
-    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.15.0', 'page version');
+    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.16.0', 'page version');
     // the entry replays: the stored strokes give the stored readings
     const again = await page.evaluate((en) => {
       const out = Readings.read(en.scene, en.strokes.map((st) => ({ start: st.points[0], end: st.points[st.points.length - 1], points: st.points })));
@@ -524,7 +644,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.click('#r-no');
     let e = await page.evaluate(() => window.__entries[0]);
     eq(e.accepted, false); eq(e.shown.match, false, 'shown: differs'); eq(e.shown.differences.includes('1 Br missing'), true, 'differences recorded');
-    eq(e.versions.page, '0.15.0', 'page version');
+    eq(e.versions.page, '0.16.0', 'page version');
     // the structure itself
     await page.evaluate((ink) => ink.forEach((pts) => window.__app.input.addInk(pts)), inkFor(tgt, 1));
     await page.click('#read');
@@ -1013,7 +1133,27 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await ctx.close();
   });
 
-  await test('daily set: 5 arrow tasks and the structures to copy; an arrow task of the set is answered from its reference arrows', async () => {
+  await test('a set of problems and letter tasks (built from the fixture problems): a problem is worked through entry after entry, a letter task is recorded without a reading', async () => {
+    dailyMode = 'new';
+    try {
+      const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+      const page = await ctx.newPage();
+      pages.push(page);
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto(url + '?ahead=1#t=' + CODE);
+      await page.waitForSelector('body[data-ready="1"]', { timeout: 30000 });
+      const n = (type) => newSet.tasks.filter((t) => t.type === type).length;
+      if (!n('T5') || !n('T6')) throw new Error('the fixture problems give no problem or no letter task');
+      eq(await page.textContent('#daily-info'), 'Tasks of ' + newSet.date + ': ' + n('T5') + (n('T5') === 1 ? ' problem' : ' problems') + ' and ' + n('T6') + ' letter tasks.', 'kinds of tasks of the day');
+      await page.click('#start-daily');
+      await newSetChecks(page, newSet);
+      eq(errors.length, 0, 'page errors: ' + errors.join('; '));
+      await ctx.close();
+    } finally { dailyMode = 'file'; }
+  });
+
+  await test('daily set of the repository: an arrow task is answered from its reference arrows (sets before 2026-12-07), or a problem and a letter task are done (sets from then on)', async () => {
     const daily = JSON.parse(fs.readFileSync(path.join(rootDir, 'data', 'daily', 'latest.json'), 'utf8'));
     if (!daily.tasks.length) throw new Error('no daily set in the repository to test with');
     const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
@@ -1027,6 +1167,13 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     if (!(await page.textContent('#daily-info')).includes(daily.date)) throw new Error('date not shown');
     await page.click('#start-daily');
     eq(await page.locator('#step option').count(), daily.tasks.length, 'tasks');
+    if (!daily.tasks.some((t) => t.type === 'T1')) {
+      // a set built from 2026-12-06 on: problems and letter tasks
+      await newSetChecks(page, daily);
+      eq(errors.length, 0, 'page errors');
+      await ctx.close();
+      return;
+    }
     eq(await page.evaluate(() => window.__app.tasks.filter((t) => t.type === 'T1').length), 5, 'arrow tasks');
     // The first arrow task of the set whose reference arrows, drawn from their ideal start to their ideal end
     // (an arrow to the space between two atoms ending near the atom that gets the bond), give a reading with the
@@ -1090,7 +1237,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
       if (!(await page.textContent('#daily-info')).includes(last.date)) throw new Error(mode + ': earlier day not shown');
       await page.click('#start-daily');
       await page.waitForSelector('#entries:not([hidden])');
-      eq(await page.locator('#step option').count(), last.arrows + last.copies, mode + ': tasks of the earlier day');
+      eq(await page.locator('#step option').count(), countOf(last), mode + ': tasks of the earlier day');
       await ctx.close();
     }
     dailyMode = 'file';
@@ -1116,16 +1263,11 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     if (!(await page.textContent('#daily-info')).includes(prev.date)) throw new Error('date of the earlier day not shown');
     await page.click('#start-daily');
     await page.waitForSelector('#entries:not([hidden])');
-    eq(await page.locator('#step option').count(), prev.arrows + prev.copies, 'tasks of the earlier day');
+    eq(await page.locator('#step option').count(), countOf(prev), 'tasks of the earlier day');
     const tag = 'd' + prev.date.replace(/-/g, '') + '-';
     eq(await page.evaluate((t) => window.__app.tasks.every((x) => x.id.startsWith(t)), tag), true, 'ids of that day');
     // a day whose tasks are all finished in this browser is marked
-    await page.evaluate(({ d, key }) => {
-      const e = [];
-      for (let i = 1; i <= d.arrows; i++) e.push({ seq: i, kind: 'arrows', step: 'd' + d.date.replace(/-/g, '') + '-a' + i, accepted: 0 });
-      for (let i = 1; i <= d.copies; i++) e.push({ seq: 100 + i, kind: 'drawing', step: 'd' + d.date.replace(/-/g, '') + '-c' + i, accepted: true });
-      localStorage.setItem(key, JSON.stringify(e));
-    }, { d: prev, key: await page.evaluate(() => window.__app.storeKey) });
+    await page.evaluate(({ e, key }) => { localStorage.setItem(key, JSON.stringify(e)); }, { e: finishing(prev), key: await page.evaluate(() => window.__app.storeKey) });
     await page.goto(url + '?set=standard&ahead=1');
     await page.waitForSelector('body[data-ready="1"]', { timeout: 30000 });
     eq(await page.isHidden('#start'), false, 'fixed set shown with ?set=standard');

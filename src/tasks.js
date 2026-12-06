@@ -197,6 +197,53 @@
     return skeletons(asked).every((k) => { const i = have.indexOf(k); if (i < 0) return false; have.splice(i, 1); return true; });
   }
 
+  // A structure with its protons set to the neutral form where that is possible: an atom with a negative charge takes
+  // a proton, and an N, O, S or P with a positive charge and a hydrogen loses one. An alkoxide and its alcohol, an
+  // ammonium and its amine, a carbanion and its C-H form become the same structure; a ketone and its alcohol, two
+  // tautomers, or the two resonance forms of an enolate do not. Puzzle tasks (page 0.16.0) take a structure that
+  // differs from a species of the problem only in this way for that species, as the comparison of the daily sites
+  // leaves the protonation state out. Canonical SMILES are compared, so that the way a ring is written does not count.
+  function protonNeutral(scene) {
+    const s = Scene.foldHydrogens(scene);
+    return {
+      atoms: s.atoms.map((a) => {
+        let q = a.q || 0, h = a.h || 0;
+        while (q < 0) { q += 1; h += 1; }
+        while (q > 0 && h > 0 && ['N', 'O', 'S', 'P'].includes(a.el)) { q -= 1; h -= 1; }
+        return Object.assign({}, a, { q, h });
+      }),
+      bonds: s.bonds,
+    };
+  }
+  // true when every molecule of `asked` is in `result` up to protons
+  function sameUpToProtons(R, result, asked) {
+    const parts = (sc) => { const c = Scene.canonical(R, protonNeutral(sc)); return c ? c.split('.') : null; };
+    const have = parts(result), want = parts(asked);
+    if (!have || !want) return false;
+    return want.every((k) => { const i = have.indexOf(k); if (i < 0) return false; have.splice(i, 1); return true; });
+  }
+
+  // Puzzle tasks (T5): which species of the problem a structure is. species: [{ name, forms: [SMILES] }], in the
+  // order of the problem (intermediates, then the product). A form is found when all its molecules are among those of
+  // the structure (a by-product or a reagent left over does not count against it): exactly ({ name, exact: true }),
+  // or up to protons ({ name, exact: false }). The last species that fits is given, so that a structure which
+  // already holds the product is not taken for an intermediate. null when none fits.
+  function speciesFound(R, scene, species) {
+    const got = Scene.canonical(R, scene);
+    const have = got ? got.split('.') : [];
+    let hit = null;
+    for (const sp of species || []) {
+      let exact = false, near = false;
+      for (const f of sp.forms || []) {
+        const c = Scene.canonicalSmiles(R, f);
+        if (c && c.split('.').every((x) => have.includes(x))) { exact = true; break; }
+        if (!near) { try { near = sameUpToProtons(R, scene, Scene.fromSpecies(R, f.split('.'))); } catch (e) { near = false; } }
+      }
+      if (exact || near) hit = { name: sp.name, exact };
+    }
+    return hit;
+  }
+
   // true when every hydrogen of drawH is one that showHydrogens draws (nothing is left for the tester to draw)
   function hydrogensShown(scene, drawH) {
     return (drawH || []).every((id) => { const a = scene.atoms.find((x) => x.id === id); return !!a && a.el !== 'C' && a.el !== 'H'; });
@@ -225,6 +272,50 @@
     return out;
   }
 
+  // Puzzle tasks (T5): the arrows of one reference entry, written for the scene the page shows. The reference names
+  // a hydrogen it needs h1 (the id the solver's drawn hydrogen gets on a scene without drawn hydrogens). On the page a
+  // hydrogen of an atom other than carbon is already an atom with another id (x1, ...), which then takes the place of
+  // h1; a hydrogen of a carbon must be drawn first (button H) and gets the id h1. Returns { spec, need }: need lists
+  // the atoms of entry.drawH on which a hydrogen is still to be drawn.
+  function chainSpec(scene, entry) {
+    const at = new Map(scene.atoms.map((a) => [a.id, a]));
+    const map = {}, need = [];
+    (entry.drawH || []).forEach((atomId, k) => {
+      const want = 'h' + (k + 1);
+      const hs = scene.bonds.filter((b) => b.a === atomId || b.b === atomId).map((b) => (b.a === atomId ? b.b : b.a)).filter((id) => at.get(id) && at.get(id).el === 'H');
+      if (hs.includes(want)) return;
+      if (hs.length) map[want] = hs[0]; else need.push(atomId);
+    });
+    const sub = (id) => map[id] || id;
+    const spec = entry.arrows.map((ar) => ({
+      from: ar.from.lp ? { lp: sub(ar.from.lp) } : { bond: ar.from.bond.map(sub) },
+      to: ar.to.atom ? (ar.to.via ? { atom: sub(ar.to.atom), via: sub(ar.to.via) } : { atom: sub(ar.to.atom) }) : ar.to.bond ? { bond: ar.to.bond.map(sub) } : { pair: ar.to.pair.map(sub) },
+    }));
+    return { spec, need };
+  }
+
+  // The reference entries of a puzzle task applied one after the other, as on the page: each starts from the clean
+  // layout of the result of the one before, with the hydrogens of atoms other than carbon shown. Stops at the first
+  // entry that the interpreter refuses or that does not give the species it names; returns the entries that passed,
+  // each { shown (scene the arrows are drawn on), spec, after (result), found }.
+  function runChain(R, task) {
+    let base = startScene(R, task);
+    const out = [];
+    for (const entry of task.reference || []) {
+      let shown = showHydrogens(base, []);
+      for (const id of chainSpec(shown, entry).need) { const r = Scene.drawHydrogen(shown, id); if (!r) return out; shown = r.scene; }
+      const spec = chainSpec(shown, entry).spec;
+      let res = null;
+      try { res = Arrows.apply(shown, resolve(shown, spec)); } catch (e) { return out; }
+      if (!res.ok) return out;
+      const found = speciesFound(R, res.scene, task.species);
+      if (!found || found.name !== entry.gives) return out;
+      out.push({ shown, spec, after: res.scene, found });
+      base = Scene.relayout(R, res.scene);
+    }
+    return out;
+  }
+
   // Start scene of a task (T1, T3); for a reference check of T3 the species to draw is added as SMILES.
   function startScene(R, task, withDrawn) {
     const list = withDrawn && task.draw ? task.start.concat([task.draw.smiles]) : task.start;
@@ -245,5 +336,5 @@
     return v('year') + '-' + v('month') + '-' + v('day');
   }
 
-  return { resolve, addSpecies, withHydrogens, showHydrogens, hydrogensShown, differences, skeletons, sameSkeletons, runStep, runMechanism, startScene, releaseDate, todayNY };
+  return { resolve, addSpecies, withHydrogens, showHydrogens, hydrogensShown, differences, skeletons, sameSkeletons, protonNeutral, sameUpToProtons, speciesFound, chainSpec, runChain, runStep, runMechanism, startScene, releaseDate, todayNY };
 });

@@ -4,7 +4,8 @@
 //   --runs: run records of the review page (runs/<runId>.json); --answers: the reviewers' answers, one JSON file
 //   per answer in any folder depth (fields runId, set, task, attempt, expected). Without them: people only.
 //   --entries <file>: an entries file of a person or an export of the Worker (worker/README.md): its copies, read
-//   again with this recognizer, as a fourth row (people's drawings that are not in the fixtures).
+//   again with this recognizer, as a fourth row (people's drawings that are not in the fixtures); its letter tasks
+//   (page 0.16.0: recorded without a reading shown) in a row of their own. Arrows: tools/measure_arrows.js.
 //   Agent copies with hydrogens written that their atom cannot hold (writtenH of recognizer 0.8.0, request R7), in
 //   runs made with letter samples before 0.4.0 (up to 2026-11-30), are not counted in their row but set apart; their
 //   number is printed, and --list names them.
@@ -58,15 +59,27 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     const entries = (Array.isArray(doc) ? doc.map((r) => (r && r.payload ? r.payload : r)) : doc.entries || []).filter(Boolean);
     const T = require('./failures.js').targets();
     const row = (rows['People, entries given'] = newRow());
+    // letter tasks (page 0.16.0, decision 121): small structures with one letter by hand, recorded without a reading
+    // shown; another population than the copies, so a row of their own
+    const letters = newRow();
     for (const e of entries) {
       const want = e.kind === 'drawing' && ((e.target && e.target.smiles) || T[e.step]);
       if (!want || !(e.strokes || []).length) continue;
+      if (e.collected) {
+        const count = {};
+        for (const st of e.strokes) count[st.pointerType || '?'] = (count[st.pointerType || '?'] || 0) + 1;
+        const asked = Scene.canonicalSmiles(R, want);
+        const r = read(e.strokes.map((st) => st.points), [], null);
+        add(letters, r.smiles === asked ? 1 : 0, asked, r.hand, Object.keys(count).sort((a, b) => count[b] - count[a])[0]);
+        continue;
+      }
       const count = {};
       for (const st of e.strokes) count[st.pointerType || '?'] = (count[st.pointerType || '?'] || 0) + 1;
       const asked = Scene.canonicalSmiles(R, want);
       const r = read(e.strokes.map((st) => st.points), e.typed || [], e.base);
       add(row, r.smiles === asked ? 1 : 0, asked, r.hand, Object.keys(count).sort((a, b) => count[b] - count[a])[0]);
     }
+    if (letters.n) rows['People, letter tasks of the entries given'] = letters;
   }
   const runs = arg('--runs'), answers = arg('--answers');
   const apart = [];

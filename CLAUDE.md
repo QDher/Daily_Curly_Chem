@@ -39,6 +39,18 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   `src/arrows.js`, stated result, no names or mechanism words in the texts shown). References are never shown before
   the answer and never judge a tester's arrows. Exception (user, 2026-11-21, page 0.5.0): an arrow task says how many
   arrows its step uses, so that the tester knows where the step ends.
+- Daily set from 2026-12-06 (decisions 120 and 121, page 0.16.0): at most 2 problems to work through with arrows
+  (task type T5: entries linked by `chain`; a structure submitted is compared with every species of the problem, up
+  to protons, `Tasks.speciesFound`; no number of arrows told, nothing to reach shown; `reference` = the entries the
+  solver finds, never shown) and 5 letter tasks (T6: one element other than carbon, written by hand; recorded with
+  `collected: true` and no reading shown; the label of the letter is the element of the task). Sets built before keep
+  their arrow tasks (T1) and copies (T2); the page and the tools handle both. Do not show a reading in a letter task
+  and do not tell the tester what a problem's next structure is.
+- People's arrows (decision 119): `test/fixtures/arrows_*.json` (stroke points only, as the drawings). After a change
+  of `src/readings.js`: `node tools/arrow_fixture.js --write`, then `node tools/measure_arrows.js` and report the
+  entries gained and lost; a change of `Readings.P` or of the ranking is accepted when no entry of a tuning fixture
+  loses its accepted reading at the first rank and a held-out fixture gains one. When a readings version is tuned on
+  a fixture, set its entry in `TUNED` of `tools/measure_arrows.js`.
 - Daily set (`tools/make_daily.js`, `src/solver.js`, `data/daily/`): built by the workflow, never by hand. A change
   of the solver rules increases `Solver.VERSION`; `node test/test_daily.js` must pass. Do not edit `data/daily/`.
   Solver 0.2.0 refuses results no single step forms (`Solver.plausible`); sets built before are not rebuilt.

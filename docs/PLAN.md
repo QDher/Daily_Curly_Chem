@@ -33,7 +33,8 @@ Consequences for the sections below (2026-11-14):
   structure submitted as an answer is compared with the problem.
 - Stage 6 needs, for each problem, the sequence of confirmed arrow sets of one visitor with the structure each gives,
   from substrate to product. To check before stage 3: that the entries of one visitor on one problem are linked in
-  order (session, task, step).
+  order (session, task, step). Done on the test page on 2026-12-06 (decision 120, page 0.16.0): the arrow entries of
+  a problem carry `chain` (problem, place in the sequence, entry continued from).
 - Agent testers: rules of 2026-11-14 in section F ("judged agent entries", replacement of clear-cut testers).
 - Page changes of `docs/PLAN_DRAWING.md` (QDher/Daily_Curly_Chem, 11 planned items) belong to stages 1 and 4; the
   page is not changed for them while the first test run collects data. Exception (user, 2026-11-20): item 6
@@ -267,6 +268,19 @@ held-out fixture of people (`node tools/measure.js`); reviewers' limits alone do
 a change that gains touch or mouse drawings is not accepted if it loses pen drawings. Agent testers use a pen only
 until touch and mouse are planned. The letter
 task for people and the choice of proposal 6 B wait for two testers with a pen (decision 93).
+
+Daily set from 2026-12-06 (user, decisions 119 to 121; review of 2026-12-05 and
+`docs/handoff/problems-letters-arrow-fixture_2026-12-06.md`). (1) Problems to work through replace the arrow tasks of
+one step: a problem of the sites dated before the set, with the substrate and the reagents that have a structure on
+the canvas; the tester goes from entry to entry, each from the structure confirmed before, and may submit any of them;
+the answer is compared with every species of the problem, up to protons. This is the use of stage 3 tried in stage 1,
+on the test page only: the sites are not changed. The criterion "first reading accepted" of the table below is
+measured on these entries; the number of arrows of a step is no longer told. (2) Letter tasks replace the structures
+to copy: small structures with one element other than carbon written by hand, recorded without a reading shown; they
+collect the letters of people that R0 reads worst and that a letter reader (R2 for letters, proposal 6 B, not chosen)
+would be trained and measured on. While they run, the criterion on copies (T2) of the table below is not measured;
+copies of whole structures come back later in a mode where bonds and letters are read and learned together. (3) Arrow
+readings have fixtures of people's arrows and an acceptance rule like decision 92: `tools/measure_arrows.js`.
 
 Purpose (stage 1): obtain a well-behaved drawing and arrow interface and decide whether tool and logging are ready
 for phase 3. Its entries (people, and judged agent entries below) are the data for this.
