@@ -1,5 +1,5 @@
 {
- "date": "2026-12-05",
+ "date": "2026-12-06",
  "note": "Daily set built by tools/make_daily.js.",
  "found": {
   "arrows": 5,
@@ -11,78 +11,24 @@
  },
  "tasks": [
   {
-   "id": "d20261205-a1",
+   "id": "d20261206-a1",
    "type": "T1",
    "source": {
-    "site": "onepot",
-    "problem": "jacs2026-dmap-boc-protection-acetylpyrrole-ester-cc1065",
-    "date": "2026-12-04"
+    "site": "namerxn",
+    "problem": "smn-perkin-cinnamic-acid",
+    "date": "2026-12-05"
    },
-   "conditions": "4-Dimethylaminopyridine (0.15 equiv), Methyl 4-acetyl-1H-pyrrole-2-carboxylate (1.00 equiv), Triethylamine (1.10 equiv); CH2Cl2, 0 degC to room temperature over 12 h",
+   "conditions": "acetic anhydride (Ac₂O), base",
    "start": [
-    "COC(=O)c1cc(C(C)=O)cn1C([O-])(OC(C)(C)C)[n+]1ccc(N(C)C)cc1"
+    "CC(=O)OC(=O)CC([O-])c1ccccc1"
    ],
    "reference": [
     {
      "from": {
-      "lp": "s0a13"
+      "lp": "s0a8"
      },
      "to": {
-      "bond": [
-       "s0a12",
-       "s0a13"
-      ]
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a12",
-       "s0a19"
-      ]
-     },
-     "to": {
-      "atom": "s0a19"
-     }
-    }
-   ],
-   "expected": [
-    "COC(=O)c1cc(C(C)=O)cn1C(=O)OC(C)(C)C",
-    "CN(C)c1ccncc1.COC(=O)c1cc(C(C)=O)cn1C(=O)OC(C)(C)C"
-   ]
-  },
-  {
-   "id": "d20261205-c1",
-   "type": "T2",
-   "source": {
-    "site": "onepot",
-    "problem": "ccc1967-arnold-reagent-formylation-ethyl-diazoacetate",
-    "date": "2026-12-04"
-   },
-   "target": "CCOC(=O)C(C=O)=[N+]=[N-]"
-  },
-  {
-   "id": "d20261205-a2",
-   "type": "T1",
-   "source": {
-    "site": "onepot",
-    "problem": "anie2026-saponification-decarboxylation-tetraponerine",
-    "date": "2026-11-07"
-   },
-   "conditions": "NaOH (1 M, aq.); THF, rt, 1 h",
-   "start": [
-    "COC([O-])(O)C1C2CCCN2C2CCCN2C1=O"
-   ],
-   "reference": [
-    {
-     "from": {
-      "lp": "s0a3"
-     },
-     "to": {
-      "bond": [
-       "s0a2",
-       "s0a3"
-      ]
+      "atom": "s0a1"
      }
     },
     {
@@ -93,124 +39,216 @@
       ]
      },
      "to": {
-      "atom": "s0a1"
+      "atom": "s0a2"
      }
     }
    ],
    "expected": [
-    "[O-]C(=O)C1C2CCCN2C2CCCN2C1=O",
-    "OC(=O)C1C2CCCN2C2CCCN2C1=O",
-    "C[O-].O=C(O)C1C(=O)N2CCCC2N2CCCC12"
+    "CC1([O-])OC(=O)CC(c2ccccc2)O1",
+    "CC1(O)OC(=O)CC(c2ccccc2)O1"
    ]
   },
   {
-   "id": "d20261205-c2",
+   "id": "d20261206-c1",
    "type": "T2",
    "source": {
-    "site": "onepot",
-    "problem": "ccc1967-arnold-reagent-formylation-ethyl-diazoacetate",
-    "date": "2026-12-04"
+    "site": "namerxn",
+    "problem": "smn-perkin-cinnamic-acid",
+    "date": "2026-12-05"
    },
-   "target": "C[N+](C)=CCl"
+   "target": "CC(=O)OC(=O)CC([O-])c1ccccc1"
   },
   {
-   "id": "d20261205-a3",
+   "id": "d20261206-a2",
    "type": "T1",
    "source": {
     "site": "namerxn",
-    "problem": "smn-hantzsch-pyrrole-ethyl-2-methylpyrrole-3-carboxylate",
-    "date": "2026-11-07"
+    "problem": "smn-perkin-cinnamic-acid",
+    "date": "2026-12-05"
    },
-   "conditions": "ClCH₂CHO (chloroacetaldehyde). Draw the hydrogen you need first (button H).",
+   "conditions": "acetic anhydride (Ac₂O), base",
    "start": [
-    "N=C(C)C(C(=O)OCC)C(O)CCl",
-    "ClCC=O"
-   ],
-   "drawH": [
-    "s0a3"
+    "CC1([O-])OC(=O)CC(c2ccccc2)O1"
    ],
    "reference": [
     {
      "from": {
-      "lp": "s1a0"
-     },
-     "to": {
-      "atom": "h1"
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a3",
-       "h1"
-      ]
+      "lp": "s0a2"
      },
      "to": {
       "bond": [
-       "s0a3",
-       "s0a9"
+       "s0a1",
+       "s0a2"
       ]
      }
     },
     {
      "from": {
       "bond": [
-       "s0a9",
-       "s0a10"
-      ]
-     },
-     "to": {
-      "atom": "s0a10"
-     }
-    }
-   ],
-   "expected": [
-    "N=C(C)C(C(=O)OCC)=CCCl",
-    "CCOC(=O)C(=CCCl)C(C)=N.O=CC[ClH+].[OH-]"
-   ]
-  },
-  {
-   "id": "d20261205-c3",
-   "type": "T2",
-   "source": {
-    "site": "onepot",
-    "problem": "ccc1967-arnold-reagent-formylation-ethyl-diazoacetate",
-    "date": "2026-12-04"
-   },
-   "target": "CCOC(=O)C([N+]#N)C(Cl)N(C)C"
-  },
-  {
-   "id": "d20261205-a4",
-   "type": "T1",
-   "source": {
-    "site": "onepot",
-    "problem": "jacs1969-corey-saponification-iodolactonization",
-    "date": "2026-11-06"
-   },
-   "conditions": "CO₂, KI₃ (I₂ + KI); H₂O, 0 °C",
-   "start": [
-    "OC1C=CC(CC(=O)[O-])C1COC",
-    "II"
-   ],
-   "reference": [
-    {
-     "from": {
-      "lp": "s1a0"
-     },
-     "to": {
-      "atom": "s0a2"
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a2",
+       "s0a1",
        "s0a3"
       ]
      },
      "to": {
+      "atom": "s0a3"
+     }
+    }
+   ],
+   "expected": [
+    "CC(=O)OC(c1ccccc1)CC(=O)[O-]",
+    "CC(=O)OC(c1ccccc1)CC(=O)O",
+    "CC(=O)OC(CC(=O)[O-])c1ccccc1"
+   ]
+  },
+  {
+   "id": "d20261206-c2",
+   "type": "T2",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-perkin-cinnamic-acid",
+    "date": "2026-12-05"
+   },
+   "target": "CC1([O-])OC(=O)CC(c2ccccc2)O1"
+  },
+  {
+   "id": "d20261206-a3",
+   "type": "T1",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-strecker-alanine",
+    "date": "2026-11-06"
+   },
+   "conditions": "NH₃, NaCN (cyanide), H⁺",
+   "start": [
+    "CC=[NH2+]",
+    "[C-]#N"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s1a0"
+     },
+     "to": {
+      "atom": "s0a1"
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a1",
+       "s0a2"
+      ]
+     },
+     "to": {
+      "atom": "s0a2"
+     }
+    }
+   ],
+   "expected": [
+    "CC(N)C#N",
+    "CC([NH3+])C#N"
+   ]
+  },
+  {
+   "id": "d20261206-c3",
+   "type": "T2",
+   "source": {
+    "site": "namerxn",
+    "problem": "smn-perkin-cinnamic-acid",
+    "date": "2026-12-05"
+   },
+   "target": "CC(=O)OC(CC(=O)[O-])c1ccccc1"
+  },
+  {
+   "id": "d20261206-a4",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "jlac1850-strecker-alanine",
+    "date": "2026-11-05"
+   },
+   "conditions": "NH₃ (as aldehyde-ammonia), HCN (aq.); water",
+   "start": [
+    "CC(N)O"
+   ],
+   "reference": [
+    {
+     "from": {
+      "lp": "s0a2"
+     },
+     "to": {
+      "bond": [
+       "s0a1",
+       "s0a2"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a1",
+       "s0a3"
+      ]
+     },
+     "to": {
+      "atom": "s0a3"
+     }
+    }
+   ],
+   "expected": [
+    "CC=N",
+    "CC=[NH2+]",
+    "CC=[NH2+].[OH-]"
+   ]
+  },
+  {
+   "id": "d20261206-c4",
+   "type": "T2",
+   "source": {
+    "site": "onepot",
+    "problem": "ccc1967-arnold-reagent-formylation-ethyl-diazoacetate",
+    "date": "2026-12-04"
+   },
+   "target": "CCOC(=O)C(C=[N+](C)C)=[N+]=[N-]"
+  },
+  {
+   "id": "d20261206-a5",
+   "type": "T1",
+   "source": {
+    "site": "onepot",
+    "problem": "jacs2026-rawal-diels-alder-gummiferolate",
+    "date": "2026-11-04"
+   },
+   "conditions": "methacrolein, Cr(III)–salen catalyst; toluene or CH₂Cl₂, low temperature (see SI)",
+   "start": [
+    "CN(C)C=CC(=C)O[Si](C)(C)C(C)(C)C",
+    "C=C(C)C=O"
+   ],
+   "reference": [
+    {
+     "from": {
+      "bond": [
+       "s0a3",
+       "s0a4"
+      ]
+     },
+     "to": {
+      "bond": [
+       "s0a4",
+       "s0a5"
+      ]
+     }
+    },
+    {
+     "from": {
+      "bond": [
+       "s0a5",
+       "s0a6"
+      ]
+     },
+     "to": {
       "atom": "s1a0",
-      "via": "s0a3"
+      "via": "s0a6"
      }
     },
     {
@@ -221,73 +259,24 @@
       ]
      },
      "to": {
-      "atom": "s1a1"
+      "atom": "s0a3",
+      "via": "s1a1"
      }
     }
    ],
    "expected": [
-    "OC1C2[I+]C2C(CC(=O)[O-])C1COC",
-    "OC1C2[I+]C2C(CC(=O)O)C1COC",
-    "COCC1C(O)C2[I+]C2C1CC(=O)[O-].[I-]"
+    "CN(C)C1C=C(O[Si](C)(C)C(C)(C)C)CCC1(C)C=O"
    ]
   },
   {
-   "id": "d20261205-c4",
+   "id": "d20261206-c5",
    "type": "T2",
    "source": {
     "site": "onepot",
-    "problem": "jacs2026-dmap-boc-protection-acetylpyrrole-ester-cc1065",
+    "problem": "ccc1967-arnold-reagent-formylation-ethyl-diazoacetate",
     "date": "2026-12-04"
    },
-   "target": "CC(C)(C)OC(=O)OC(=O)OC(C)(C)C"
-  },
-  {
-   "id": "d20261205-a5",
-   "type": "T1",
-   "source": {
-    "site": "onepot",
-    "problem": "jacs1969-corey-saponification-iodolactonization",
-    "date": "2026-11-06"
-   },
-   "conditions": "CO₂, KI₃ (I₂ + KI); H₂O, 0 °C",
-   "start": [
-    "OC1C2[I+]C2C(CC(=O)[O-])C1COC"
-   ],
-   "reference": [
-    {
-     "from": {
-      "lp": "s0a9"
-     },
-     "to": {
-      "atom": "s0a4"
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a3",
-       "s0a4"
-      ]
-     },
-     "to": {
-      "atom": "s0a3"
-     }
-    }
-   ],
-   "expected": [
-    "O=C1CC2C(O1)C(I)C(O)C2COC",
-    "COCC1C(O)C(I)C2OC(=O)CC12"
-   ]
-  },
-  {
-   "id": "d20261205-c5",
-   "type": "T2",
-   "source": {
-    "site": "onepot",
-    "problem": "jacs2026-dmap-boc-protection-acetylpyrrole-ester-cc1065",
-    "date": "2026-12-04"
-   },
-   "target": "COC(=O)c1cc(C(C)=O)cn1C(=O)OC(C)(C)C"
+   "target": "CCOC(=O)C(=[N+]=[N-])C(O)N(C)C"
   }
  ]
 }
