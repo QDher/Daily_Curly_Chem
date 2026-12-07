@@ -178,3 +178,6 @@ Second letter set (decision 135): `?set=letters-2`, made as the first, structure
 
 2026-12-07: the set `letters-2` was drawn (90 drawings, 75 used, fixture `letters_2026-12-07.json`); results and the
 counts per way of writing in `docs/PLAN_LETTERS.md`. Open: Si (rarely split), the 4 structures with two letters.
+
+2026-12-07 (decision 137): Si with one bond (SiH3), 8 structures, first in the Si line of the letter list; check the
+split of the first SiH3 drawings (`tools/letter_split.js` 0.2.0 allows a wider label of four characters, untested).

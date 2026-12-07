@@ -125,7 +125,8 @@ synthetic benchmark) and are not used to tune it.
 ## Letters of people first (user, 2026-12-06, decision 131)
 
 The daily set holds letter tasks only, 10 a day, one per element of the page's buttons other than carbon (O, N, S, P,
-F, Cl, Br, I, B, Si; `LETTERS` of `tools/make_daily.js`, 104 structures; hydrogens and charges come with the letters
+F, Cl, Br, I, B, Si; `LETTERS` of `tools/make_daily.js`, 112 structures from 2026-12-07, with Si first as SiH3
+(decision 137); hydrogens and charges come with the letters
 that carry them). A task can be drawn again; a drawing that went wrong is ticked "should not be recognized" and is
 then not a sample.
 
@@ -190,7 +191,8 @@ One drawing was ticked "should not be recognized" and is left out; 89 judged, 75
 
 By way of writing: Cl in one stroke is never read as Cl (6 of 6: O 4, F 1, P 1), Cl in two strokes is read in 6 of 8;
 I in one stroke is read in 4 of 5, I with serifs in 4 of 6 (twice read as S); S in one stroke is read as I in 3 of 3.
-Si has four bonds in every structure of the list and the search finds a split in 1 of 7 (3 of 7 in the first set).
+Si has four bonds in every structure of the list and the search finds a split in 1 of 7 (3 of 7 in the first set). From
+2026-12-07 the Si line starts with 8 structures where Si has one bond, written SiH3 (decision 137).
 Letters used in the two sets together: Cl 21, I 18, Br 14, F 14, B 11, N 11, O 11, P 11, S 9, Si 4 (124), of the 40
 per symbol aimed at. The split was looked at by eye on 35 drawings of this set: no wrong split seen among those used.
 

@@ -49,7 +49,10 @@ const LETTERS = {
   N: ['CCN(CC)CC', 'CCCN', 'CCC#N', 'C1CCNC1', 'CCNCC', 'CCC[N+](C)(C)C', 'c1ccncc1', 'CC(C)N', 'CC(C)C#N', 'C1CCNCC1', 'Nc1ccccc1', 'CCC=NC'],
   S: ['CCSCC', 'CCCS', 'C1CCSC1', 'CCC[S+](C)C', 'CCCSC', 'CCC[S-]', 'CC(C)S', 'CCC(C)=S', 'Sc1ccccc1', 'C1CCSCC1', 'CSc1ccccc1', 'CC(C)SC(C)C'],
   P: ['CCP(CC)CC', 'CCCP(C)C', 'CCC[P+](C)(C)C', 'CC(C)P(C)C', 'CCCCP(C)C', 'CCCP', 'Pc1ccccc1', 'CP1CCCC1'],
-  Si: ['CCCC[Si](C)(C)C', 'CCC[Si](C)(C)C', 'CC(C)[Si](C)(C)C', 'C=CC[Si](C)(C)C', 'C[Si]1(C)CCCC1', 'CC[Si](C)(CC)CC'],
+  // Si with one bond first (written SiH3; decision 137): with four bonds at the letter, the letter of a drawing is
+  // rarely set aside by tools/letter_split.js (4 of 14 drawings of the first two sets)
+  Si: ['CCC[SiH3]', '[SiH3]C1CCCC1', 'CCCC[SiH3]', '[SiH3]c1ccccc1', 'C=CC[SiH3]', 'CC(C)C[SiH3]', '[SiH3]C1CCCCC1', 'CCC(C)[SiH3]',
+    'CCCC[Si](C)(C)C', 'CCC[Si](C)(C)C', 'CC(C)[Si](C)(C)C', 'C=CC[Si](C)(C)C', 'C[Si]1(C)CCCC1', 'CC[Si](C)(CC)CC'],
   F: ['CCCF', 'CC(C)F', 'Fc1ccccc1', 'FC1CCCCC1', 'CC(C)(C)F', 'CCCCF', 'CCC(C)F', 'FCCCF', 'C=CCF', 'FC1CCCC1'],
   Cl: ['CCCCl', 'CC(C)Cl', 'Clc1ccccc1', 'ClC1CCCCC1', 'CC(C)(C)Cl', 'CCCCCl', 'CCC(C)Cl', 'ClCCCCl', 'C=CCCl', 'ClC1CCCC1'],
   Br: ['CCCBr', 'CC(C)Br', 'Brc1ccccc1', 'BrC1CCCCC1', 'CC(C)(C)Br', 'CCCCBr', 'CCC(C)Br', 'BrCCCBr', 'C=CCBr', 'BrC1CCCC1'],

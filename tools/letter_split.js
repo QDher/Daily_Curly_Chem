@@ -6,7 +6,9 @@
 // other than carbon becomes one carbon where its bonds meet, or several when the bonds stop apart at the letter.
 // A run that holds a long straight stroke is a bond, not a letter, and a single straight stroke is a letter only
 // when the symbol asked is I; a run taller than one bond length or wider than 1.4 is not a letter either (the letters
-// of the first set are 0.25 to 0.85 bond lengths tall and up to 1.0 wide). Of several runs the longest is taken (a letter with its second letter, its hydrogens and
+// of the first set are 0.25 to 0.85 bond lengths tall and up to 1.0 wide). A label of more than three characters
+// (SiH3; 0.2.0, decision 137) may be 0.4 bond length wider and two strokes longer per character more; this allowance
+// is not yet tested on a drawing. Of several runs the longest is taken (a letter with its second letter, its hydrogens and
 // its charge), and of runs of the same length the most compact. When another run that shares no stroke with it fits
 // as well, the drawing has two candidates for the letter and no split is given.
 //
@@ -32,7 +34,7 @@ const path = require('path');
 const Scene = require('../src/scene.js');
 const Recognize = require('../src/recognize.js');
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const DIR = path.join(__dirname, '..', 'test', 'fixtures');
 const MAX_RUN = 8;        // strokes of a letter with its hydrogens and its charge, at most
 const LONG = 0.75;        // a straight stroke longer than this share of the bond length is a bond
@@ -100,9 +102,14 @@ const reading = (R, strokes) => {
 function split(R, strokes, target, element) {
   const want = new Set(skeletons(R, target) || []);
   if (!want.size) return null;
+  // characters of the label asked: the symbol, its hydrogens (H and their number) and its charge
+  const het = quiet(() => Scene.fromSpecies(R, target.split('.')).atoms.find((a) => a.el !== 'C'));
+  const chars = het ? het.el.length + (het.h ? 1 : 0) + (het.h > 1 ? 1 : 0) + (het.q ? 1 : 0) : 1;
+  const extra = Math.max(0, chars - 3);
+  const maxRun = MAX_RUN + 2 * extra, maxW = MAX_W + 0.4 * extra;
   let best = null, runs = 0;
   const fits = [];
-  for (let length = 1; length <= Math.min(MAX_RUN, strokes.length - 1); length++) {
+  for (let length = 1; length <= Math.min(maxRun, strokes.length - 1); length++) {
     for (let start = 0; start + length <= strokes.length; start++) {
       const rest = strokes.filter((_, k) => k < start || k >= start + length);
       const x = reading(R, rest);
@@ -114,7 +121,7 @@ function split(R, strokes, target, element) {
       if (run.some((st) => straight(st) && chord(st) > LONG * L)) continue;
       if (run.length === 1 && straight(run[0]) && element !== 'I') continue;
       const xs = [].concat(...run.map((st) => st.map((p) => p.x))), ys = [].concat(...run.map((st) => st.map((p) => p.y)));
-      if (Math.max(...ys) - Math.min(...ys) > MAX_H * L || Math.max(...xs) - Math.min(...xs) > MAX_W * L) continue;
+      if (Math.max(...ys) - Math.min(...ys) > MAX_H * L || Math.max(...xs) - Math.min(...xs) > maxW * L) continue;
       runs += 1;
       const d = diag(run);
       fits.push({ start, length });
