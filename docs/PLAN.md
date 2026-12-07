@@ -133,6 +133,8 @@ problem than image recognition.
 | R2 (after data collection) | model trained on (strokes, confirmed graph) pairs; pre-training on synthetic ink (published structures redrawn with jitter) and on open hand-drawn recognition work (DECIMER hand-drawn, ChemPix; not reviewed here); also learns stroke type (structure, arrow, label), which removes the modes | collected pairs; GPU (Nibi) |
 
 In the modes of R0 every stroke carries its type, so the test run already yields labelled strokes for R2.
+From 2026-12-07 (decision 138) R2 is planned as small learned parts on strokes with C1 as the verifier, and the
+letter reader as a reader adapted to its writer (end of section F, paths 3 and 5).
 
 **C3. Intent model (goal 1).** Formulated as ranking, not generation, so that little data is needed:
 1. Candidates: for each arrow end, the k nearest attachment points that pass the role rules of C1; all combinations
@@ -448,6 +450,52 @@ several species, letters with hydrogens and charges), and the recognizer worked 
 should be read; (d) a new agent ink made from the correct drawings; (e) back to step 2. Arrows are on hold until
 enough correct drawings exist. A drawing is correct when the recognizer reads the structure asked and the tester did
 not tick "should not be recognized": not every drawing of a person has to be read.
+
+Paths towards the light recognizer (user, 2026-12-07, decision 138). Five paths were proposed by a session for the
+loop between people, agents and the recognizer as a whole; the user put four of them in the plan (the numbers are
+those of the proposal). They add to the order of decision 131 and change none of its steps. Nothing is built yet.
+
+| Path | Content | Attaches to | First step | State |
+|---|---|---|---|---|
+| 1 | Labelled drawings as a by-product of the two sites. A visitor who has found the product has given the structure: a drawing made by hand in the optional step that follows (decision 123) arrives with its label and needs no reviewer. The recognizer reads it without showing a reading, and a person looks only at the drawings where the reading and the label differ | stage 3 | a line of agreement on the use of the strokes (open decision "Notice to visitors"), then the step on one site, by pull request | planned, not started. Decision 125 (no new tester for now) and the rule that the sites are not changed before the test run is evaluated stand: when the step is put on a site is the user's decision |
+| 3 | The trained recognizer (R2 of section C) as small learned parts on strokes: the kind of a stroke (bond, part of a letter, arrow), the reader of symbols, the joining of letters and bonds. The parts give candidates; the interpreter C1 and the valence rules refuse those that cannot be, which also gives the answer "drawing not valid". It runs in the page and reads no image (decisions 127 and 130); the rules of R0 stay the baseline | step (b) of decision 131 (the letter reader is the first part), then step (c) | labels per stroke from `tools/letter_split.js` (bond strokes and letter strokes of the 124 drawings of the letter fixtures) and from the atoms entered by typing; a part is accepted by the rule of decision 92 | planned, not started |
+| 4 | Reviewer time where it informs. Reviewers see the drawings on which two readers disagree (the rules of R0, the learned parts, the reader made of people's letters) or that lie near a boundary already measured. The other drawings get a label from rules (reading of the recognizer against the structure asked, outcome of the split, result of the interpreter), kept apart from the judgements of reviewers. The limit of "drawing not valid" is set on flawed drawings made close to the boundary | step (e) of decision 131 (back to step 2) | choice of the attempts shown in the review page by disagreement, beside or in place of the sampling of decision 62 (to decide then) | planned; waits for the agent runs (decision 131) |
+| 5 | The reader adapts to the writer. A short enrolment: each symbol written a few times, kept as the templates of that user. Every way of writing a symbol is kept and none is imposed (decision 136). Option: a "Letter" button by which the person marks the strokes of the letter (proposed with decision 134, not built, not decided) | step (b) of decision 131: the letter tasks are the enrolment of the present testers | a letter reader whose templates are the letters of the tester, measured on the letter fixtures per symbol and per way of writing | planned; trial below |
+
+Path 2 of the proposal is not in the plan: an agent ink made from the strokes of people by resampling, with a label
+per stroke, several layouts per structure and a classifier "agent or person" as the measure. `tools/agent_ink.js`
+stays as it is.
+
+Trial of 2026-12-07 for path 5 (script of the session, not in the repository). One tester (`4f7c82a3`); letters
+written alone, without hydrogen or charge in the label, from the drawings of the two letter fixtures that have a
+split. A nearest-template reader (32 points per letter, compared as point clouds) whose only templates are the letters
+of the other fixture; only the symbols that have a template are read (the first fixture has no B and no O written
+alone).
+
+| Templates → letters read | Recognizer 0.10.0, letter alone | Letters of the tester as templates | The same with 20 resampled variants per letter (path 2) |
+|---|---|---|---|
+| `letters_2026-12-06` (38 letters) → `letters_2026-12-07` | 31 of 51 (61 %) | 42 of 51 (82 %) | 46 of 51 (90 %) |
+| `letters_2026-12-07` (63 letters) → `letters_2026-12-06` | 19 of 38 (50 %) | 35 of 38 (92 %) | 35 of 38 (92 %) |
+
+Both fixtures come from one tester: the figures measure a reader adapted to its writer, not a reader for every
+writer. Not measured: the letter read in its structure (joining), a second tester, the size and the speed of a learned
+part in the page, the number of visitors of the sites who would draw.
+
+Precedents read for the proposal (links, 2026-12-07):
+- path 1: Quick, Draw! (labelled drawings from a game that names what to draw, https://quickdraw.withgoogle.com/data);
+  a model run silently beside the person, disagreements chosen for labelling (https://spectrum.ieee.org/tesla-autopilot-data-deluge);
+- path 3: the sub-tasks of the CROHME competitions on handwritten mathematics (https://www.cs.rit.edu/~rlaz/files/CROHME+TFD%e2%80%932019.pdf);
+  ChemInk, chemical sketches read on strokes at three levels (https://people.csail.mit.edu/ouyang/papers/Ouyang2011IUI.pdf);
+  a network that proposes and a constraint solver that corrects (https://arxiv.org/abs/1707.09627v4); handwriting
+  models on stroke curves (https://arxiv.org/abs/1902.10525v1);
+- path 4: active learning (https://research.cs.wisc.edu/techreports/2009/TR1648.pdf); labelling functions in place
+  of hand labels (https://arxiv.org/pdf/1711.10160); a rejection limit set on synthetic negatives near the boundary
+  (https://www.eecs.ucf.edu/~jjl/pubs/Taranta2022.pdf);
+- path 5: adaptation of a recognizer to a writer from a few samples
+  (https://iapr.org/archives/icfhr2014/wp-content/uploads/2015/02/ICFHR2014-Albo.pdf); Graffiti
+  (https://www.yorku.ca/mack/GI97a.html), which imposes one form per letter and is for that reason not followed
+  (decision 136);
+- path 2, not in the plan: stochastic resampling of strokes (https://www.cs.ucf.edu/~jjl/pubs/uist2016-taranta.pdf).
 
 ### G. Later: mechanisms on 3D structures
 

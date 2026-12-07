@@ -181,3 +181,9 @@ counts per way of writing in `docs/PLAN_LETTERS.md`. Open: Si (rarely split), th
 
 2026-12-07 (decision 137): Si with one bond (SiH3), 8 structures, first in the Si line of the letter list; check the
 split of the first SiH3 drawings (`tools/letter_split.js` 0.2.0 allows a wider label of four characters, untested).
+
+2026-12-07 (decision 138): four paths towards the light recognizer are in `docs/PLAN.md` (end of section F): labelled
+hand drawings from the sites (stage 3), learned parts on strokes with the interpreter as verifier, reviewers shown the
+drawings on which readers disagree, a letter reader made of the writer's own letters. Nothing is built. Next for a
+session (B45): the reader of the trial as a tool, measured on the two letter fixtures per symbol and per way of
+writing; the script of the trial was not kept in the repository, the method and the figures are in the plan.

@@ -157,6 +157,12 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   (boundaries of what reviewers accept) is in progress, step 3 (reproductions of people's drawings) and step 4
   (whole mechanisms held to be true) follow. Judgements of reviewers are labels for that set; they are not judged by
   what they gain for the rule-based recognizer.
+- Paths towards the light recognizer (decision 138; `docs/PLAN.md`, end of section F): in the plan, none built.
+  Path 1: hand drawings on the sites after the product is found, labelled by it (stage 3; when is the user's decision).
+  Path 3: the trained recognizer as small learned parts on strokes, `src/arrows.js` and the valence rules as verifier.
+  Path 4: reviewers see the drawings on which readers disagree, when the agent runs start again. Path 5: a letter
+  reader made of the writer's own letters (enrolment; every way of writing kept). Not in the plan: an agent ink made
+  by resampling the strokes of people (path 2). Decisions 125, 127 and 131 stand.
 - Agent testers (john0002, john0003, ...; `docs/AGENT_TESTER.md`, `tools/agent_testers.json`): synthetic entries,
   never tester data, never counted with entries of people, never committed. Never reuse a name or change the seed
   or traits of a tester that has run; a change of `tools/agent_ink.js` increases its `VERSION` and is followed by

@@ -235,6 +235,11 @@ date and place of the build are unchanged):
   synthetic: never counted in the readiness criteria, the phase-4 start conditions or the visitor rules, never
   used to evaluate a model, never committed (`docs/AGENT_TESTER.md`).
   Attempts judged by the user in the review page are "judged agent entries" (2026-11-14): kept with the answers, right or wrong, used to find weaknesses and as labelled training examples; frequencies and model evaluations use entries of people only. A tester always judged correct, or always incorrect, with more than 98 % confidence is retired and replaced by a new tester (new name) closer to the less clear-cut cases; rules in `docs/PLAN.md`, section F.
+- Paths towards the light recognizer (2026-12-07, decision 138; `docs/PLAN.md`, end of section F): in the plan, none
+  built: labelled hand drawings from the sites in stage 3 (path 1), the trained recognizer as small learned parts on
+  strokes with the interpreter as verifier (path 3), reviewers shown the drawings on which readers disagree when the
+  agent runs start again (path 4), a letter reader made of the writer's own letters (path 5). Not in the plan: an
+  agent ink made by resampling the strokes of people (path 2). Decisions 125, 127 and 131 stand. Board B45 to B48.
 - Contact e-mail: none (`contact: null` in `data/config.json`, decision 68). Entries are sent to the Worker; a file
   saved because sending failed goes back by the channel of the invitation.
 
