@@ -169,6 +169,31 @@ of the 49: Cl written in one stroke is read as O, N as H or P, B as N. The joini
 I: the letter is read as I alone and is not attached to its bond in the whole drawing. P is read in 5 of 5.
 The letter reader has these 49 runs of strokes as its first samples of people for the 10 symbols.
 
+### Second set (`letters-2`, 90 drawings of the same tester, 2026-12-06 to 2026-12-07 UTC, recognizer 0.10.0)
+
+One drawing was ticked "should not be recognized" and is left out; 89 judged, 75 used
+(`test/fixtures/letters_2026-12-07.json`).
+
+| Symbol | Drawings | Not used (no cause found) | Used | Read as asked | Letter error | Joining error | Letter read alone as | Strokes of the letter (drawings) |
+|---|---|---|---|---|---|---|---|---|
+| B | 8 | 1 | 7 | 5 | 1 | 1 | B 6, F 1 | 2 (7) |
+| Br | 8 | 0 | 8 | 6 | 2 | 0 | Br 6, H 1, B 1 | 3 (8) |
+| Cl | 15 | 1 | 14 | 6 | 7 | 1 | Cl 6, O 5, H 1, F 1, P 1 | 1 (6), 2 (8) |
+| F | 8 | 0 | 8 | 3 | 3 | 2 | F 5, P 3 | 3 (8) |
+| I | 12 | 1 | 11 | 8 | 2 | 1 | I 8, S 2, C 1 | 1 (5), 3 (6) |
+| N | 8 | 2 | 6 | 4 | 2 | 0 | N 3, H 1, P 1, I 1 | 1 (2), 2 (1), 3 (1), 5 (1), 6 (1) |
+| O | 8 | 0 | 8 | 7 | 1 | 0 | O 7, H 1 | 1 (5), 4 (3) |
+| P | 8 | 2 | 6 | 4 | 2 | 0 | P 4, F 1, H 1 | 2 (2), 6 (4) |
+| S | 7 | 1 | 6 | 1 | 5 | 0 | I 5, S 1 | 1 (3), 4 (3) |
+| Si | 7 | 6 | 1 | 1 | 0 | 0 | Si 1 | 3 (1) |
+| All | 89 | 14 | 75 | 45 | 25 | 5 | | |
+
+By way of writing: Cl in one stroke is never read as Cl (6 of 6: O 4, F 1, P 1), Cl in two strokes is read in 6 of 8;
+I in one stroke is read in 4 of 5, I with serifs in 4 of 6 (twice read as S); S in one stroke is read as I in 3 of 3.
+Si has four bonds in every structure of the list and the search finds a split in 1 of 7 (3 of 7 in the first set).
+Letters used in the two sets together: Cl 21, I 18, Br 14, F 14, B 11, N 11, O 11, P 11, S 9, Si 4 (124), of the 40
+per symbol aimed at. The split was looked at by eye on 35 drawings of this set: no wrong split seen among those used.
+
 ## Ways of writing a letter (user, 2026-12-06, decision 136)
 
 A symbol is written in several ways: I with or without serifs, Cl in one stroke or as C and l, and others. Each way is

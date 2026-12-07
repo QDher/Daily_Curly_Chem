@@ -175,3 +175,6 @@ Split of the letter drawings (decision 134): `tools/letter_split.js`, fixture `t
 (49 of the 67 drawings; the 18 without a split are not used). Table and reading in `docs/PLAN_LETTERS.md`.
 
 Second letter set (decision 135): `?set=letters-2`, made as the first, structures with one atom other than carbon only.
+
+2026-12-07: the set `letters-2` was drawn (90 drawings, 75 used, fixture `letters_2026-12-07.json`); results and the
+counts per way of writing in `docs/PLAN_LETTERS.md`. Open: Si (rarely split), the 4 structures with two letters.

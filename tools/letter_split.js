@@ -142,7 +142,8 @@ const fixtures = () => fs.readdirSync(DIR).filter((f) => /^letters_.*\.json$/.te
 const pointsOf = (strokes) => strokes.map((st) => st.map((p) => ({ x: p[0], y: p[1] })));
 
 function table(rows, elements) {
-  const lines = ['| Symbol | Drawings | Not used (no cause found) | Used | Read as asked | Letter error | Joining error | Letter read alone as |', '|---|---|---|---|---|---|---|---|'];
+  // the number of strokes of the letter is the first sign of the way it is written (decision 136)
+  const lines = ['| Symbol | Drawings | Not used (no cause found) | Used | Read as asked | Letter error | Joining error | Letter read alone as | Strokes of the letter (drawings) |', '|---|---|---|---|---|---|---|---|---|'];
   const tot = { n: 0, und: 0, used: 0, read: 0, letter: 0, joining: 0 };
   for (const el of elements) {
     const x = rows.filter((r) => r.element === el);
@@ -150,11 +151,13 @@ function table(rows, elements) {
     const c = (o) => x.filter((r) => r.outcome === o).length;
     const as = {};
     for (const r of x) if (r.outcome !== 'undetermined') as[r.letterRead || 'not read'] = (as[r.letterRead || 'not read'] || 0) + 1;
+    const ways = {};
+    for (const r of x) if (r.letter) ways[r.letter.length] = (ways[r.letter.length] || 0) + 1;
     const row = { n: x.length, und: c('undetermined'), used: x.length - c('undetermined'), read: c('read'), letter: c('letter'), joining: c('joining') };
     for (const k of Object.keys(tot)) tot[k] += row[k];
-    lines.push('| ' + [el, row.n, row.und, row.used, row.read, row.letter, row.joining, Object.entries(as).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', ')].join(' | ') + ' |');
+    lines.push('| ' + [el, row.n, row.und, row.used, row.read, row.letter, row.joining, Object.entries(as).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', '), Object.entries(ways).sort((a, b) => a[0] - b[0]).map(([k, v]) => k + ' (' + v + ')').join(', ')].join(' | ') + ' |');
   }
-  lines.push('| All | ' + [tot.n, tot.und, tot.used, tot.read, tot.letter, tot.joining, ''].join(' | ') + ' |');
+  lines.push('| All | ' + [tot.n, tot.und, tot.used, tot.read, tot.letter, tot.joining, '', ''].join(' | ') + ' |');
   return lines.join('\n');
 }
 
