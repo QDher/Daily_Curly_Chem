@@ -1,9 +1,11 @@
 {
- "date": "2026-12-06",
- "note": "Daily set built by tools/make_daily.js.",
+ "date": "2026-12-07",
+ "note": "Daily set built by tools/make_daily.js: letter tasks (T6: a small structure to copy with its letter written by hand; from 2026-12-06, decision 131, letter tasks only).",
  "found": {
-  "arrows": 5,
-  "copies": 5
+  "arrows": 0,
+  "copies": 0,
+  "puzzles": 0,
+  "letters": 10
  },
  "versions": {
   "solver": "0.2.0",
@@ -11,272 +13,64 @@
  },
  "tasks": [
   {
-   "id": "d20261206-a1",
-   "type": "T1",
-   "source": {
-    "site": "namerxn",
-    "problem": "smn-perkin-cinnamic-acid",
-    "date": "2026-12-05"
-   },
-   "conditions": "acetic anhydride (Ac₂O), base",
-   "start": [
-    "CC(=O)OC(=O)CC([O-])c1ccccc1"
-   ],
-   "reference": [
-    {
-     "from": {
-      "lp": "s0a8"
-     },
-     "to": {
-      "atom": "s0a1"
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a1",
-       "s0a2"
-      ]
-     },
-     "to": {
-      "atom": "s0a2"
-     }
-    }
-   ],
-   "expected": [
-    "CC1([O-])OC(=O)CC(c2ccccc2)O1",
-    "CC1(O)OC(=O)CC(c2ccccc2)O1"
-   ]
+   "id": "d20261207-l1",
+   "type": "T6",
+   "target": "CCOCC",
+   "element": "O"
   },
   {
-   "id": "d20261206-c1",
-   "type": "T2",
-   "source": {
-    "site": "namerxn",
-    "problem": "smn-perkin-cinnamic-acid",
-    "date": "2026-12-05"
-   },
-   "target": "CC(=O)OC(=O)CC([O-])c1ccccc1"
+   "id": "d20261207-l2",
+   "type": "T6",
+   "target": "CCCBr",
+   "element": "Br"
   },
   {
-   "id": "d20261206-a2",
-   "type": "T1",
-   "source": {
-    "site": "namerxn",
-    "problem": "smn-perkin-cinnamic-acid",
-    "date": "2026-12-05"
-   },
-   "conditions": "acetic anhydride (Ac₂O), base",
-   "start": [
-    "CC1([O-])OC(=O)CC(c2ccccc2)O1"
-   ],
-   "reference": [
-    {
-     "from": {
-      "lp": "s0a2"
-     },
-     "to": {
-      "bond": [
-       "s0a1",
-       "s0a2"
-      ]
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a1",
-       "s0a3"
-      ]
-     },
-     "to": {
-      "atom": "s0a3"
-     }
-    }
-   ],
-   "expected": [
-    "CC(=O)OC(c1ccccc1)CC(=O)[O-]",
-    "CC(=O)OC(c1ccccc1)CC(=O)O",
-    "CC(=O)OC(CC(=O)[O-])c1ccccc1"
-   ]
+   "id": "d20261207-l3",
+   "type": "T6",
+   "target": "CCN(CC)CC",
+   "element": "N"
   },
   {
-   "id": "d20261206-c2",
-   "type": "T2",
-   "source": {
-    "site": "namerxn",
-    "problem": "smn-perkin-cinnamic-acid",
-    "date": "2026-12-05"
-   },
-   "target": "CC1([O-])OC(=O)CC(c2ccccc2)O1"
+   "id": "d20261207-l4",
+   "type": "T6",
+   "target": "CCCCl",
+   "element": "Cl"
   },
   {
-   "id": "d20261206-a3",
-   "type": "T1",
-   "source": {
-    "site": "namerxn",
-    "problem": "smn-strecker-alanine",
-    "date": "2026-11-06"
-   },
-   "conditions": "NH₃, NaCN (cyanide), H⁺",
-   "start": [
-    "CC=[NH2+]",
-    "[C-]#N"
-   ],
-   "reference": [
-    {
-     "from": {
-      "lp": "s1a0"
-     },
-     "to": {
-      "atom": "s0a1"
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a1",
-       "s0a2"
-      ]
-     },
-     "to": {
-      "atom": "s0a2"
-     }
-    }
-   ],
-   "expected": [
-    "CC(N)C#N",
-    "CC([NH3+])C#N"
-   ]
+   "id": "d20261207-l5",
+   "type": "T6",
+   "target": "CCSCC",
+   "element": "S"
   },
   {
-   "id": "d20261206-c3",
-   "type": "T2",
-   "source": {
-    "site": "namerxn",
-    "problem": "smn-perkin-cinnamic-acid",
-    "date": "2026-12-05"
-   },
-   "target": "CC(=O)OC(CC(=O)[O-])c1ccccc1"
+   "id": "d20261207-l6",
+   "type": "T6",
+   "target": "CCCF",
+   "element": "F"
   },
   {
-   "id": "d20261206-a4",
-   "type": "T1",
-   "source": {
-    "site": "onepot",
-    "problem": "jlac1850-strecker-alanine",
-    "date": "2026-11-05"
-   },
-   "conditions": "NH₃ (as aldehyde-ammonia), HCN (aq.); water",
-   "start": [
-    "CC(N)O"
-   ],
-   "reference": [
-    {
-     "from": {
-      "lp": "s0a2"
-     },
-     "to": {
-      "bond": [
-       "s0a1",
-       "s0a2"
-      ]
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a1",
-       "s0a3"
-      ]
-     },
-     "to": {
-      "atom": "s0a3"
-     }
-    }
-   ],
-   "expected": [
-    "CC=N",
-    "CC=[NH2+]",
-    "CC=[NH2+].[OH-]"
-   ]
+   "id": "d20261207-l7",
+   "type": "T6",
+   "target": "CCP(CC)CC",
+   "element": "P"
   },
   {
-   "id": "d20261206-c4",
-   "type": "T2",
-   "source": {
-    "site": "onepot",
-    "problem": "ccc1967-arnold-reagent-formylation-ethyl-diazoacetate",
-    "date": "2026-12-04"
-   },
-   "target": "CCOC(=O)C(C=[N+](C)C)=[N+]=[N-]"
+   "id": "d20261207-l8",
+   "type": "T6",
+   "target": "CCCI",
+   "element": "I"
   },
   {
-   "id": "d20261206-a5",
-   "type": "T1",
-   "source": {
-    "site": "onepot",
-    "problem": "jacs2026-rawal-diels-alder-gummiferolate",
-    "date": "2026-11-04"
-   },
-   "conditions": "methacrolein, Cr(III)–salen catalyst; toluene or CH₂Cl₂, low temperature (see SI)",
-   "start": [
-    "CN(C)C=CC(=C)O[Si](C)(C)C(C)(C)C",
-    "C=C(C)C=O"
-   ],
-   "reference": [
-    {
-     "from": {
-      "bond": [
-       "s0a3",
-       "s0a4"
-      ]
-     },
-     "to": {
-      "bond": [
-       "s0a4",
-       "s0a5"
-      ]
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s0a5",
-       "s0a6"
-      ]
-     },
-     "to": {
-      "atom": "s1a0",
-      "via": "s0a6"
-     }
-    },
-    {
-     "from": {
-      "bond": [
-       "s1a0",
-       "s1a1"
-      ]
-     },
-     "to": {
-      "atom": "s0a3",
-      "via": "s1a1"
-     }
-    }
-   ],
-   "expected": [
-    "CN(C)C1C=C(O[Si](C)(C)C(C)(C)C)CCC1(C)C=O"
-   ]
+   "id": "d20261207-l9",
+   "type": "T6",
+   "target": "CCC[SiH3]",
+   "element": "Si"
   },
   {
-   "id": "d20261206-c5",
-   "type": "T2",
-   "source": {
-    "site": "onepot",
-    "problem": "ccc1967-arnold-reagent-formylation-ethyl-diazoacetate",
-    "date": "2026-12-04"
-   },
-   "target": "CCOC(=O)C(=[N+]=[N-])C(O)N(C)C"
+   "id": "d20261207-l10",
+   "type": "T6",
+   "target": "CCB(CC)CC",
+   "element": "B"
   }
  ]
 }

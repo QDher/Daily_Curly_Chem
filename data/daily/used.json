@@ -237,5 +237,18 @@
   "CC(=O)OC(CC(=O)[O-])c1ccccc1",
   "CCOC(=O)C(C=[N+](C)C)=[N+]=[N-]",
   "CCOC(=O)C(=[N+]=[N-])C(O)N(C)C"
+ ],
+ "puzzles": [],
+ "letters": [
+  "CCOCC",
+  "CCCBr",
+  "CCN(CC)CC",
+  "CCCCl",
+  "CCSCC",
+  "CCCF",
+  "CCP(CC)CC",
+  "CCCI",
+  "CCC[SiH3]",
+  "CCB(CC)CC"
  ]
 }
