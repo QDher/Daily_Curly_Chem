@@ -70,7 +70,9 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   fixture. Fixtures `test/fixtures/letters_*.json` (stroke points, the run of the letter, the outcome). From an
   export: `node tools/letter_split.js <export> [--out test/fixtures/letters_<date>.json]`. After a change of the
   recognizer: `node tools/letter_split.js --write` and report the outcomes per symbol; `node test/test_tasks.js`
-  checks the fixtures.
+  checks the fixtures. A letter has several ways of being written (I with or without serifs, Cl in one or two
+  strokes, ...; decision 136): each is a form of the symbol, never an error; the reader keeps samples of every way,
+  counts are given per symbol and per way, and no rule of the split or of the recognizer may shut a way out.
 - Verified problems (decisions 128 and 129): a problem of the sites counts as verified when at least 3 visitors found
   its product without showing the answer and no remark says the problem is wrong. The sites apply the rule themselves
   (`src/verified.py` and step 3d of their scheduled tasks, from 2026-12-06): `verified` and

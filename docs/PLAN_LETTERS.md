@@ -169,6 +169,28 @@ of the 49: Cl written in one stroke is read as O, N as H or P, B as N. The joini
 I: the letter is read as I alone and is not attached to its bond in the whole drawing. P is read in 5 of 5.
 The letter reader has these 49 runs of strokes as its first samples of people for the 10 symbols.
 
+## Ways of writing a letter (user, 2026-12-06, decision 136)
+
+A symbol is written in several ways: I with or without serifs, Cl in one stroke or as C and l, and others. Each way is
+a form of the symbol. The reader needs samples of every way and is measured per way; the counts of letters are given
+per symbol and per way, the number of strokes of the letter being the first sign of the way. First set (49 drawings,
+one tester):
+
+| Symbol | Strokes of the letter (drawings) | Read alone as |
+|---|---|---|
+| I | 1 stroke (3), 3 strokes with serifs (4) | I in 6 of 7, S once (with serifs) |
+| Cl | 1 stroke (7); two strokes not drawn yet | O 5, H 1, F 1 |
+| Br | 3 strokes (6) | Br 5, P 1 |
+| F | 3 strokes (6) | F 3, P 3 |
+| S | 1 stroke (3) | I 2, F 1 |
+| N | 3 strokes (3); 6 or 7 with its hydrogens (2) | P 2, H 3 |
+| P | 2 strokes (3); 6 with its hydrogens (2) | P 5 |
+| B | 3 strokes (1); 6 with its hydrogens (3) | N 2, H 1, O 1 |
+| Si | 3 strokes (2), 4 strokes (1) | Si 2, F 1 |
+| O | 4 strokes with its hydrogen (3) | O 1, P 1, H 1 |
+
+Open: whether the target of 40 letters per symbol and tester is also asked per way of writing.
+
 ## Order
 
 1. Group 1: O, N, C, H (most frequent in the daily sets). Group 2: Cl, Br, S, Si. Group 3: P, F, I. Each group is
