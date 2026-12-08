@@ -196,6 +196,65 @@ Si has four bonds in every structure of the list and the search finds a split in
 Letters used in the two sets together: Cl 21, I 18, Br 14, F 14, B 11, N 11, O 11, P 11, S 9, Si 4 (124), of the 40
 per symbol aimed at. The split was looked at by eye on 35 drawings of this set: no wrong split seen among those used.
 
+### Second tester (`3005a301`, sets `letters-1` and `letters-2`, 121 drawings, 2026-12-08 UTC, pen, recognizer 0.10.0)
+
+The 20 tasks of each set were drawn, 3 or 4 times each (60 and 61 drawings); none was ticked "should not be
+recognized". 121 judged, 93 used (`test/fixtures/letters_2026-12-08.json`: 47 of `letters-1`, 46 of `letters-2`). The
+page read 41 of the 121 as the structure asked when they were drawn.
+
+| Symbol | Drawings | Not used (no cause found) | Used | Read as asked | Letter error | Joining error | Letter read alone as | Strokes of the letter (drawings) |
+|---|---|---|---|---|---|---|---|---|
+| B | 12 | 9 | 3 | 1 | 0 | 2 | B 3 | 2 (3) |
+| Br | 12 | 2 | 10 | 0 | 10 | 0 | P 10 | 3 (10) |
+| Cl | 12 | 1 | 11 | 5 | 0 | 6 | Cl 11 | 2 (11) |
+| F | 12 | 0 | 12 | 3 | 7 | 2 | P 7, F 5 | 2 (11), 3 (1) |
+| I | 12 | 1 | 11 | 2 | 6 | 3 | S 5, I 5, P 1 | 1 (2), 3 (8), 4 (1) |
+| N | 13 | 1 | 12 | 8 | 4 | 0 | N 8, P 4 | 1 (7), 3 (3), 4 (2) |
+| O | 12 | 2 | 10 | 9 | 1 | 0 | O 9, H 1 | 1 (6), 3 (4) |
+| P | 12 | 3 | 9 | 2 | 6 | 1 | F 6, P 3 | 1 (4), 2 (1), 4 (4) |
+| S | 12 | 5 | 7 | 5 | 2 | 0 | S 5, C 2 | 1 (6), 3 (1) |
+| Si | 12 | 4 | 8 | 0 | 5 | 3 | Si 3, S 2, N 1, O 1, C 1 | 3 (8) |
+| All | 121 | 28 | 93 | 35 | 41 | 17 | | |
+
+Read from it, against the first tester: Cl is always written in two strokes and always read alone as Cl (11 of 11);
+its 6 failures are in the joining. Br, in three strokes, is read alone as P in 10 of 10 (the first tester's Br is read
+as Br in 11 of 14). F in two strokes is read as P in 6 of 11, and P is read as F in 6 of 9. I with serifs is read as S
+in 5 of 8. N in one stroke is read as P in 4 of 7; with its hydrogens it is read in 5 of 5. Si is written as an S with
+a small i: read alone as Si in 3 of 8. B is not used in 9 of 12 (BH2 on a ring, the borate, B with three bonds). Of
+the 28 drawings not used, 5 are read as asked by the page: the search finds no run for them.
+The split was looked at by eye on the 93 drawings used: no wrong split seen.
+
+### Daily sets of 2026-12-07 and 2026-12-08 (`4f7c82a3`, 109 drawings, counted from the export; no fixture written)
+
+None ticked; 99 with a split (read 45, letter error 38, joining error 16): B 8, Br 7, Cl 13, F 10, I 18, N 11, O 10,
+P 4, S 10, Si 8. P is not used in 6 of 10 (P with three bonds). SiH3 (decision 137): a split in 8 of 8 drawings, looked
+at by eye (the run holds Si, H and 3); the label is read alone as H in 7 and N in 1, never as Si.
+
+### Letters used per symbol and tester on 2026-12-08 (target: 40)
+
+| Tester | B | Br | Cl | F | I | N | O | P | S | Si | All |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `4f7c82a3` (two letter sets 124, two daily sets 99) | 19 | 21 | 34 | 24 | 36 | 22 | 21 | 15 | 19 | 12 | 223 |
+| `3005a301` (two letter sets) | 3 | 10 | 11 | 12 | 11 | 12 | 10 | 9 | 7 | 8 | 93 |
+
+### Reader made of people's letters, two writers (trial of 2026-12-08, path 5 of decision 138)
+
+Script of the session, not in the repository. Letters written alone (no hydrogen, no charge in the label) of the
+three fixtures: 101 of `4f7c82a3`, 79 of `3005a301`. Nearest-template reader (32 points per letter, compared as point
+clouds); only the symbols that have a template are read. "Other set": the templates are the letters of `letters-1`
+when those of `letters-2` are read, and the reverse.
+
+| Templates | Letters read | Read as the symbol asked | Recognizer 0.10.0 on the letter alone |
+|---|---|---|---|
+| the writer's own letters of the other set | 165 | 143 (87 %; 77 of 89 and 66 of 76 per writer) | 90 (55 %) |
+| the letters of the other writer only | 180 | 124 (69 %; 57 of 79 and 67 of 101) | 104 (58 %) |
+| the letters of the other writer and the writer's own of the other set | 180 | 160 (89 %) | 104 (58 %) |
+
+With the other writer's letters only: S is read in 0 of 12, Br in 9 of 24, and the Cl of `4f7c82a3` in 10 of 21 (13
+of them are in one stroke; the other writer has Cl in two strokes only). Adding the other writer's letters to the writer's own loses
+nothing and gives a template for the symbols the writer has not written alone. Limits: two writers, 3 to 21 letters
+per symbol, letters written alone and already set apart by the split; the letter in its structure is not measured.
+
 ## Ways of writing a letter (user, 2026-12-06, decision 136)
 
 A symbol is written in several ways: I with or without serifs, Cl in one stroke or as C and l, and others. Each way is
@@ -215,6 +274,25 @@ one tester):
 | B | 3 strokes (1); 6 with its hydrogens (3) | N 2, H 1, O 1 |
 | Si | 3 strokes (2), 4 strokes (1) | Si 2, F 1 |
 | O | 4 strokes with its hydrogen (3) | O 1, P 1, H 1 |
+
+Second tester (`3005a301`, 93 drawings, 2026-12-08):
+
+| Symbol | Strokes of the letter (drawings) | Read alone as |
+|---|---|---|
+| I | 3 strokes with serifs (8), 1 stroke (2), 4 strokes (1) | with serifs S 5, I 3; one stroke I 2; four strokes P 1 |
+| Cl | 2 strokes (11); one stroke never | Cl 11 |
+| Br | 3 strokes (10) | P 10 |
+| F | 2 strokes (11), 3 strokes (1) | two strokes P 6, F 5; three strokes P 1 |
+| S | 1 stroke (6); 3 with its hydrogen (1) | S 5, C 2 |
+| N | 1 stroke (7); 3 or 4 with its hydrogens (5) | one stroke P 4, N 3; with hydrogens N 5 |
+| P | 1 stroke (4), 2 strokes (1); 4 with its hydrogens (4) | one stroke F 2, P 2; two strokes F 1; with hydrogens F 3, P 1 |
+| B | 2 strokes (3) | B 3 |
+| Si | 3 strokes, an S and a small i (8) | Si 3, S 2, N 1, O 1, C 1 |
+| O | 1 stroke (6); 3 with its hydrogen (4) | O 9, H 1 |
+
+The two testers differ in the way for Cl (one stroke in 13 of 21 for the first, two strokes always for the second), F
+(three strokes, two strokes), and N and P written without hydrogens (two or three strokes for the first, most often
+one stroke for the second).
 
 Open: whether the target of 40 letters per symbol and tester is also asked per way of writing.
 

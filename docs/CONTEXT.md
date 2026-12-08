@@ -370,6 +370,7 @@ Common to both:
 - One-off letter sets of 2026-12-06 (decisions 132 and 135): `?set=letters-1` and `?set=letters-2`, 20 letter tasks
   each, shown alone (page 0.19.0); their drawings are split and judged by `tools/letter_split.js` (decision 134).
   Both were drawn by `4f7c82a3`: fixtures `letters_2026-12-06.json` (49 drawings) and `letters_2026-12-07.json` (75);
+  and by `3005a301` on 2026-12-08: fixture `letters_2026-12-08.json` (93 of 121 drawings, both sets in one file);
   tables in `docs/PLAN_LETTERS.md`.
 - Every published problem has `"verified": false` (2026-11-13): structures taken from them are not chemist-checked.
   From 2026-12-06 (decisions 128 and 129) a problem counts as verified by its visitors, and the sites set the flag

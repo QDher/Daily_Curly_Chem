@@ -481,6 +481,11 @@ Both fixtures come from one tester: the figures measure a reader adapted to its 
 writer. Not measured: the letter read in its structure (joining), a second tester, the size and the speed of a learned
 part in the page, the number of visitors of the sites who would draw.
 
+Second tester, 2026-12-08 (`letters_2026-12-08`, 79 letters written alone of `3005a301`; same reader, no resampled
+variants): with the writer's own letters of the other set as templates 143 of 165 letters are read (87 %; recognizer
+0.10.0 on the letter alone: 90); with the letters of the other writer only 124 of 180 (69 %; recognizer: 104); with
+both 160 of 180 (89 %). Table in `docs/PLAN_LETTERS.md`. Still not measured: the letter read in its structure.
+
 Precedents read for the proposal (links, 2026-12-07):
 - path 1: Quick, Draw! (labelled drawings from a game that names what to draw, https://quickdraw.withgoogle.com/data);
   a model run silently beside the person, disagreements chosen for labelling (https://spectrum.ieee.org/tesla-autopilot-data-deluge);

@@ -187,3 +187,10 @@ hand drawings from the sites (stage 3), learned parts on strokes with the interp
 drawings on which readers disagree, a letter reader made of the writer's own letters. Nothing is built. Next for a
 session (B45): the reader of the trial as a tool, measured on the two letter fixtures per symbol and per way of
 writing; the script of the trial was not kept in the repository, the method and the figures are in the plan.
+
+2026-12-08: the second tester (`3005a301`) drew `letters-1` and `letters-2` (121 drawings, 93 used, fixture
+`letters_2026-12-08.json`, both sets in one file, tasks `let1-…` and `let2-…`). The daily sets of 2026-12-07 and
+2026-12-08 of `4f7c82a3` (109 drawings) were counted from the export and not written to a fixture. SiH3 is split in 8
+of 8 drawings and its label is not read. Trial with two writers for path 5: own letters 87 %, the other writer's
+letters only 69 %. Tables in `docs/PLAN_LETTERS.md`. Open: a fixture for the daily letters; B, S and Si often without a
+split (structures where the atom has several bonds).
