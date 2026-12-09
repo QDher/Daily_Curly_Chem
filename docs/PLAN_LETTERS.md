@@ -245,7 +245,7 @@ Letters missing on 2026-12-08: `4f7c82a3` B 21, Br 19, Cl 6, F 16, I 4, N 18, O 
 | Set | For | Tasks | Tasks per symbol | Drawings at three per task |
 |---|---|---|---|---|
 | `letters-3` (`?set=letters-3`) | both testers | 76 | B 9, Br 7, Cl 3, F 6, I 2, N 8, O 8, P 11, S 10, Si 12 | 228 |
-| `letters-4` (`?set=letters-4`) | `3005a301`, after `letters-3` | 63 | B 17, Br 5, Cl 8, F 4, I 9, N 3, O 4, P 3, S 6, Si 4 | 189 |
+| `letters-4` (`?set=letters-4`), adjusted (decision 141) | `3005a301`, after `letters-3` | 50 (first 63) | B 10, Br 4, Cl 9, F 4, I 10, N 7, O 1, P 5 (first B 17, Br 5, Cl 8, F 4, I 9, N 3, O 4, P 3, S 6, Si 4) | 150 |
 
 Tasks of a symbol = letters missing / (3 drawings x share of drawings with a split), rounded up. The share was
 measured per kind of structure and tester on the 386 letter drawings judged of 2026-12-06 to 2026-12-08 (drawings
@@ -274,11 +274,31 @@ Structures: small, no aromatic ring (on a benzene ring the second tester's drawi
 one atom other than carbon, no charge; per symbol the kinds above in turn (for S also the thiocarbonyl, by analogy
 with the carbonyl; for B, P and Si also the atom with one hydrogen or two); none is in both sets or in `letters-1` and
 `letters-2`. The tasks of a symbol are spread evenly over a set (never three of one symbol in a row).
-Time at the pace of the earlier sets (5 to 15 s per drawing): `letters-3` 20 to 60 min, `letters-4` 15 to 20 min for
+Time at the pace of the earlier sets (5 to 15 s per drawing): `letters-3` 20 to 60 min, `letters-4` 12 to 15 min for
 the second tester. A set can be left and taken up again in the same browser.
 Limits: 3 to 122 drawings per kind and tester behind a share (under 20 for every kind but the halogens); SiH3, BH2 on a chain and the thiocarbonyl were never drawn
 by the second tester. The daily sets go on and are not counted. After the sets are drawn: the count per symbol and
 tester from the export.
+
+### Count of 2026-12-09 and `letters-4` adjusted (decision 141)
+
+Every letter drawing of people up to 2026-12-09 21:16 UTC, split by `tools/letter_split.js` (letters used = drawings
+with a split):
+
+| Tester | Drawings | B | Br | Cl | F | I | N | O | P | S | Si | All |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `4f7c82a3` | 698 | 49 | 57 | 60 | 45 | 47 | 54 | 68 | 57 | 56 | 61 | 554 |
+| `3005a301` | 438 | 23 | 33 | 21 | 33 | 19 | 25 | 39 | 30 | 54 | 48 | 325 |
+| `3005a301`, missing to 40 | | 17 | 7 | 19 | 7 | 21 | 15 | 1 | 10 | 0 | 0 | 97 |
+
+`3005a301` drew `letters-3` on an iPad; tasks 17 to 25 were drawn 4 to 8 times after reloads (decision 140); these
+drawings count. With the 63 tasks first planned, `letters-4` would have given about 5 N and 5 P. Share of this
+tester's drawings with a split, per kind of structure: B with three carbons 21 of 30, BH or BH2 2 of 12, borate 0 of
+3; N of an imine 8 of 9, in a ring 6 of 6, NH2 or NH on a chain 1 of 15, nitrile on a chain 1 of 6; P on a ring carbon
+9 of 9, in a ring 8 of 11, with three carbons on a chain 5 of 6, PH or PH2 on a chain 5 of 18; halogens on a tertiary
+carbon 7 of 18. `letters-4` now holds 50
+tasks of the kinds with the best share (tasks = missing / (3 x share x 0.8)): B 10, Br 4, Cl 9, F 4, I 10, N 7, O 1,
+P 5; expected without the margin: B 23, Br 11, Cl 26, F 11, I 27, N 19, O 3, P 14. `4f7c82a3` has reached the target.
 
 ### Reader made of people's letters, two writers (trial of 2026-12-08, path 5 of decision 138)
 

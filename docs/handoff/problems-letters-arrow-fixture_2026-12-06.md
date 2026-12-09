@@ -205,3 +205,7 @@ was corrected (it asked for a problem in a set of letter tasks only).
 entries and the page stopped keeping entries without a word; after a reload the later tasks were shown as not done.
 Entries the database has are now kept as summaries. Open: an entry not confirmed when the page is closed is not sent
 again by a later visit. When counting letters of `letters-3`: tasks 17 to 25 of `3005a301` hold 4 to 8 drawings each.
+
+2026-12-09 (decision 141): count of all letter drawings: `4f7c82a3` has reached 40 letters used for every symbol;
+`3005a301` misses B 17, Br 7, Cl 19, F 7, I 21, N 15, O 1, P 10. `letters-4` rebuilt with 50 tasks for these (kinds of
+structure with the best share for that tester). Next: count again once `letters-4` is drawn.

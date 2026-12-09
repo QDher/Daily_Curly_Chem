@@ -373,7 +373,7 @@ Common to both:
   Both were drawn by `4f7c82a3`: fixtures `letters_2026-12-06.json` (49 drawings) and `letters_2026-12-07.json` (75);
   and by `3005a301` on 2026-12-08: fixture `letters_2026-12-08.json` (93 of 121 drawings, both sets in one file);
   tables in `docs/PLAN_LETTERS.md`.
-- Letter sets of 2026-12-09 (decision 139): `?set=letters-3` (76 tasks, both testers) and `?set=letters-4` (63 tasks,
+- Letter sets of 2026-12-09 (decision 139): `?set=letters-3` (76 tasks, both testers) and `?set=letters-4` (50 tasks from decision 141,
   `3005a301` after it), sized to reach 40 letters used per symbol and tester by 2026-12-11; count from the export after.
 - `npm run test:page` failed from 2026-12-07 to 2026-12-09 on the repository's daily set (the test asked for a problem
   in a set of letter tasks only); corrected on 2026-12-09. The workflow run of each day ended with success meanwhile.
