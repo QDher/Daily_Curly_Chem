@@ -1,0 +1,386 @@
+{
+ "name": "letters-4",
+ "title": "Letters 4: 63 small structures",
+ "alone": true,
+ "note": "One-off set of 2026-12-09 (decision 139), opened with ?set=letters-4, for the second tester after letters-3: 63 letter tasks (T6), sized to bring the second tester to 40 letters used per symbol at three drawings per task (letters missing on 2026-12-08: B 37, Br 30, Cl 29, F 28, I 29, N 28, O 30, P 31, S 33, Si 32). Structures: small, no aromatic ring, exactly one atom other than carbon (so that tools/letter_split.js can set the letter aside), of the kinds that gave a split most often in the drawings of 2026-12-06 to 2026-12-08; no structure is in both sets. The tasks of a symbol are spread evenly over the set. alone: the page shows this set by itself, without the list of days.",
+ "tasks": [
+  {
+   "id": "let4-l01",
+   "type": "T6",
+   "element": "B",
+   "target": "CB(C)CC(C)C"
+  },
+  {
+   "id": "let4-l02",
+   "type": "T6",
+   "element": "I",
+   "target": "IC1CCCCC1"
+  },
+  {
+   "id": "let4-l03",
+   "type": "T6",
+   "element": "Cl",
+   "target": "CCCCCCl"
+  },
+  {
+   "id": "let4-l04",
+   "type": "T6",
+   "element": "S",
+   "target": "CC(C)CS"
+  },
+  {
+   "id": "let4-l05",
+   "type": "T6",
+   "element": "B",
+   "target": "BC1CCCC1"
+  },
+  {
+   "id": "let4-l06",
+   "type": "T6",
+   "element": "Br",
+   "target": "CCBr"
+  },
+  {
+   "id": "let4-l07",
+   "type": "T6",
+   "element": "O",
+   "target": "OC1CCCC1"
+  },
+  {
+   "id": "let4-l08",
+   "type": "T6",
+   "element": "F",
+   "target": "C=CCCF"
+  },
+  {
+   "id": "let4-l09",
+   "type": "T6",
+   "element": "Si",
+   "target": "C[Si](C)(C)C1CCCC1"
+  },
+  {
+   "id": "let4-l10",
+   "type": "T6",
+   "element": "B",
+   "target": "CCB(CC)C(C)C"
+  },
+  {
+   "id": "let4-l11",
+   "type": "T6",
+   "element": "N",
+   "target": "CN=C(C)C"
+  },
+  {
+   "id": "let4-l12",
+   "type": "T6",
+   "element": "P",
+   "target": "CP(C)C1CCCC1"
+  },
+  {
+   "id": "let4-l13",
+   "type": "T6",
+   "element": "I",
+   "target": "CCCCCI"
+  },
+  {
+   "id": "let4-l14",
+   "type": "T6",
+   "element": "Cl",
+   "target": "CCC(Cl)CC"
+  },
+  {
+   "id": "let4-l15",
+   "type": "T6",
+   "element": "B",
+   "target": "B1CCCCC1"
+  },
+  {
+   "id": "let4-l16",
+   "type": "T6",
+   "element": "S",
+   "target": "CCC(=S)CC"
+  },
+  {
+   "id": "let4-l17",
+   "type": "T6",
+   "element": "B",
+   "target": "CB(C)CC1CC1"
+  },
+  {
+   "id": "let4-l18",
+   "type": "T6",
+   "element": "I",
+   "target": "CCC(I)CC"
+  },
+  {
+   "id": "let4-l19",
+   "type": "T6",
+   "element": "Br",
+   "target": "CC(C)(C)CBr"
+  },
+  {
+   "id": "let4-l20",
+   "type": "T6",
+   "element": "Cl",
+   "target": "ClC1CCC1"
+  },
+  {
+   "id": "let4-l21",
+   "type": "T6",
+   "element": "B",
+   "target": "CCCCCB(C)C"
+  },
+  {
+   "id": "let4-l22",
+   "type": "T6",
+   "element": "O",
+   "target": "CC(C)C=O"
+  },
+  {
+   "id": "let4-l23",
+   "type": "T6",
+   "element": "F",
+   "target": "CCF"
+  },
+  {
+   "id": "let4-l24",
+   "type": "T6",
+   "element": "Si",
+   "target": "CCC[SiH](C)C"
+  },
+  {
+   "id": "let4-l25",
+   "type": "T6",
+   "element": "B",
+   "target": "BCCCC"
+  },
+  {
+   "id": "let4-l26",
+   "type": "T6",
+   "element": "I",
+   "target": "IC1CCC1"
+  },
+  {
+   "id": "let4-l27",
+   "type": "T6",
+   "element": "S",
+   "target": "CSC1CCCC1"
+  },
+  {
+   "id": "let4-l28",
+   "type": "T6",
+   "element": "Cl",
+   "target": "C=CCCCl"
+  },
+  {
+   "id": "let4-l29",
+   "type": "T6",
+   "element": "B",
+   "target": "CB(C)C(C)(C)C"
+  },
+  {
+   "id": "let4-l30",
+   "type": "T6",
+   "element": "Br",
+   "target": "C=C(C)CBr"
+  },
+  {
+   "id": "let4-l31",
+   "type": "T6",
+   "element": "N",
+   "target": "C1CCNC1"
+  },
+  {
+   "id": "let4-l32",
+   "type": "T6",
+   "element": "P",
+   "target": "CCCCCP"
+  },
+  {
+   "id": "let4-l33",
+   "type": "T6",
+   "element": "I",
+   "target": "C=CCCI"
+  },
+  {
+   "id": "let4-l34",
+   "type": "T6",
+   "element": "B",
+   "target": "CB(C)C1CCCCC1"
+  },
+  {
+   "id": "let4-l35",
+   "type": "T6",
+   "element": "B",
+   "target": "CBC(C)C"
+  },
+  {
+   "id": "let4-l36",
+   "type": "T6",
+   "element": "Cl",
+   "target": "CCCl"
+  },
+  {
+   "id": "let4-l37",
+   "type": "T6",
+   "element": "S",
+   "target": "CC(C)(C)S"
+  },
+  {
+   "id": "let4-l38",
+   "type": "T6",
+   "element": "I",
+   "target": "CCI"
+  },
+  {
+   "id": "let4-l39",
+   "type": "T6",
+   "element": "B",
+   "target": "CCCB(CC)CC"
+  },
+  {
+   "id": "let4-l40",
+   "type": "T6",
+   "element": "O",
+   "target": "C1CCOCC1"
+  },
+  {
+   "id": "let4-l41",
+   "type": "T6",
+   "element": "F",
+   "target": "CC(C)(C)CF"
+  },
+  {
+   "id": "let4-l42",
+   "type": "T6",
+   "element": "Si",
+   "target": "[SiH3]CC1CC1"
+  },
+  {
+   "id": "let4-l43",
+   "type": "T6",
+   "element": "B",
+   "target": "CCC(C)B(C)C"
+  },
+  {
+   "id": "let4-l44",
+   "type": "T6",
+   "element": "Cl",
+   "target": "CC(C)(C)CCl"
+  },
+  {
+   "id": "let4-l45",
+   "type": "T6",
+   "element": "Br",
+   "target": "BrCC1CC1"
+  },
+  {
+   "id": "let4-l46",
+   "type": "T6",
+   "element": "I",
+   "target": "CC(C)(C)CI"
+  },
+  {
+   "id": "let4-l47",
+   "type": "T6",
+   "element": "B",
+   "target": "BCC(C)C"
+  },
+  {
+   "id": "let4-l48",
+   "type": "T6",
+   "element": "S",
+   "target": "CCCC=S"
+  },
+  {
+   "id": "let4-l49",
+   "type": "T6",
+   "element": "B",
+   "target": "CB1CCC1"
+  },
+  {
+   "id": "let4-l50",
+   "type": "T6",
+   "element": "Cl",
+   "target": "C=C(C)CCl"
+  },
+  {
+   "id": "let4-l51",
+   "type": "T6",
+   "element": "N",
+   "target": "CCCC#N"
+  },
+  {
+   "id": "let4-l52",
+   "type": "T6",
+   "element": "P",
+   "target": "CPC(C)C"
+  },
+  {
+   "id": "let4-l53",
+   "type": "T6",
+   "element": "I",
+   "target": "C=C(C)CI"
+  },
+  {
+   "id": "let4-l54",
+   "type": "T6",
+   "element": "B",
+   "target": "C=CB(C)C"
+  },
+  {
+   "id": "let4-l55",
+   "type": "T6",
+   "element": "O",
+   "target": "CC(C)(C)O"
+  },
+  {
+   "id": "let4-l56",
+   "type": "T6",
+   "element": "F",
+   "target": "C=C(C)CF"
+  },
+  {
+   "id": "let4-l57",
+   "type": "T6",
+   "element": "Si",
+   "target": "CCCC[Si](C)(C)C"
+  },
+  {
+   "id": "let4-l58",
+   "type": "T6",
+   "element": "Br",
+   "target": "CC(C)CCBr"
+  },
+  {
+   "id": "let4-l59",
+   "type": "T6",
+   "element": "B",
+   "target": "CCCB1CCCC1"
+  },
+  {
+   "id": "let4-l60",
+   "type": "T6",
+   "element": "S",
+   "target": "CCCSCC"
+  },
+  {
+   "id": "let4-l61",
+   "type": "T6",
+   "element": "Cl",
+   "target": "ClCC1CC1"
+  },
+  {
+   "id": "let4-l62",
+   "type": "T6",
+   "element": "I",
+   "target": "ICC1CC1"
+  },
+  {
+   "id": "let4-l63",
+   "type": "T6",
+   "element": "B",
+   "target": "B1CCCC1"
+  }
+ ]
+}

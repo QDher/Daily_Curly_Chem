@@ -194,3 +194,9 @@ writing; the script of the trial was not kept in the repository, the method and 
 of 8 drawings and its label is not read. Trial with two writers for path 5: own letters 87 %, the other writer's
 letters only 69 %. Tables in `docs/PLAN_LETTERS.md`. Open: a fixture for the daily letters; B, S and Si often without a
 split (structures where the atom has several bonds).
+
+2026-12-09 (decision 139): sets `letters-3` (both testers, 76 tasks) and `letters-4` (`3005a301` after it, 63 tasks) to
+reach 40 letters used per symbol and tester by 2026-12-11. Sizing and the share of drawings with a split per kind of
+structure: `docs/PLAN_LETTERS.md`. Next: after the sets are drawn, export, split per tester (the tool filters by date
+only: give it the rows of one tester), counts against the target, fixtures. The page test of the repository's daily set
+was corrected (it asked for a problem in a set of letter tasks only).

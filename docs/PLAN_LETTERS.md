@@ -237,6 +237,49 @@ at by eye (the run holds Si, H and 3); the label is read alone as H in 7 and N i
 | `4f7c82a3` (two letter sets 124, two daily sets 99) | 19 | 21 | 34 | 24 | 36 | 22 | 21 | 15 | 19 | 12 | 223 |
 | `3005a301` (two letter sets) | 3 | 10 | 11 | 12 | 11 | 12 | 10 | 9 | 7 | 8 | 93 |
 
+### Sets to reach the target by 2026-12-11 (decision 139, 2026-12-09)
+
+Letters missing on 2026-12-08: `4f7c82a3` B 21, Br 19, Cl 6, F 16, I 4, N 18, O 19, P 25, S 21, Si 28 (177);
+`3005a301` B 37, Br 30, Cl 29, F 28, I 29, N 28, O 30, P 31, S 33, Si 32 (307).
+
+| Set | For | Tasks | Tasks per symbol | Drawings at three per task |
+|---|---|---|---|---|
+| `letters-3` (`?set=letters-3`) | both testers | 76 | B 9, Br 7, Cl 3, F 6, I 2, N 8, O 8, P 11, S 10, Si 12 | 228 |
+| `letters-4` (`?set=letters-4`) | `3005a301`, after `letters-3` | 63 | B 17, Br 5, Cl 8, F 4, I 9, N 3, O 4, P 3, S 6, Si 4 | 189 |
+
+Tasks of a symbol = letters missing / (3 drawings x share of drawings with a split), rounded up. The share was
+measured per kind of structure and tester on the 386 letter drawings judged of 2026-12-06 to 2026-12-08 (drawings
+with a split / drawings):
+
+| Kind of structure | `4f7c82a3` | `3005a301` |
+|---|---|---|
+| F, Cl, Br, I with one bond | 117 / 122 | 44 / 48 |
+| N alone (nitrile, imine, amine with three bonds) | 13 / 13 | 7 / 7 |
+| N with hydrogens | 9 / 12 | 5 / 6 |
+| O alone (carbonyl, ether) | 11 / 13 | 6 / 6 |
+| O with its hydrogen | 10 / 10 | 4 / 6 |
+| S alone (thioether) | 10 / 16 | 6 / 9 |
+| S with its hydrogen | 9 / 9 | 1 / 3 |
+| P with three bonds | 9 / 17 | 5 / 6 |
+| P with hydrogens | 6 / 6 | 4 / 6 |
+| B with three bonds | 15 / 18 | 3 / 6 |
+| B with hydrogens | 3 / 3 | 0 / 3 |
+| B with four bonds and a charge | 1 / 4 | 0 / 3 |
+| Si with four bonds | 4 / 14 | 8 / 12 |
+| Si as SiH3 | 8 / 8 | not drawn |
+
+Shares taken for the sizing, per symbol: `4f7c82a3` B 0.8, Br 0.95, Cl 0.95, F 1.0, I 0.95, N 0.9, O 0.9, P 0.8, S 0.75,
+Si 0.85; `3005a301` B 0.5, Br 0.83, Cl 0.92, F 1.0, I 0.92, N 0.9, O 0.9, P 0.75, S 0.7, Si 0.67.
+Structures: small, no aromatic ring (on a benzene ring the second tester's drawings had a split in 8 of 18), exactly
+one atom other than carbon, no charge; per symbol the kinds above in turn (for S also the thiocarbonyl, by analogy
+with the carbonyl; for B, P and Si also the atom with one hydrogen or two); none is in both sets or in `letters-1` and
+`letters-2`. The tasks of a symbol are spread evenly over a set (never three of one symbol in a row).
+Time at the pace of the earlier sets (5 to 15 s per drawing): `letters-3` 20 to 60 min, `letters-4` 15 to 20 min for
+the second tester. A set can be left and taken up again in the same browser.
+Limits: 3 to 122 drawings per kind and tester behind a share (under 20 for every kind but the halogens); SiH3, BH2 on a chain and the thiocarbonyl were never drawn
+by the second tester. The daily sets go on and are not counted. After the sets are drawn: the count per symbol and
+tester from the export.
+
 ### Reader made of people's letters, two writers (trial of 2026-12-08, path 5 of decision 138)
 
 Script of the session, not in the repository. Letters written alone (no hydrogen, no charge in the label) of the

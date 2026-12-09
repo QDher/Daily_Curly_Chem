@@ -202,7 +202,8 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
       eq(await page.evaluate((start) => Scene.canonical(window.__app.R, window.__app.input.getScene()) === Scene.canonicalSmiles(window.__app.R, start.join('.')), t.start), true, 'structures of the start again');
       if (!(await page.locator('#step option').nth(i).textContent()).endsWith('✓')) throw new Error('problem not marked');
     }
-    if (!done) throw new Error('no problem of this set is read as expected from its reference entries');
+    // a daily set built from 2026-12-07 on holds letter tasks only (decision 131): the problem part applies when the set has one
+    if (!done && list.some((t) => t.type === 'T5')) throw new Error('no problem of this set is read as expected from its reference entries');
     // a letter task: the structure is shown, no row of atoms, no reading; the drawing is recorded as it is
     const j = list.findIndex((t) => t.type === 'T6');
     if (j < 0) throw new Error('no letter task in this set');
@@ -1166,7 +1167,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     } finally { dailyMode = 'file'; }
   });
 
-  await test('daily set of the repository: an arrow task is answered from its reference arrows (sets before 2026-12-07), or a problem and a letter task are done (sets from then on)', async () => {
+  await test('daily set of the repository: an arrow task is answered from its reference arrows (sets before 2026-12-07), or a problem, when the set has one, and a letter task are done (sets from then on)', async () => {
     const daily = JSON.parse(fs.readFileSync(path.join(rootDir, 'data', 'daily', 'latest.json'), 'utf8'));
     if (!daily.tasks.length) throw new Error('no daily set in the repository to test with');
     const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
