@@ -50,7 +50,8 @@ async function replay(doc, verbose) {
   const count = { arrows: [0, 0], drawing: [0, 0], other: 0, version: 0 };
   const failures = [];
   entriesOf(doc).forEach((e, i) => {
-    if (!e || (e.kind !== 'arrows' && e.kind !== 'drawing')) { count.other += 1; return; }
+    // a summary kept by the page for an entry the database has (`trimmed`, page 0.19.1) holds no strokes
+    if (!e || e.trimmed || (e.kind !== 'arrows' && e.kind !== 'drawing')) { count.other += 1; return; }
     const v = e.versions || {};
     const same = e.kind === 'arrows' ? v.arrows === Arrows.VERSION && v.readings === Readings.VERSION : v.recognize === Recognize.VERSION;
     if (!same) { count.version += 1; return; }
@@ -71,7 +72,7 @@ if (require.main === module) {
   if (!file) { console.log('usage: node tools/replay.js <file> [--verbose]'); process.exit(2); }
   replay(JSON.parse(fs.readFileSync(file, 'utf8')), process.argv.includes('--verbose')).then(({ count, failures }) => {
     const ok = count.arrows[0] + count.drawing[0], n = count.arrows[1] + count.drawing[1];
-    console.log('replayed ' + ok + '/' + n + ' (arrows ' + count.arrows.join('/') + ', drawings ' + count.drawing.join('/') + '); other tool versions: ' + count.version + '; not replayable (votes, questions): ' + count.other);
+    console.log('replayed ' + ok + '/' + n + ' (arrows ' + count.arrows.join('/') + ', drawings ' + count.drawing.join('/') + '); other tool versions: ' + count.version + '; not replayable (votes, questions, summaries without strokes): ' + count.other);
     process.exit(failures.length ? 1 : 0);
   });
 }

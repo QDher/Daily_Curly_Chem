@@ -355,7 +355,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.waitForSelector('#result:not([hidden])');
     await page.click('#yes');
     const e = await page.evaluate(() => window.__entries[window.__entries.length - 1]);
-    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.19.0', 'page version');
+    eq(e.strokes.length, 2, 'strokes of the apply'); eq(e.accepted, 0, 'accepted'); eq(e.versions.page, '0.19.1', 'page version');
     // the entry replays: the stored strokes give the stored readings
     const again = await page.evaluate((en) => {
       const out = Readings.read(en.scene, en.strokes.map((st) => ({ start: st.points[0], end: st.points[st.points.length - 1], points: st.points })));
@@ -658,7 +658,7 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await page.click('#r-no');
     let e = await page.evaluate(() => window.__entries[0]);
     eq(e.accepted, false); eq(e.shown.match, false, 'shown: differs'); eq(e.shown.differences.includes('1 Br missing'), true, 'differences recorded');
-    eq(e.versions.page, '0.19.0', 'page version');
+    eq(e.versions.page, '0.19.1', 'page version');
     // the structure itself
     await page.evaluate((ink) => ink.forEach((pts) => window.__app.input.addInk(pts)), inkFor(tgt, 1));
     await page.click('#read');
@@ -968,6 +968,84 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     for (let k = 0; k < 4; k++) await rows2.nth(k).locator('button[data-vote="unclear"]').click();
     await page.click('#votes');
     eq(await page.evaluate(() => window.__entries[1].seq), 1, 'seq continues');
+  });
+
+  await test('entries kept in the browser (page 0.19.1): an entry the database has is kept as a summary, one not sent is kept whole, and a full storage no longer loses the tasks done', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 }, acceptDownloads: true });
+    const page = await ctx.newPage();
+    pages.push(page);
+    const loaded = () => page.waitForSelector('body[data-ready="1"]', { timeout: 30000 });
+    await page.goto(url + '?set=letters-1#t=' + CODE);
+    await loaded();
+    await page.click('#start-set');
+    const record = async (i) => {
+      await page.selectOption('#step', { index: i });
+      await page.evaluate(() => document.getElementById('stage').scrollIntoView({ block: 'center' }));
+      const P = await page.evaluate(() => [[5, 4], [6.5, 4.8], [8, 4]].map((p) => window.__app.input.toClient({ x: p[0], y: p[1] })));
+      await drag(page, P[0], P[1], 0);
+      await drag(page, P[1], P[2], 0);
+      await page.click('#keep');
+      await page.evaluate(() => window.__app.flush());
+    };
+    const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem(window.__app.storeKey) || '[]'));
+    const marked = async (i) => (await page.locator('#step option').nth(i).textContent()).endsWith('✓');
+    // sent: a summary in the browser, the whole entry in the page
+    await record(0);
+    let s = await stored();
+    eq(s.length, 1, 'entries kept'); eq(s[0].trimmed, true, 'kept as a summary'); eq(s[0].strokes, undefined, 'no strokes in the summary');
+    eq(s[0].step, 'let1-l01', 'task of the summary'); eq(s[0].collected, true, 'kind of record'); eq(s[0].seq, 0, 'number of the entry'); eq(s[0].versions.page, '0.19.1', 'page version');
+    eq(await page.evaluate(() => window.__entries[0].strokes.length), 2, 'strokes still in the page'); eq(await page.evaluate(() => window.__entries[0].trimmed), undefined, 'entry of the page not changed');
+    // not sent: kept whole, and a summary once the database has it
+    failPosts = true;
+    await record(1);
+    s = await stored();
+    eq(s.length, 2, 'entries kept'); eq(s[1].trimmed, undefined, 'entry not sent kept whole'); eq(s[1].strokes.length, 2, 'its strokes kept');
+    eq(await page.evaluate(() => window.__app.unsent.size), 1, 'one entry not sent');
+    failPosts = false;
+    await page.evaluate(() => window.__app.flush());
+    s = await stored();
+    eq(s[1].trimmed, true, 'summary once sent'); eq(await page.evaluate(() => window.__app.unsent.size), 0, 'all sent');
+    // an earlier visit made with a page before 0.19.1 left whole entries: they stay whole while there is room
+    const big = Array.from({ length: 60000 }, (_, k) => ({ x: k / 1000, y: 1 }));
+    const legacy = [2, 3, 4].map((k) => ({ kind: 'drawing', versions: { page: '0.19.0' }, step: 'let1-l0' + (k + 1), strokes: [{ points: big, times: [], pressure: [], pointerType: 'pen' }], collected: true, accepted: false, seq: k }));
+    await page.evaluate((add) => { const key = window.__app.storeKey; localStorage.setItem(key, JSON.stringify(JSON.parse(localStorage.getItem(key)).concat(add))); }, legacy);
+    await page.reload();
+    await loaded();
+    if (!(await page.textContent('#intro-msg')).includes('5 entries from an earlier visit in this browser were kept; 3 of them are included in the file, the database has the others.')) throw new Error('intro message: ' + await page.textContent('#intro-msg'));
+    await page.click('#start-set');
+    eq(await page.evaluate(() => window.__entries.length), 5, 'entries restored');
+    for (let i = 0; i < 5; i++) eq(await marked(i), true, 'task ' + (i + 1) + ' marked after the reload');
+    eq(await marked(5), false, 'task 6 not done yet');
+    const [file] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('save2').click())]);
+    const inFile = JSON.parse(fs.readFileSync(await file.path(), 'utf8')).entries;
+    eq(inFile.length, 3, 'the file holds the whole entries only'); eq(inFile.every((e) => Array.isArray(e.strokes) && !e.trimmed), true, 'no summary in the file');
+    // the storage of the browser is filled to the last characters: before 0.19.1 nothing more was kept
+    const room = await page.evaluate(() => {
+      const fits = (n) => { try { localStorage.setItem('filler', 'x'.repeat(n)); return true; } catch (e) { return false; } };
+      let lo = 0, hi = 16 * 1024 * 1024;
+      while (hi - lo > 32) { const mid = (lo + hi) >> 1; if (fits(mid)) lo = mid; else hi = mid; }
+      fits(lo);
+      let free = 0;
+      try { localStorage.setItem('probe', 'x'.repeat(200)); free = 200; localStorage.removeItem('probe'); } catch (e) { /* no room for 200 characters */ }
+      return { filler: lo, free };
+    });
+    if (room.filler < 100000 || room.free !== 0) throw new Error('storage not filled: ' + JSON.stringify(room));
+    s = await stored();
+    eq(s[2].strokes.length, 1, 'whole entries of the earlier visit still whole');
+    await record(5);
+    s = await stored();
+    eq(s.length, 6, 'the new entry is kept although the storage was full');
+    eq(s.slice(2, 5).every((e) => e.trimmed === true && e.strokes === undefined), true, 'entries of the earlier visit kept as summaries when the room lacks');
+    eq(s[5].step, 'let1-l06', 'task of the new entry'); eq(s[5].trimmed, true, 'summary once sent');
+    eq((await page.textContent('#sync')).includes('no room'), false, 'no warning: the entries are kept');
+    await page.reload();
+    await loaded();
+    if (!(await page.textContent('#intro-msg')).includes('6 entries from an earlier visit in this browser were kept: the database has them.')) throw new Error('intro message: ' + await page.textContent('#intro-msg'));
+    await page.click('#start-set');
+    for (let i = 0; i < 6; i++) eq(await marked(i), true, 'task ' + (i + 1) + ' marked after the second reload');
+    eq(await page.evaluate(() => window.__entries.length), 6, 'entries restored');
+    await page.evaluate(() => localStorage.removeItem('filler'));
+    await ctx.close();
   });
 
   await test('touch inside a frame that takes input draws and does not scroll; a frame that only shows keeps scrolling', async () => {

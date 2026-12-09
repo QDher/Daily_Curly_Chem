@@ -31,7 +31,9 @@ Last updated: 2026-12-07 (people side: decision 137: Si with one bond (SiH3) add
 
 | Files | Side | What | Since | Until |
 |---|---|---|---|---|
-| `index.html`, `test/test_page.js`, `test/test_agent.js` | people side | entries kept in the browser fill its storage (iPad, tester `3005a301`, 2026-12-09): after a reload the tasks done later are not marked; page 0.19.1 keeps a summary of the entries the database has | 2026-12-09 | pushed the same day |
+| – | – | none in progress | – | – |
+
+Note (people side, 2026-12-09, decision 140): pushed and finished. `index.html` page 0.19.1: the entries kept in the browser are summaries once the database has them (`trimmed`), so that the storage of the browser is not filled (weakness case 24); `tools/replay.js` skips summaries; page test added (43 tests); the page version in `test/test_page.js` and `test/test_agent.js`. For the agent side: entries of agent runs are unchanged (the page sends nothing there, so every entry stays whole).
 
 Note (people side, 2026-12-09, decision 139): pushed and finished. New: `data/sets/letters-3.json` (76 letter tasks, steps `let3-…`) and `data/sets/letters-4.json` (63, steps `let4-…`). `test/test_page.js`: the test of the repository's daily set asks for a problem only when the set holds one (it failed since the set of 2026-12-07, letter tasks only). No file of the page or of the tools changed.
 

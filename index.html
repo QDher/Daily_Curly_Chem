@@ -370,6 +370,9 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   // crypto.randomUUID is missing in browsers older than about 2022
   const session = crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16));
   const unsent = new Set();
+  // entries the database has confirmed in this visit, and entries restored from an earlier visit (page 0.19.1)
+  const confirmed = new WeakSet(), restored = new WeakSet();
+  let storeFull = false;
   let seqNext = 0, flushing = Promise.resolve();
   $('intro-data').textContent = cfg.worker
     ? 'Your entries (strokes with their timing, structures, answers) are stored in the project\u2019s database under your tester label, without your name. If sending fails, they are saved as a file at the end, to send back.'
@@ -384,11 +387,13 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   }
   function flush() {
     flushing = flushing.then(async () => {
+      let sent = 0;
       for (const e of Array.from(unsent)) {
         const body = JSON.stringify(e);
-        try { if ((await post(e)) && JSON.stringify(e) === body) unsent.delete(e); } catch (err) { /* kept for the next try */ }
+        try { if ((await post(e)) && JSON.stringify(e) === body) { unsent.delete(e); confirmed.add(e); sent += 1; } } catch (err) { /* kept for the next try */ }
       }
-      $('sync').textContent = cfg.worker ? entries.length + ' recorded, ' + unsent.size + ' not sent' : '';
+      if (sent) keep(); // an entry the database has is kept in this browser as a summary
+      $('sync').textContent = cfg.worker ? entries.length + ' recorded, ' + unsent.size + ' not sent' + (storeFull ? '; this browser has no room left to keep them' : '') : '';
     });
     return flushing;
   }
@@ -436,7 +441,9 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   // 0.17.0 (2026-12-06, decision 124): in a problem, a structure submitted counts as a species of the problem when
   // one of its molecules is that species, also as a tautomer or in another protonation state (the comparison of the
   // daily sites, src/chemkey.js); recorded as submitted.equivalent when it is not the species as written.
-  const PAGE = '0.19.0';
+  // 0.19.1 (2026-12-09): the entries kept in the browser no longer fill its storage: an entry the database has
+  // confirmed is kept as a summary without its strokes and structures (`trimmed`); the file holds whole entries only.
+  const PAGE = '0.19.1';
   const HELP = {
     arrow: 'Drag from a lone pair (the atom) or a bond to an atom, a bond, or the space between two atoms. Hydrogens on O, N and other atoms that are not carbon are shown with their bond. Hydrogens on carbon are used only when drawn (button H). From a bond to a distant atom: draw the arrow through the atom of that bond that forms the new bond (it gets a green ring).',
     draw: 'Draw bonds as lines. For atoms other than carbon: choose one in the row above and click where it goes (it snaps to the end of a bond), or with a mouse point at the place and type its letters (B then r for Br; + and \u2212 for charges), or right-click the place and type the symbol in the box (Br, N+, O-), then Enter. Letters written by hand are also read, less reliably.',
@@ -653,7 +660,8 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
     try { localStorage.setItem('curly:device', device); } catch (e) { /* ignore */ }
   }
   const fileName = () => 'curly-entries-' + tester + '-' + device + '.json';
-  const fileText = () => JSON.stringify({ tester, device, level, saved: new Date().toISOString(), entries }, null, 1);
+  // the file holds whole entries; a summary kept from an earlier visit (`trimmed`) stands for an entry the database has
+  const fileText = () => JSON.stringify({ tester, device, level, saved: new Date().toISOString(), entries: entries.filter((e) => !e.trimmed) }, null, 1);
   function saveFile() {
     const blob = new Blob([fileText()], { type: 'application/json' });
     const a = document.createElement('a');
@@ -718,10 +726,25 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   }
 
   const strokeData = (list) => list.map((s) => ({ points: s.points, times: s.times, pressure: s.pressure, pointerType: s.pointerType }));
-  // Entries are also kept in this browser, so that closing the page does not lose them.
+  // Entries are also kept in this browser, so that closing the page does not lose them and the tasks done stay
+  // marked. A browser gives a page about 5 MB (about 2.5 million characters on an iPad), which whole entries fill
+  // after a few hundred drawings; the keeping then stopped without a word (2026-12-09: a page loaded again showed the
+  // later tasks as not done). From page 0.19.1 an entry the database has confirmed is kept as a summary, without
+  // its strokes and structures (`trimmed`); when the place is still not enough, so are the entries of earlier
+  // visits. An entry not yet sent is always kept whole, and so is every entry when the page sends nothing.
   const storeKey = 'curly:entries:' + tester;
+  const HEAVY = ['strokes', 'recognized', 'final', 'scene', 'readings', 'base'];
+  const summaryOf = (e) => {
+    if (e.trimmed) return e;
+    const t = {};
+    for (const k of Object.keys(e)) if (!HEAVY.includes(k)) t[k] = e[k];
+    t.trimmed = true;
+    return t;
+  };
   function keep() {
-    try { localStorage.setItem(storeKey, JSON.stringify(entries)); } catch (e) { /* storage full or unavailable */ }
+    const text = (earlier) => JSON.stringify(entries.map((e) => (cfg.worker && !unsent.has(e) && (confirmed.has(e) || (earlier && restored.has(e))) ? summaryOf(e) : e)));
+    try { localStorage.setItem(storeKey, text(false)); storeFull = false; return; } catch (e) { /* full or unavailable: next try */ }
+    try { localStorage.setItem(storeKey, text(true)); storeFull = false; } catch (e) { storeFull = true; }
   }
   function showLog() {
     keep();
@@ -1105,9 +1128,10 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
   try {
     kept = JSON.parse(localStorage.getItem(storeKey) || '[]');
     if (Array.isArray(kept) && kept.length) {
-      for (const e of kept) Array.prototype.push.call(entries, e);
+      for (const e of kept) { Array.prototype.push.call(entries, e); restored.add(e); }
       seqNext = Math.max(...kept.map((e) => (Number.isInteger(e.seq) ? e.seq : 0))) + 1;
-      say('intro-msg', kept.length + ' entries from an earlier visit in this browser were kept; they are included in the file.');
+      const brief = kept.filter((e) => e.trimmed).length;
+      say('intro-msg', kept.length + ' entries from an earlier visit in this browser were kept' + (brief === kept.length ? ': the database has them.' : brief ? '; ' + (kept.length - brief) + ' of them are included in the file, the database has the others.' : '; they are included in the file.'));
       $('log').textContent = '(' + kept.length + ' entries kept from an earlier visit)';
     }
   } catch (e) { /* storage unavailable */ }

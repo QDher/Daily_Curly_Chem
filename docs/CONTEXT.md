@@ -299,6 +299,7 @@ frames, so it cannot open a menu while drawing). Not built, by choice: drag and 
 
 | Issue | Cause | Fix | Test |
 |---|---|---|---|
+| After a reload the tasks done later are shown as not done (iPad, 2026-12-09, weakness case 24) | every entry kept whole in the browser storage, which was full after about 340 entries; the writing failed without a word | page 0.19.1 (decision 140): an entry the database has is kept as a summary (`trimmed`); whole entries of earlier visits become summaries when the room lacks | page test "entries kept in the browser (page 0.19.1)" |
 | Letters two thirds of a bond high read as bonds; large O read as a ring | letters separated from bonds by size only | shape rules `letterShape` (compact, sharp reversal, closed without long sides) | real fixture |
 | Slightly bowed bonds cut in two (extra ring atoms) | corners by distance to the chord (RDP) | corners from the turning of the direction (`corners`); straight from 0.88 of the path | real fixture |
 | Drawing on a shown structure read at the wrong scale | bond length of the structure imposed | scale estimated from the strokes (0.5 to 1.4 times, else 1.5) | real fixture |

@@ -200,3 +200,8 @@ reach 40 letters used per symbol and tester by 2026-12-11. Sizing and the share 
 structure: `docs/PLAN_LETTERS.md`. Next: after the sets are drawn, export, split per tester (the tool filters by date
 only: give it the rows of one tester), counts against the target, fixtures. The page test of the repository's daily set
 was corrected (it asked for a problem in a set of letter tasks only).
+
+2026-12-09 (decision 140, weakness case 24): page 0.19.1. The browser storage of a tester was full after about 340
+entries and the page stopped keeping entries without a word; after a reload the later tasks were shown as not done.
+Entries the database has are now kept as summaries. Open: an entry not confirmed when the page is closed is not sent
+again by a later visit. When counting letters of `letters-3`: tasks 17 to 25 of `3005a301` hold 4 to 8 drawings each.

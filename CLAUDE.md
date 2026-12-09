@@ -101,6 +101,8 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   start of stage 3 of `docs/PLAN.md` (decision of 2026-11-14, replaces that of 2026-11-13); do not switch it on or ask for the merge before that. The entry format is what `tools/replay.js` and the Worker's `mech_entries` table
   rely on: a change of a field is made in the page, the replay and the tests together. The export needs the key
   `MECH_EXPORT_KEY` (never in a repository).
+  From page 0.19.1 (decision 140) the browser keeps an entry the database has confirmed as a summary (`trimmed`,
+  no strokes), so that its storage is not filled; an entry not sent stays whole; a file holds whole entries only.
 - Drawing entries carry `typed` (atoms and charges entered without handwriting); the replay passes them to the
   recognizer. Only handwritten letters are data for letter recognition.
 - Real strokes in the repository: only with the agreement of the person who drew them, and only stroke points
