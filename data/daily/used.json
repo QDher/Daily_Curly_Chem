@@ -269,6 +269,16 @@
   "CCC[P+](C)(C)C",
   "Ic1ccccc1",
   "CCCC[SiH3]",
-  "CB(C)C(C)C"
+  "CB(C)C(C)C",
+  "C1CCOC1",
+  "BrC1CCCCC1",
+  "C1CCNC1",
+  "ClC1CCCCC1",
+  "CCC[S+](C)C",
+  "FC1CCCCC1",
+  "CC(C)P(C)C",
+  "IC1CCCCC1",
+  "[SiH3]c1ccccc1",
+  "CCCCB(C)C"
  ]
 }
