@@ -137,6 +137,7 @@ npm run test:agent               # 49 tests of the agent testers; runs on the st
 node tools/measure_arrows.js     # people's arrows: rank of the accepted reading (--against FILE: another build of src/readings.js)
 node tools/arrow_fixture.js      # the same per entry; --write after an intended change of src/readings.js
 node tools/letter_split.js       # people's letters: bonds and letter judged apart; <export> --out FILE builds a fixture; --write after a recognizer change
+node tools/letter_reader.js      # letter reader made of people's letters, held-out measure (decision 142); --ways per number of strokes, --choose compares the variants on the letters to fit
 npm run agent -- --agent john0002 --date 2026-11-15   # one agent tester run; outputs in agent-runs/<date>/ (ignored)
 node tools/update_fixture.js     # the 14 real drawings read by the current recognizer; --write updates the fixture
 node tools/replay.js FILE --verbose   # an entries file saved from the page

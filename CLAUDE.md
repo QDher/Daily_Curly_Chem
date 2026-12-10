@@ -73,6 +73,11 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   checks the fixtures. A letter has several ways of being written (I with or without serifs, Cl in one or two
   strokes, ...; decision 136): each is a form of the symbol, never an error; the reader keeps samples of every way,
   counts are given per symbol and per way, and no rule of the split or of the recognizer may shut a way out.
+- Letter reader (decision 142): `tools/letter_reader.js`, a nearest-template reader made of people's letters, measured
+  offline on the letter fixtures (`WRITERS` lists the fixtures of each writer; first 20 letters per writer and symbol
+  to fit, the others held out). It is not part of the page. A variant (`P`) is chosen on the letters to fit only
+  (`--choose`), never on the held-out letters; a change raises its `VERSION` and the figures of
+  `docs/PLAN_LETTERS.md` and of the test in `test/test_tasks.js` are updated from `node tools/letter_reader.js`.
 - Verified problems (decisions 128 and 129): a problem of the sites counts as verified when at least 3 visitors found
   its product without showing the answer and no remark says the problem is wrong. The sites apply the rule themselves
   (`src/verified.py` and step 3d of their scheduled tasks, from 2026-12-06): `verified` and

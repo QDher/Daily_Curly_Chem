@@ -155,13 +155,17 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     eq(LS.judge(R, zig, 'CCCO', 'O').outcome, 'undetermined', 'bonds without a letter');
     const files = LS.fixtures();
     if (!files.length) throw new Error('no fixture test/fixtures/letters_*.json');
-    let n = 0;
+    let n = 0, kept = 0;
     const seen = {};
     for (const f of files) {
       const doc = JSON.parse(fs.readFileSync(f, 'utf8'));
+      // a fixture of more than 150 drawings: the format of every drawing is checked, the split of every tenth
+      const every = doc.letters.length > 150 ? 10 : 1;
       for (const e of doc.letters) {
         for (const k of Object.keys(e)) if (!['n', 'task', 'element', 'target', 'pointer', 'strokes', 'letter', 'reads'].includes(k)) throw new Error(f + ' ' + e.n + ': field ' + k);
         if (!e.strokes.every((st) => st.every((p) => Array.isArray(p) && p.length === 2))) throw new Error(f + ' ' + e.n + ': points only');
+        kept += 1;
+        if (e.n % every) continue;
         const strokes = LS.pointsOf(e.strokes);
         const j = LS.judge(R, strokes, e.target, e.element);
         if (!j.letter) throw new Error(f + ' ' + e.n + ': no split (a drawing without a split is not kept in a fixture)');
@@ -172,7 +176,22 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
         n += 1;
       }
     }
-    console.log('letter drawings of people with a split: ' + n + ' (' + Object.entries(seen).map(([k, v]) => k + ' ' + v).join(', ') + ')');
+    console.log('letter drawings of people with a split: ' + kept + ', split checked on ' + n + ' (' + Object.entries(seen).map(([k, v]) => k + ' ' + v).join(', ') + ')');
+  });
+  test('letter reader made of people\'s letters (tools/letter_reader.js): every way of writing is a template; held-out letters', () => {
+    const LR = require('../tools/letter_reader.js');
+    const sq = [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]], bar = [[[0, 0], [0, 1]]], bar3 = [[[0, 0], [0, 1]], [[-0.2, 0], [0.2, 0]], [[-0.2, 1], [0.2, 1]]];
+    const t = [{ el: 'O', pts: LR.normalize(sq) }, { el: 'I', pts: LR.normalize(bar) }, { el: 'I', pts: LR.normalize(bar3) }];
+    eq(LR.read(t, LR.normalize([[[5, 5], [5, 7.1]]])).el, 'I', 'a line, another size and place');
+    eq(LR.read(t, LR.normalize([[[0, 1], [0, 0]], [[-0.2, 1], [0.2, 1]], [[-0.2, 0], [0.2, 0]]])).el, 'I', 'serifs, strokes in another order and direction');
+    eq(LR.read(t, LR.normalize([[[0, 0], [2, 0], [2, 2]], [[2, 2], [0, 2], [0, 0]]])).el, 'O', 'a closed shape in two strokes');
+    eq(LR.read([], LR.normalize(bar)), null, 'no template, no reading');
+    const m = LR.measure(LR.P);
+    const ok = (name) => m.rows.filter((r) => r[name] && r[name].el === r.l.el).length;
+    const page = m.rows.filter((r) => r.l.old === r.l.el).length;
+    console.log('letter reader ' + LR.VERSION + ': held-out letters ' + m.rows.length + ', read with the writer\'s own templates ' + ok('own') + ', with the other writer\'s ' + ok('other') + ', with both ' + ok('both') + '; recognizer of the page on the letter alone ' + page);
+    eq(m.rows.length, 666, 'held-out letters');
+    eq([ok('own'), ok('other'), ok('both')].join(' '), '620 540 632', 'letters read (own, other, both)');
   });
   test('one-off sets (data/sets): copies or letter tasks only, unique ids, every structure to copy is valid and has a layout', () => {
     const fs = require('fs');

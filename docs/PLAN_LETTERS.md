@@ -300,6 +300,63 @@ carbon 7 of 18. `letters-4` now holds 50
 tasks of the kinds with the best share (tasks = missing / (3 x share x 0.8)): B 10, Br 4, Cl 9, F 4, I 10, N 7, O 1,
 P 5; expected without the margin: B 23, Br 11, Cl 26, F 11, I 27, N 19, O 3, P 14. `4f7c82a3` has reached the target.
 
+### Count of 2026-12-10 and letter reader 0.1.0 (decision 142)
+
+Every letter drawing of people up to 2026-12-10 18:10 UTC (1,380 drawings, 1 ticked "should not be recognized"),
+split by `tools/letter_split.js` 0.2.0 with recognizer 0.10.0: 1,070 letters used, 309 drawings without a split.
+
+| Tester | Drawings | B | Br | Cl | F | I | N | O | P | S | Si | All |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `4f7c82a3` | 786 | 59 | 61 | 72 | 52 | 55 | 61 | 71 | 61 | 60 | 64 | 616 |
+| `3005a301` | 594 | 46 | 41 | 48 | 45 | 47 | 45 | 42 | 38 | 54 | 48 | 454 |
+
+The target of 40 letters per symbol and tester is reached except P of `3005a301` (38). Fixtures: the drawings that
+were in no fixture are `test/fixtures/letters_2026-12-10.json` (492 drawings of `4f7c82a3`: daily sets of 2026-12-07
+to 2026-12-10 and `letters-3`) and `test/fixtures/letters_2026-12-10b.json` (357 drawings of `3005a301`: `letters-3`
+and `letters-4`). The five fixtures hold 1,066 letters (616 and 450).
+
+Reader `tools/letter_reader.js` 0.1.0 (not in the page): the run of the letter as 32 points with the direction of
+the stroke at each point, centred and scaled by its longer side; distance = mean distance to the nearest point of
+the other letter, both ways; the symbol of the nearest template. The number and the order of the strokes do not
+count. Per writer and symbol the first 20 letters in the order drawn are the letters to fit (400), the others are
+held out (666). The variant was chosen on the letters to fit (leave one out, 48 variants, 371 to 394 of 400).
+
+| Held-out letters | Letters | Templates: the writer's own 20 per symbol | The other writer only | Both | Recognizer 0.10.0 on the letter alone |
+|---|---|---|---|---|---|
+| `4f7c82a3` | 416 | 382 (92 %) | 331 (80 %) | 391 (94 %) | 224 (54 %) |
+| `3005a301` | 250 | 238 (95 %) | 209 (84 %) | 241 (96 %) | 132 (53 %) |
+| All | 666 | 620 (93 %) | 540 (81 %) | 632 (95 %) | 356 (53 %) |
+| B | 65 | 54 | 59 | 62 | 39 |
+| Br | 62 | 61 | 18 | 61 | 27 |
+| Cl | 80 | 79 | 60 | 80 | 46 |
+| F | 57 | 54 | 46 | 51 | 35 |
+| I | 62 | 62 | 59 | 62 | 35 |
+| N | 64 | 62 | 59 | 62 | 26 |
+| O | 73 | 70 | 69 | 71 | 61 |
+| P | 59 | 42 | 44 | 42 | 27 |
+| S | 72 | 71 | 63 | 72 | 51 |
+| Si | 72 | 65 | 63 | 69 | 9 |
+
+Per way of writing (`node tools/letter_reader.js --ways`): a way that is not among the 20 letters to fit is not
+read. P written with two hydrogens in 5 strokes by `4f7c82a3`: 0 of 10 with the writer's own templates (the first 20
+P hold none), 4 of 10 with the other writer's; B with its hydrogens in 6 strokes: 0 of 7 with the own templates, 6
+of 7 with both. Cl in one stroke of `4f7c82a3`: 27 of 27 with the own templates, 9 of 27 with the other writer's
+(who writes Cl in two strokes only). Br: 18 of 62 with the other writer's templates, 61 with the own. Errors left
+with both sets: P as N 6, P as F 5, F as P 5, P as B 3.
+
+Limits: two writers; the letters are those the split set aside (the drawings without a split, 22 % of all, are not
+measured, and the split uses the recognizer of the page); the letter is read alone, already cut out of its drawing:
+finding the letter strokes in a drawing and joining the letter to its bonds are not measured; no answer "not a
+letter" is measured; a symbol with its hydrogens is read as one shape. The held-out letters were read twice: once
+with a first variant (48 points, weight of the direction 0.5: 606, 531 and 624 of 666) before the variants were
+compared on the letters to fit, then with the variant chosen.
+
+Next steps proposed (none decided): (1) templates taken by way of writing instead of the first 20 (each label, such
+as P, PH and PH2, and each number of strokes gets its templates); (2) the letter found in the drawing by the reader
+instead of by the split (candidate runs of strokes, the reader's distance as the measure, the answer "not a letter");
+(3) the reader put in `src/recognize.js` in place of the built-in templates of `src/glyphs.js`, measured by the
+acceptance rule of decision 92 on the drawing fixtures; (4) enrolment of a new user (path 5).
+
 ### Reader made of people's letters, two writers (trial of 2026-12-08, path 5 of decision 138)
 
 Script of the session, not in the repository. Letters written alone (no hydrogen, no charge in the label) of the
