@@ -46,7 +46,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 
 <section class="panel" id="enrol">
   <h2>1. Your letters</h2>
-  <p class="muted">Write each symbol <span id="need"></span> times, as you write it in a structure. A letter is taken when the pen rests for a moment. Hydrogens (OH, NH2) are not written here. Iodine is written with serifs (a bar at the top and at the bottom), here and in a structure, so that it is not taken for a bond.</p>
+  <p class="muted">Write each symbol <span id="need"></span> times, as you write it in a structure. A letter is taken when the pen rests for a moment. A hydrogen on an atom other than carbon is drawn as its own H with a bond (O–H, N–H), as the structure to draw shows it; write H here alone. Iodine is written with serifs (a bar at the top and at the bottom), here and in a structure, so that it is not taken for a bond.</p>
   <div class="row" id="symbols"></div>
   <div class="pair">
     <div style="flex: 0 0 240px">
@@ -109,9 +109,9 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.2.0';
+  const PAGE = '0.3.0';
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
-  const SYMBOLS = ['O', 'N', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'B', 'Si', 'C'];
+  const SYMBOLS = ['O', 'N', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'B', 'Si', 'C', 'H'];
   const NEED = 5;             // letters asked per symbol
   const KEEP = 30;            // letters kept per symbol at most (the oldest learned ones go first)
   const MAX_D = 0.19;         // a letter farther than this from every template is left to the built-in reading
@@ -245,7 +245,18 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   const all = (await (await fetch('data/draw_structures.json')).json()).structures;
   const pad = surface($('pad'));
   let target = null, result = null, seenSymbols = [];
-  const svgOf = (smiles) => { const m = R.get_mol(smiles); if (!m) return ''; try { return m.get_svg(300, 200); } finally { m.delete(); } };
+  // pictures show every hydrogen of an atom other than carbon as H with its bond (decision 145)
+  const svgOf = (smiles) => {
+    const m = R.get_mol(smiles);
+    if (!m) return '';
+    let shown = null;
+    try {
+      const mb = Export.withHydrogens(m.get_molblock(), Export.hydrogensOf(m.get_json()));
+      shown = mb ? R.get_mol(mb, JSON.stringify({ removeHs: false })) : null;
+      if (shown) { shown.set_new_coords(); return shown.get_svg(300, 200); }
+      return m.get_svg(300, 200);
+    } finally { m.delete(); if (shown) shown.delete(); }
+  };
   function nextStructure() {
     const size = $('size').value;
     pad.clear(); result = null;

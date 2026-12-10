@@ -224,6 +224,20 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     eq(read(undefined), 'CCCO', 'built-in shapes');
     eq(read(() => ({ el: 'S', d: 0.1 })), 'CCCS', 'the symbol reader decides');
     eq(read(() => null), 'CCCO', 'no answer of the symbol reader: built-in shapes');
+    // a hydrogen drawn as H with its bond to the oxygen (decision 145) gives the same structure
+    const hBond = line([6.3, 3], [7.0, 3]);
+    const hLetter = [line([7.2, 2.7], [7.2, 3.3]), line([7.6, 2.7], [7.6, 3.3]), line([7.2, 3], [7.6, 3])];
+    const withH = (symbol) => Scene.canonical(R, Recognize.recognize(strokes.concat([hBond], hLetter), { nominal: 1.5, labels: [], symbol }).scene);
+    eq(withH(undefined), 'CCCO', 'O-H drawn out, built-in shapes');
+    eq(withH((ss) => (ss.length === 3 ? { el: 'H', d: 0.1 } : null)), 'CCCO', 'O-H drawn out, H read by the symbol reader');
+    const m2 = R.get_mol('CC(N)=O');
+    const shown = Export.withHydrogens(m2.get_molblock(), Export.hydrogensOf(m2.get_json()));
+    m2.delete();
+    eq(Export.parseMolfile(shown).atoms.map((a) => a.el).join(''), 'CCNOHH', 'hydrogens of the nitrogen as atoms, none on carbon');
+    eq(Export.parseMolfile(shown).bonds.length, 5, 'bonds with the two N-H');
+    const m3 = R.get_mol(shown, JSON.stringify({ removeHs: false }));
+    if (!m3) throw new Error('molfile with hydrogens not read');
+    m3.delete();
   });
   test('one-off sets (data/sets): copies or letter tasks only, unique ids, every structure to copy is valid and has a layout', () => {
     const fs = require('fs');

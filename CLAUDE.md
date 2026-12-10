@@ -80,12 +80,14 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   `docs/PLAN_LETTERS.md` and of the test in `test/test_tasks.js` are updated from `node tools/letter_reader.js`.
 - Drawing page (decision 143): `draw.html`, option 1 of the user's five options (structure drawn by hand to SMILES,
   molfile, CDXML; then arrows, the sites, schemes, 3D). Independent of `index.html`, of the daily sets and of the test
-  run: it sends nothing and records no entry; do not link it from the test page. The user's letters (5 per symbol,
+  run: it sends nothing and records no entry; do not link it from the test page. The user's letters (5 per symbol, H included,
   kept in the browser) read the symbol of a label through the option `symbol` of `Recognize.recognize`
   (`src/letters.js`); hydrogens and charges stay with the recognizer and the valence. Structures to draw:
   `data/draw_structures.json` (`tools/make_structures.js`, from the problems of the two sites; never by hand). After a
   change of the page, of `src/letters.js`, `src/export.js` or of the recognizer: `npm run test:draw` (N/N passed) and
   `node tools/measure_draw.js` (report read, gained, lost); a change of what the page shows raises its `PAGE`.
+  Its pictures show every hydrogen of an atom other than carbon as H with its bond, so that the user draws them
+  (decision 145, `Export.withHydrogens`); the files keep hydrogens implied.
   Iodine is written with serifs on this page (decision 144): the letters step refuses a single line for I. This is
   an instruction of this page only; in the test run and the fixtures every way of writing stays a form (decision 136).
 - Verified problems (decisions 128 and 129): a problem of the sites counts as verified when at least 3 visitors found
