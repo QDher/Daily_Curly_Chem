@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Draw a structure</title>
+<style>
+:root { --bg: #fbfaf7; --panel: #ffffff; --ink: #1d2126; --muted: #5d6670; --line: #d9d5cc; --accent: #0b6e6e; --accent-ink: #ffffff; --ok: #1e7a3c; --bad: #b3261e; --letter: #7a4fbf; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14171a; --panel: #1c2024; --ink: #e8e6e1; --muted: #a0a8b0; --line: #343a40; --accent: #4fc3c3; --accent-ink: #0c1214; --ok: #7bd69a; --bad: #ff8a80; --letter: #c3a6ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
+h1 { font-size: 1.35rem; margin: 0 0 2px; }
+h2 { font-size: 1rem; margin: 0 0 8px; }
+p { margin: 6px 0; }
+.muted { color: var(--muted); font-size: 0.92rem; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+button, select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 40px; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: default; }
+canvas { display: block; width: 100%; border: 1px dashed var(--line); border-radius: 8px; touch-action: none; cursor: crosshair; background: var(--panel); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#write { width: 240px; height: 200px; }
+#pad { height: 440px; }
+.pair { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.pair > div { flex: 1 1 260px; min-width: 0; }
+.mol { border: 1px solid var(--line); border-radius: 8px; background: #ffffff; min-height: 180px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.mol svg { max-width: 100%; height: auto; }
+#symbols { display: flex; flex-wrap: wrap; gap: 6px; }
+#symbols button { min-width: 64px; padding: 4px 8px; }
+#symbols button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#symbols .n { color: var(--muted); font-size: 0.85rem; margin-left: 4px; }
+#ask { font-size: 1.6rem; font-weight: 600; min-width: 3ch; }
+.ok { color: var(--ok); } .bad { color: var(--bad); }
+code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+<h1>Draw a structure</h1>
+<p class="muted">Page <span id="v"></span>. Structures are read on this device; nothing is sent. Your letters and settings are kept in this browser only.</p>
+
+<section class="panel" id="enrol">
+  <h2>1. Your letters</h2>
+  <p class="muted">Write each symbol <span id="need"></span> times, as you write it in a structure. A letter is taken when the pen rests for a moment. Hydrogens (OH, NH2) are not written here.</p>
+  <div class="row" id="symbols"></div>
+  <div class="pair">
+    <div style="flex: 0 0 240px">
+      <canvas id="write" width="240" height="200" aria-label="Writing box for one symbol"></canvas>
+    </div>
+    <div>
+      <p>Write: <span id="ask"></span> <span class="muted" id="askn"></span></p>
+      <div class="row">
+        <button id="undo-letter">Remove last letter</button>
+        <button id="erase-letters">Erase all my letters</button>
+      </div>
+      <p class="muted" id="enrol-state"></p>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="draw">
+  <h2>2. Draw the structure</h2>
+  <div class="row">
+    <label>Size <select id="size"><option value="s">small (4 to 9 atoms)</option><option value="m">medium (10 to 15)</option><option value="l">large (16 to 22)</option><option value="free">free drawing (no structure asked)</option></select></label>
+    <button id="next">Another structure</button>
+  </div>
+  <div class="pair">
+    <div>
+      <p class="muted">To draw</p>
+      <div class="mol" id="target"></div>
+    </div>
+    <div>
+      <p class="muted">Read from your drawing</p>
+      <div class="mol" id="read"></div>
+    </div>
+  </div>
+  <p id="verdict" aria-live="polite"></p>
+  <canvas id="pad" aria-label="Drawing area"></canvas>
+  <div class="row">
+    <button class="primary" id="go">Read drawing</button>
+    <button id="undo">Undo stroke</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div id="out" hidden>
+    <p>SMILES: <code id="smiles"></code></p>
+    <div class="row">
+      <button id="dl-cdxml">ChemDraw file (.cdxml)</button>
+      <button id="dl-mol">Molfile (.mol)</button>
+      <button id="dl-smi">SMILES (.smi)</button>
+    </div>
+    <p class="muted" id="labels"></p>
+  </div>
+</section>
+</main>
+
+<script src="rdkit/RDKit_minimal.js"></script>
+<script src="src/arrows.js"></script>
+<script src="src/scene.js"></script>
+<script src="src/glyphs.js"></script>
+<script src="src/recognize.js"></script>
+<script src="src/letters.js"></script>
+<script src="src/export.js"></script>
+<script>
+(async function () {
+  'use strict';
+  const PAGE = '0.1.0';
+  const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
+  const SYMBOLS = ['O', 'N', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'B', 'Si', 'C'];
+  const NEED = 5;             // letters asked per symbol
+  const KEEP = 30;            // letters kept per symbol at most (the oldest learned ones go first)
+  const MAX_D = 0.19;         // a letter farther than this from every template is left to the built-in reading
+  const REST = 900;           // ms without a stroke: the letter is taken
+  const KEY = 'curlydraw:letters';
+  const $ = (id) => document.getElementById(id);
+  $('v').textContent = PAGE + ' (recognizer ' + Recognize.VERSION + ', letters ' + Letters.VERSION + ')';
+  $('need').textContent = NEED;
+
+  // ---- the writer's letters: { symbol: [{ s: strokes [[[x, y], ...], ...], learned }] } ----
+  let mine = {};
+  try { mine = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { mine = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (e) { $('enrol-state').textContent = 'This browser has no room left to keep letters.'; } };
+  let templates = [];
+  const rebuild = () => {
+    templates = [];
+    for (const el of SYMBOLS) for (const l of mine[el] || []) templates.push({ el, pts: Letters.normalize(l.s) });
+  };
+  const count = (el) => (mine[el] || []).length;
+  const round = (strokes) => strokes.map((st) => st.map((p) => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000]));
+  function addLetter(el, strokes, learned) {
+    if (!mine[el]) mine[el] = [];
+    mine[el].push({ s: round(strokes), learned: !!learned });
+    while (mine[el].length > KEEP) { const i = mine[el].findIndex((l) => l.learned); mine[el].splice(i < 0 ? 0 : i, 1); }
+  }
+
+  // ---- a drawing surface: strokes as [{x, y}] in scene units ----
+  function surface(canvas, onStroke) {
+    const ctx = canvas.getContext('2d');
+    const strokes = [];
+    let cur = null, marks = new Set();
+    const fit = () => {
+      const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+      if (canvas.width !== Math.round(r.width * d) || canvas.height !== Math.round(r.height * d)) { canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d); }
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+    };
+    const paint = () => {
+      fit();
+      const css = getComputedStyle(document.documentElement);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      strokes.concat(cur ? [cur] : []).forEach((st, i) => {
+        ctx.strokeStyle = css.getPropertyValue(marks.has(i) ? '--letter' : '--ink');
+        ctx.beginPath();
+        st.forEach((p, k) => (k ? ctx.lineTo(p.x * UNIT, p.y * UNIT) : ctx.moveTo(p.x * UNIT, p.y * UNIT)));
+        if (st.length === 1) ctx.lineTo(st[0].x * UNIT + 0.1, st[0].y * UNIT);
+        ctx.stroke();
+      });
+    };
+    const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / UNIT, y: (e.clientY - r.top) / UNIT }; };
+    canvas.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); canvas.setPointerCapture(e.pointerId); marks = new Set(); cur = [at(e)]; paint(); });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!cur) return;
+      for (const c of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) { const p = at(c), q = cur[cur.length - 1]; if (Math.hypot(p.x - q.x, p.y - q.y) * UNIT >= 1) cur.push(p); }
+      paint();
+    });
+    const end = () => { if (!cur) return; strokes.push(cur); cur = null; paint(); if (onStroke) onStroke(); };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    window.addEventListener('resize', paint);
+    paint();
+    return {
+      strokes,
+      clear() { strokes.length = 0; marks = new Set(); paint(); },
+      undo() { strokes.pop(); marks = new Set(); paint(); },
+      mark(set) { marks = set; paint(); },
+      busy: () => !!cur,
+    };
+  }
+
+  // ---- 1. letters ----
+  let asked = SYMBOLS.find((el) => count(el) < NEED) || SYMBOLS[0];
+  let timer = null;
+  const history = [];
+  const write = surface($('write'), () => { clearTimeout(timer); timer = setTimeout(take, REST); });
+  $('write').addEventListener('pointerdown', () => clearTimeout(timer));
+  function take() {
+    if (write.busy() || !write.strokes.length) return;
+    addLetter(asked, Letters.fromPoints(write.strokes), false);
+    history.push(asked);
+    write.clear(); save(); rebuild();
+    if (count(asked) >= NEED) asked = SYMBOLS.find((el) => count(el) < NEED) || asked;
+    showLetters();
+  }
+  function showLetters() {
+    const box = $('symbols');
+    box.textContent = '';
+    for (const el of SYMBOLS) {
+      const b = document.createElement('button');
+      b.setAttribute('aria-pressed', String(el === asked));
+      b.textContent = el;
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = count(el);
+      b.appendChild(n);
+      b.addEventListener('click', () => { asked = el; write.clear(); showLetters(); });
+      box.appendChild(b);
+    }
+    $('ask').textContent = asked;
+    $('askn').textContent = '(' + count(asked) + ' written)';
+    const missing = SYMBOLS.filter((el) => count(el) < NEED);
+    const learned = SYMBOLS.reduce((s, el) => s + (mine[el] || []).filter((l) => l.learned).length, 0);
+    $('enrol-state').textContent = (missing.length ? 'Still to write: ' + missing.map((el) => el + ' ' + (NEED - count(el))).join(', ') + '. A symbol without letters is read with the built-in shapes.' : 'All symbols written.') +
+      (learned ? ' Letters added from drawings read as asked: ' + learned + '.' : '');
+  }
+  $('undo-letter').addEventListener('click', () => {
+    clearTimeout(timer);
+    if (write.strokes.length) { write.clear(); return; }
+    const el = history.pop();
+    if (!el || !count(el)) return;
+    mine[el].pop(); asked = el; save(); rebuild(); showLetters();
+  });
+  $('erase-letters').addEventListener('click', () => {
+    if (!confirm('Erase all your letters from this browser?')) return;
+    mine = {}; history.length = 0; save(); rebuild(); asked = SYMBOLS[0]; showLetters();
+  });
+  rebuild(); showLetters();
+
+  // ---- 2. structures ----
+  const R = await initRDKitModule({ locateFile: (f) => 'rdkit/' + f });
+  const all = (await (await fetch('data/draw_structures.json')).json()).structures;
+  const pad = surface($('pad'));
+  let target = null, result = null, seenSymbols = [];
+  const svgOf = (smiles) => { const m = R.get_mol(smiles); if (!m) return ''; try { return m.get_svg(300, 200); } finally { m.delete(); } };
+  function nextStructure() {
+    const size = $('size').value;
+    pad.clear(); result = null;
+    $('read').textContent = ''; $('verdict').textContent = ''; $('out').hidden = true;
+    if (size === 'free') { target = null; $('target').textContent = 'Free drawing'; return; }
+    const [lo, hi] = { s: [4, 9], m: [10, 15], l: [16, 22] }[size];
+    const pool = all.filter((s) => s.atoms >= lo && s.atoms <= hi && (!target || s.smiles !== target.smiles));
+    target = pool[Math.floor(Math.random() * pool.length)];
+    $('target').innerHTML = svgOf(target.smiles);
+  }
+  $('next').addEventListener('click', nextStructure);
+  $('size').addEventListener('change', nextStructure);
+  $('undo').addEventListener('click', () => pad.undo());
+  $('clear').addEventListener('click', () => { pad.clear(); $('read').textContent = ''; $('verdict').textContent = ''; $('out').hidden = true; });
+
+  // the writer's letters read the symbol of a label; the hydrogens and the charge are set aside by the recognizer
+  // and the number of hydrogens follows from the valence
+  function symbol(strokes) {
+    if (!templates.length) return null;
+    const s = Letters.fromPoints(strokes);
+    const r = Letters.read(templates, Letters.normalize(s));
+    const own = r && r.d <= MAX_D ? { el: r.el, d: r.d } : null;
+    seenSymbols.push({ s, el: own ? own.el : null });
+    return own;
+  }
+
+  $('go').addEventListener('click', () => {
+    seenSymbols = [];
+    $('out').hidden = true; $('read').textContent = '';
+    if (!pad.strokes.length) { $('verdict').textContent = 'Nothing is drawn.'; return; }
+    let r = null, smiles = null;
+    try { r = Recognize.recognize(pad.strokes, { nominal: 1.5, labels: [], symbol }); smiles = r && r.scene.atoms.length ? Scene.canonical(R, r.scene) : null; } catch (e) { r = null; }
+    if (!r || !smiles) { $('verdict').innerHTML = '<span class="bad">The drawing is not read as a structure.</span>'; return; }
+    pad.mark(new Set([].concat(...r.labels.map((l) => l.ink || []))));
+    const mol = R.get_mol(smiles);
+    const molfile = mol.get_molblock(), hs = Export.hydrogensOf(mol.get_json());
+    mol.delete();
+    result = { smiles, molfile, cdxml: Export.cdxml(molfile, hs) };
+    $('read').innerHTML = svgOf(smiles);
+    $('smiles').textContent = smiles;
+    const unsure = r.unknown.length;
+    const read = r.labels.filter((l) => l.el && !l.sign).map((l) => l.el + (l.h ? 'H' + (l.h > 1 ? l.h : '') : ''));
+    $('labels').textContent = 'Letters read: ' + (read.join(', ') || 'none') + '. Strokes taken as letters are shown in colour.' + (unsure ? ' Atoms not sure: ' + unsure + '.' : '');
+    $('out').hidden = false;
+    if (!target) { $('verdict').textContent = 'Read.' + (unsure ? ' Some atoms are not sure.' : ''); return; }
+    const same = smiles === Scene.canonicalSmiles(R, target.smiles);
+    $('verdict').innerHTML = same ? '<span class="ok">Read as the structure asked.</span>' : '<span class="bad">Read as another structure than the one asked.</span>';
+    // a drawing read as asked: its letters are right, and those read with the writer's letters join the templates
+    if (same) {
+      let added = 0;
+      for (const x of seenSymbols) if (x.el && SYMBOLS.includes(x.el)) { addLetter(x.el, x.s, true); added += 1; }
+      if (added) { save(); rebuild(); showLetters(); }
+    }
+  });
+
+  function download(name, text, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  $('dl-cdxml').addEventListener('click', () => result && download('structure.cdxml', result.cdxml, 'chemical/x-cdxml'));
+  $('dl-mol').addEventListener('click', () => result && download('structure.mol', result.molfile, 'chemical/x-mdl-molfile'));
+  $('dl-smi').addEventListener('click', () => result && download('structure.smi', result.smiles + '\n', 'chemical/x-daylight-smiles'));
+
+  nextStructure();
+  window.__draw = { pad, write, take, state: () => ({ target, result, letters: Object.fromEntries(SYMBOLS.map((el) => [el, count(el)])) }) };
+})();
+</script>
+</body>
+</html>

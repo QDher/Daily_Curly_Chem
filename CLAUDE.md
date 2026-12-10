@@ -78,6 +78,14 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   to fit, the others held out). It is not part of the page. A variant (`P`) is chosen on the letters to fit only
   (`--choose`), never on the held-out letters; a change raises its `VERSION` and the figures of
   `docs/PLAN_LETTERS.md` and of the test in `test/test_tasks.js` are updated from `node tools/letter_reader.js`.
+- Drawing page (decision 143): `draw.html`, option 1 of the user's five options (structure drawn by hand to SMILES,
+  molfile, CDXML; then arrows, the sites, schemes, 3D). Independent of `index.html`, of the daily sets and of the test
+  run: it sends nothing and records no entry; do not link it from the test page. The user's letters (5 per symbol,
+  kept in the browser) read the symbol of a label through the option `symbol` of `Recognize.recognize`
+  (`src/letters.js`); hydrogens and charges stay with the recognizer and the valence. Structures to draw:
+  `data/draw_structures.json` (`tools/make_structures.js`, from the problems of the two sites; never by hand). After a
+  change of the page, of `src/letters.js`, `src/export.js` or of the recognizer: `npm run test:draw` (N/N passed) and
+  `node tools/measure_draw.js` (report read, gained, lost); a change of what the page shows raises its `PAGE`.
 - Verified problems (decisions 128 and 129): a problem of the sites counts as verified when at least 3 visitors found
   its product without showing the answer and no remark says the problem is wrong. The sites apply the rule themselves
   (`src/verified.py` and step 3d of their scheduled tasks, from 2026-12-06): `verified` and

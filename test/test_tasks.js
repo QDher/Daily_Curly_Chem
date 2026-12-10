@@ -193,6 +193,38 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     eq(m.rows.length, 666, 'held-out letters');
     eq([ok('own'), ok('other'), ok('both')].join(' '), '620 540 632', 'letters read (own, other, both)');
   });
+  test('drawing page (draw.html): structures of past problems are valid; ChemDraw file from a molfile; the symbol reader of the recognizer', () => {
+    const fs = require('fs');
+    const Export = require('../src/export.js');
+    const Recognize = require('../src/recognize.js');
+    const doc = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'draw_structures.json'), 'utf8'));
+    if (doc.structures.length < 100) throw new Error('structures ' + doc.structures.length);
+    const seen = new Set();
+    for (const st of doc.structures) {
+      if (st.smiles.includes('.') || /[@\/\\]/.test(st.smiles)) throw new Error(st.smiles + ': one molecule, no stereo mark');
+      eq(Scene.canonicalSmiles(R, st.smiles), st.smiles, 'canonical SMILES');
+      if (seen.has(st.smiles)) throw new Error(st.smiles + ' twice');
+      seen.add(st.smiles);
+      if (st.atoms < 4 || st.atoms > 22) throw new Error(st.smiles + ': size');
+    }
+    const mol = R.get_mol('C[NH2+]CC(=O)Cl');
+    const x = Export.cdxml(mol.get_molblock(), Export.hydrogensOf(mol.get_json()));
+    mol.delete();
+    eq((x.match(/<n /g) || []).length, 6, 'atoms');
+    eq((x.match(/<b /g) || []).length, 5, 'bonds');
+    eq((x.match(/Order="2"/g) || []).length, 1, 'double bond');
+    if (!/Element="7" Charge="1" NumHydrogens="2"/.test(x)) throw new Error('charged nitrogen with its hydrogens');
+    if (!/Element="17" NumHydrogens="0"/.test(x) || !/Element="8" NumHydrogens="0"/.test(x)) throw new Error('chlorine and oxygen');
+    eq(Export.cdxml('not a molfile'), null, 'no molfile, no file');
+    // a square with a bond is read as O by the built-in shapes; a symbol reader that answers S decides, null leaves it
+    const line = (a, b) => { const out = []; for (let k = 0; k <= 12; k++) out.push({ x: a[0] + (b[0] - a[0]) * k / 12, y: a[1] + (b[1] - a[1]) * k / 12 }); return out; };
+    const ring = []; for (let k = 0; k <= 24; k++) ring.push({ x: 5.9 + 0.3 * Math.cos(k * Math.PI / 12), y: 3 + 0.35 * Math.sin(k * Math.PI / 12) });
+    const strokes = [line([2, 3], [3.4, 3.6]), line([3.4, 3.6], [4.8, 3]), line([4.8, 3], [5.5, 3]), ring];
+    const read = (symbol) => Scene.canonical(R, Recognize.recognize(strokes, { nominal: 1.5, labels: [], symbol }).scene);
+    eq(read(undefined), 'CCCO', 'built-in shapes');
+    eq(read(() => ({ el: 'S', d: 0.1 })), 'CCCS', 'the symbol reader decides');
+    eq(read(() => null), 'CCCO', 'no answer of the symbol reader: built-in shapes');
+  });
   test('one-off sets (data/sets): copies or letter tasks only, unique ids, every structure to copy is valid and has a layout', () => {
     const fs = require('fs');
     const dir = path.join(__dirname, '..', 'data', 'sets');

@@ -485,7 +485,9 @@
   // A label (strokes close together) -> { el, q, unknown, box, pos }.
   // Order: charge signs (small, raised, at the right), then H (two uprights joined by a bar), then the tail
   // of a two-letter symbol (l, r, i), then the capital, matched against the letter templates.
-  function readLabel(strokes) {
+  // symbol (optional, options.symbol of recognize): a reader of the writer's own letters, called with the strokes left
+  // once signs and hydrogens are set aside; { el } is taken as the symbol, null leaves the reading to the templates.
+  function readLabel(strokes, symbol) {
     const all = boxOf([].concat(...strokes));
     const H = Math.max(all.h, 1e-9);
     const tol = 0.09 * H;
@@ -566,6 +568,10 @@
     }
     if (!items.length) return Object.assign(out, { el: 'H', pos: { x: body.cx, y: body.cy } });
 
+    if (symbol) {
+      const own = symbol(items.map((it) => it.st));
+      if (own && own.el) return Object.assign(out, { el: own.el, pos: { x: body.cx, y: body.cy }, d: own.d, h: hydrogens, hCount: counts, unknown: false, own: true });
+    }
     // tail of a two-letter symbol, at the right end
     let tail = null;
     if (items.length > 1) {
@@ -619,7 +625,7 @@
 
   // ---- structure ----
 
-  // strokes: [[{x, y}, ...], ...] or [{ points }]. options: { scene, L, nominal, labels }.
+  // strokes: [[{x, y}, ...], ...] or [{ points }]. options: { scene, L, nominal, labels, symbol }.
   // labels: atoms and charges entered without handwriting, [{ el | null, q, x, y }] (el null: a charge alone).
   // Returns { scene, L, unknown: [atom ids], edits, counts }.
   // A pen often lands or lifts with a short run against the direction of the line: the first or last points run back
@@ -1117,7 +1123,7 @@
       groupInk.get(r).push(labelIndex[i]);
     });
     // ink: the strokes of the label, as indices of the strokes given (output only, used by tools/ink_stats.js)
-    const labels = Array.from(groups.keys()).map((r) => Object.assign(readLabel(groups.get(r)), { ink: groupInk.get(r) }));
+    const labels = Array.from(groups.keys()).map((r) => Object.assign(readLabel(groups.get(r), opt.symbol), { ink: groupInk.get(r) }));
     // atoms and charges entered with the keyboard or the palette: labels that need no reading
     for (const t of opt.labels || []) {
       const r = (t.el ? 0.2 : 0.08) * L;

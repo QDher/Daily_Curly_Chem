@@ -67,7 +67,7 @@ jobs:
       - name: Assemble site
         run: |
           mkdir -p _site/rdkit
-          cp -r index.html src data _site/
+          cp -r index.html draw.html src data _site/
           cp node_modules/@rdkit/rdkit/dist/RDKit_minimal.js node_modules/@rdkit/rdkit/dist/RDKit_minimal.wasm _site/rdkit/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5

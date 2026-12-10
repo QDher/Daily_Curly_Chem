@@ -26,6 +26,7 @@ For a new working session: `docs/CONTEXT.md` (state, decisions, known issues and
 | 7 | Test run with 3 to 5 testers, `REPORT.md` | to do |
 | 8 | Drawing fixes and features after the first run (`docs/PLAN_DRAWING.md`): straightening, pause preview, third-row valence, move and rotate, snapping, overlapping bonds, H next to a heteroatom, subscripts, stylized arrows, fishhook arrows, wedge and hash bonds | planned (2026-11-14); no page change during the first run |
 | 12 | Paths towards the light recognizer (decision 138, `docs/PLAN.md`, end of section F): labelled hand drawings from the sites in stage 3, the trained recognizer as small learned parts on strokes with the interpreter as verifier, reviewers shown the drawings on which readers disagree, a letter reader made of the writer's own letters | planned (2026-12-07); nothing built. Trial for the letter reader, one tester: 82 % and 92 % of the letters written alone read, against 61 % and 50 % for recognizer 0.10.0 |
+| 13 | Letter reader and drawing page (decisions 142, 143): `tools/letter_reader.js` and `src/letters.js` (held-out letters of two writers: 95 % read with both writers' templates, 53 % by recognizer 0.10.0 on the letter alone); `draw.html` (a structure drawn by hand to SMILES, molfile and ChemDraw file, with the user's own letters; whole drawings of the letter fixtures read as asked 61 % against 43 %) | page 0.1.0, not part of the test run |
 
 ## Two separate choices
 
