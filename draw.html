@@ -46,7 +46,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 
 <section class="panel" id="enrol">
   <h2>1. Your letters</h2>
-  <p class="muted">Write each symbol <span id="need"></span> times, as you write it in a structure. A letter is taken when the pen rests for a moment. Hydrogens (OH, NH2) are not written here.</p>
+  <p class="muted">Write each symbol <span id="need"></span> times, as you write it in a structure. A letter is taken when the pen rests for a moment. Hydrogens (OH, NH2) are not written here. Iodine is written with serifs (a bar at the top and at the bottom), here and in a structure, so that it is not taken for a bond.</p>
   <div class="row" id="symbols"></div>
   <div class="pair">
     <div style="flex: 0 0 240px">
@@ -54,6 +54,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     </div>
     <div>
       <p>Write: <span id="ask"></span> <span class="muted" id="askn"></span></p>
+      <p id="hint" aria-live="polite"></p>
       <div class="row">
         <button id="undo-letter">Remove last letter</button>
         <button id="erase-letters">Erase all my letters</button>
@@ -108,7 +109,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.1.0';
+  const PAGE = '0.2.0';
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
   const SYMBOLS = ['O', 'N', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'B', 'Si', 'C'];
   const NEED = 5;             // letters asked per symbol
@@ -187,15 +188,25 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   const history = [];
   const write = surface($('write'), () => { clearTimeout(timer); timer = setTimeout(take, REST); });
   $('write').addEventListener('pointerdown', () => clearTimeout(timer));
+  // I with serifs: more than one stroke, or one stroke that is not a line (path at least 1.4 times its chord)
+  function withSerifs(strokes) {
+    if (strokes.length > 1) return true;
+    const st = strokes[0];
+    const path = st.reduce((t, p, i) => (i ? t + Math.hypot(p.x - st[i - 1].x, p.y - st[i - 1].y) : 0), 0);
+    return path >= 1.4 * Math.hypot(st[st.length - 1].x - st[0].x, st[st.length - 1].y - st[0].y);
+  }
   function take() {
     if (write.busy() || !write.strokes.length) return;
+    // I is written with serifs (user, decision 144): a lone line is not taken as a letter of I, so that a bond and an
+    // iodine are not confused
+    if (asked === 'I' && !withSerifs(write.strokes)) { write.clear(); showLetters('That was a single line. Write I with a bar at the top and at the bottom.'); return; }
     addLetter(asked, Letters.fromPoints(write.strokes), false);
     history.push(asked);
     write.clear(); save(); rebuild();
     if (count(asked) >= NEED) asked = SYMBOLS.find((el) => count(el) < NEED) || asked;
     showLetters();
   }
-  function showLetters() {
+  function showLetters(refused) {
     const box = $('symbols');
     box.textContent = '';
     for (const el of SYMBOLS) {
@@ -208,6 +219,8 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
       box.appendChild(b);
     }
     $('ask').textContent = asked;
+    $('hint').textContent = refused || (asked === 'I' ? 'Write I with serifs: a bar at the top and at the bottom.' : '');
+    $('hint').className = refused ? 'bad' : 'muted';
     $('askn').textContent = '(' + count(asked) + ' written)';
     const missing = SYMBOLS.filter((el) => count(el) < NEED);
     const learned = SYMBOLS.reduce((s, el) => s + (mine[el] || []).filter((l) => l.learned).length, 0);

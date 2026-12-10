@@ -103,6 +103,20 @@ async function drawIn(page, id, strokes, left, top) {
     if (shots) await page.screenshot({ path: path.join(shots, 'draw.png'), fullPage: true });
   });
 
+  await test('iodine is asked with serifs: a single line is refused, an I with two bars is taken', async () => {
+    await page.click('#symbols button:has-text("I")');
+    eq((await page.locator('#hint').textContent()).includes('serifs'), true, 'hint for I');
+    await drawIn(page, 'write', [[[0, 0], [0, 0.5], [0, 1]]], 110, 70);
+    await page.waitForTimeout(1100);
+    eq((await state()).letters.I, 0, 'a single line is not a letter of I');
+    eq((await page.locator('#hint').textContent()).includes('single line'), true, 'the refusal is said');
+    await drawIn(page, 'write', [[[0.2, 0], [0.2, 0.5], [0.2, 1]], [[0, 0], [0.2, 0], [0.4, 0]], [[0, 1], [0.2, 1], [0.4, 1]]], 110, 70);
+    await page.waitForTimeout(1100);
+    eq((await state()).letters.I, 1, 'an I with serifs is taken');
+    await page.click('#symbols button:has-text("Cl")');
+    eq(await page.locator('#hint').textContent(), '', 'no hint for another symbol');
+  });
+
   await test('the letters stay after a reload; a structure asked that is drawn and read as asked adds its letter', async () => {
     await page.reload();
     await ready();
