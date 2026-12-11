@@ -480,3 +480,18 @@ What grows is storage: a D1 database is limited in size, so whole drawings move 
 the letters cut out of them are kept. Work, not hosting, is the main cost: sign-in, consent and erasure, the
 correction interface, and the search that assigns strokes to atoms on drawings with several labels.
 
+## First calibration from the recorded drawings (2026-12-11, decision 150)
+
+46 drawings of `4f7c82a3` on `draw.html` (28 marked incorrect). `node tools/measure_entries.js`:
+
+| Reader | Read as asked (46) |
+|---|---|
+| recognizer 0.10.0 alone | 15 |
+| with the letter templates (626; page 0.8.0) | 26 (gained 11, lost 0) |
+
+Tuning figures (the guard for H and the H templates were chosen on these drawings). Ways of writing seen: N in one,
+two and three strokes; Cl in one stroke (C and l joined) and in two. Not corrected, 20 drawings: N whose strokes are taken as bonds or
+grouped with a neighbouring stroke, mostly an N in three strokes at the meeting point of three bonds (8); O-H read
+with a wrong hydrogen or charge (3); charged nitrogen (5); others (4). These need a change of the grouping of strokes in the recognizer, with its acceptance rule
+(decision 92), or the search of the split tool on the page.
+

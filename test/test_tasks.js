@@ -178,6 +178,15 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     }
     console.log('letter drawings of people with a split: ' + kept + ', split checked on ' + n + ' (' + Object.entries(seen).map(([k, v]) => k + ' ' + v).join(', ') + ')');
   });
+  test('letter templates of the drawing page (decision 150): the file is the one tools/make_templates.js builds; every symbol of the letter fixtures has templates', () => {
+    const fs = require('fs');
+    const out = require('child_process').spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'make_templates.js'), '--check'], { encoding: 'utf8' });
+    if (out.status !== 0) throw new Error(out.stdout + out.stderr);
+    const t = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'letter_templates.json'), 'utf8'));
+    for (const el of ['O', 'N', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'B', 'Si', 'H']) if (!(t.counts[el] > 0)) throw new Error('no template of ' + el);
+    for (const x of t.templates) if (x.pts.length < 8 || x.pts.some((q) => q.length !== 4)) throw new Error('template of ' + x.el);
+  });
+
   test('letter reader made of people\'s letters (tools/letter_reader.js): every way of writing is a template; held-out letters', () => {
     const LR = require('../tools/letter_reader.js');
     const sq = [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]], bar = [[[0, 0], [0, 1]]], bar3 = [[[0, 0], [0, 1]], [[-0.2, 0], [0.2, 0]], [[-0.2, 1], [0.2, 1]]];

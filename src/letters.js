@@ -8,7 +8,7 @@
   else root.Letters = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 // n points per letter; k nearest templates that vote; dir: weight of the stroke direction; aspect: the shape of the
 // box is kept. Chosen on the letters to fit of the fixtures (node tools/letter_reader.js --choose).
 const P = { n: 32, k: 1, dir: 2, aspect: true };
@@ -81,5 +81,20 @@ function read(templates, pts, p) {
   return { el, label: ds[0].t.label, d: ds[0].d, second: other ? other.d : null };
 }
 
-return { VERSION, P, fromPoints, normalize, distance, read };
+// The option `symbol` of Recognize.recognize made of templates (decision 150): the strokes of a label, signs and
+// hydrogens set aside, get the symbol of the nearest template when it is nearer than max. A letter that the built-in
+// shapes read as H stays theirs (few templates of H; without this an H drawn with its bond is read as N or P).
+// Farther than max: null, the built-in shapes read the letter.
+const MAX_D = 0.19;
+function own(templates, Recognize, max) {
+  const lim = max === undefined ? MAX_D : max;
+  return (strokes) => {
+    if (!templates || !templates.length) return null;
+    try { const b = Recognize.readLabel(strokes); if (b && b.el === 'H') return null; } catch (e) { /* the templates read it */ }
+    const r = read(templates, normalize(fromPoints(strokes)));
+    return r && r.d <= lim ? { el: r.el, d: r.d } : null;
+  };
+}
+
+return { VERSION, P, MAX_D, fromPoints, normalize, distance, read, own };
 });

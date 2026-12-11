@@ -186,9 +186,20 @@ async function drawIn(page, id, strokes, left, top) {
     await page.waitForFunction(() => document.getElementById('rec-state').textContent === 'Recorded.');
     const lastPost = posts[posts.length - 1];
     eq(lastPost.payload.asked.smiles + ' ' + lastPost.payload.read.smiles + ' ' + lastPost.payload.read.match, want + ' ' + want + ' true', 'structure asked, reading, comparison');
-    eq(Object.keys(lastPost.payload.versions).sort().join(','), 'draw,recognize', 'versions of the entry');
+    eq(Object.keys(lastPost.payload.versions).sort().join(','), 'draw,letters,recognize,templates', 'versions of the entry');
+    if (!(lastPost.payload.versions.templates > 500)) throw new Error('letter templates not loaded: ' + lastPost.payload.versions.templates);
     eq(await page.evaluate(() => localStorage.getItem('curlydraw:letters')), null, 'letters kept in the browser');
     if (shots) await page.screenshot({ path: path.join(shots, 'draw.png'), fullPage: true });
+    eq(errors.length, 0, 'page errors ' + errors.join('; '));
+  });
+
+  await test('a drawing of 2026-12-11 marked as read incorrectly (N in three strokes, read as B) is read as asked with the letter templates', async () => {
+    const e = JSON.parse(fs.readFileSync(path.join(rootDir, 'test', 'fixtures', 'draw_2026-12-11.json'), 'utf8')).entries.find((x) => x.asked === 'CC(C)=N' && x.read === 'B=C(C)C');
+    await page.selectOption('#size', 'free');
+    await drawIn(page, 'pad', e.strokes, 60, 60);
+    await page.click('#go');
+    const s = await state();
+    eq(s.result && s.result.smiles, Scene.canonicalSmiles(R, e.asked), 'SMILES read');
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
 

@@ -78,7 +78,7 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   to fit, the others held out). It is not part of the page. A variant (`P`) is chosen on the letters to fit only
   (`--choose`), never on the held-out letters; a change raises its `VERSION` and the figures of
   `docs/PLAN_LETTERS.md` and of the test in `test/test_tasks.js` are updated from `node tools/letter_reader.js`.
-- Drawing page (decisions 143, 147, 148): `draw.html`, option 1 of the user's five options (structure drawn by hand to SMILES,
+- Drawing page (decisions 143, 147, 148, 150): `draw.html`, option 1 of the user's five options (structure drawn by hand to SMILES,
   molfile, CDXML; then arrows, the sites, schemes, 3D). Independent of `index.html`, of the daily sets and of the test
   run; do not link it from the test page. From page 0.5.0 (decision 147) each press of "Read drawing" is stored in the
   Worker `curly-entries` (kind `drawing`, task `draw`, payload `page: "draw"`, `asked`, `strokes` with points and pointer
@@ -86,10 +86,15 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   again, its row replaced, decision 149; "Draw again" starts from a blank area and sends nothing), under the tester label
   (code of the test page kept in the browser, a link `#t=CODE`, or the field of the page); without a valid code nothing
   is sent. These entries are not entries of the test run: `tools/replay.js` leaves them aside; do not count them with
-  the entries of the test page. From page 0.6.0 (decision 148) the page has no letters step: the drawing is read by the
-  recognizer alone; `src/letters.js`, the option `symbol` of `Recognize.recognize` and `tools/measure_draw.js` are kept
-  for the calibration, which is done from the recorded entries, periodically and only when the user starts it (do not
-  change the letter calibration or add it to the page before). Plan of the personal letter profile:
+  the entries of the test page. From page 0.6.0 (decision 148) the page has no letters step; the calibration is done
+  from the recorded entries, periodically and only when the user starts it (do not change it otherwise). First
+  calibration (decision 150, page 0.8.0): the symbol of a label is read by letter templates of people
+  (`data/letter_templates.json`, built by `tools/make_templates.js` from the letter fixtures and the draw fixtures,
+  never by hand; `Letters.own` of `src/letters.js` through the option `symbol` of `Recognize.recognize`); the
+  recognizer itself is unchanged. Recorded drawings used: `test/fixtures/draw_<date>.json` (stroke points, structure
+  asked, mark; only of people who agreed). After a change of the templates, of `src/letters.js` or of the recognizer:
+  `node tools/make_templates.js`, then `node tools/measure_entries.js` (report read, gained, lost; a fixture used to
+  choose a setting gives tuning figures). Plan of the personal letter profile:
   `docs/PLAN_LETTERS.md`, last section. Structures to draw: `data/draw_structures.json` (`tools/make_structures.js`,
   from the problems of the two sites; never by hand). After a change of the page, `src/export.js` or the recognizer:
   `npm run test:draw` (N/N passed); a change of what the page shows or records raises its `PAGE`.

@@ -86,14 +86,19 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script src="src/scene.js"></script>
 <script src="src/glyphs.js"></script>
 <script src="src/recognize.js"></script>
+<script src="src/letters.js"></script>
 <script src="src/export.js"></script>
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.7.0';
+  const PAGE = '0.8.0';
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
   const $ = (id) => document.getElementById(id);
-  $('v').textContent = PAGE + ' (recognizer ' + Recognize.VERSION + ')';
+  // letter templates of people (decision 150, tools/make_templates.js): they read the symbol of a label; a letter far
+  // from every template, and a letter the built-in shapes read as H, stay with the built-in shapes
+  const tpl = await fetch('data/letter_templates.json').then((r) => r.json()).catch(() => ({ templates: [] }));
+  const symbol = Letters.own(tpl.templates, Recognize);
+  $('v').textContent = PAGE + ' (recognizer ' + Recognize.VERSION + ', letters ' + Letters.VERSION + ', ' + tpl.templates.length + ' letter templates)';
 
   // ---- a drawing surface: strokes as [{x, y}] in scene units ----
   function surface(canvas) {
@@ -193,7 +198,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   // fields (target, recognized), so that the tools of the test run leave these entries aside.
   function record(read) {
     if (!cfg.worker || !tester) { forget(); return; }
-    last = { kind: 'drawing', page: 'draw', seq: seq++, versions: { recognize: Recognize.VERSION, draw: PAGE },
+    last = { kind: 'drawing', page: 'draw', seq: seq++, versions: { recognize: Recognize.VERSION, letters: Letters.VERSION, templates: tpl.templates.length, draw: PAGE },
       asked: target ? { smiles: target.smiles } : null,
       strokes: pad.strokes.map((st) => ({ pointerType: st.pointerType || 'unknown', points: st.map((p) => ({ x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000 })) })),
       read };
@@ -254,7 +259,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     $('again').hidden = !pad.strokes.length;
     if (!pad.strokes.length) { forget(); $('verdict').textContent = 'Nothing is drawn.'; return; }
     let r = null, smiles = null;
-    try { r = Recognize.recognize(pad.strokes, { nominal: 1.5, labels: [] }); smiles = r && r.scene.atoms.length ? Scene.canonical(R, r.scene) : null; } catch (e) { r = null; }
+    try { r = Recognize.recognize(pad.strokes, { nominal: 1.5, labels: [], symbol }); smiles = r && r.scene.atoms.length ? Scene.canonical(R, r.scene) : null; } catch (e) { r = null; }
     if (!r || !smiles) { record({ smiles: null, match: target ? false : null }); $('verdict').innerHTML = '<span class="bad">The drawing is not read as a structure.</span>'; return; }
     pad.mark(new Set([].concat(...r.labels.map((l) => l.ink || []))));
     const mol = R.get_mol(smiles);
