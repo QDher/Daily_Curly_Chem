@@ -22,17 +22,14 @@ p { margin: 6px 0; }
 button, select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 40px; cursor: pointer; }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 button:disabled { opacity: 0.45; cursor: default; }
+button[aria-pressed="true"] { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+input { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 40px; }
 canvas { display: block; width: 100%; border: 1px dashed var(--line); border-radius: 8px; touch-action: none; cursor: crosshair; background: var(--panel); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#write { width: 240px; height: 200px; }
 #pad { height: 440px; }
 .pair { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
 .pair > div { flex: 1 1 260px; min-width: 0; }
 .mol { border: 1px solid var(--line); border-radius: 8px; background: #ffffff; min-height: 180px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .mol svg { max-width: 100%; height: auto; }
-#symbols { display: flex; flex-wrap: wrap; gap: 6px; }
-#symbols button { min-width: 64px; padding: 4px 8px; }
-#symbols button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-#symbols .n { color: var(--muted); font-size: 0.85rem; margin-left: 4px; }
 #ask { font-size: 1.6rem; font-weight: 600; min-width: 3ch; }
 .ok { color: var(--ok); } .bad { color: var(--bad); }
 code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
@@ -42,30 +39,12 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <body>
 <main>
 <h1>Draw a structure</h1>
-<p class="muted">Page <span id="v"></span>. Structures are read on this device; nothing is sent. Your letters and settings are kept in this browser only.</p>
-
-<section class="panel" id="enrol">
-  <h2>1. Your letters</h2>
-  <p class="muted">Write each symbol once, as you write it in a structure. A symbol that the page does not read from that letter is asked <span id="need"></span> times, so that it is read from your own letters. A letter is taken when the pen rests for a moment. A hydrogen on an atom other than carbon is drawn as its own H with a bond (O–H, N–H), as the structure to draw shows it; write H here alone. Iodine is written with serifs (a bar at the top and at the bottom), here and in a structure, so that it is not taken for a bond.</p>
-  <div class="row" id="symbols"></div>
-  <div class="pair">
-    <div style="flex: 0 0 240px">
-      <canvas id="write" width="240" height="200" aria-label="Writing box for one symbol"></canvas>
-    </div>
-    <div>
-      <p>Write: <span id="ask"></span> <span class="muted" id="askn"></span></p>
-      <p id="hint" aria-live="polite"></p>
-      <div class="row">
-        <button id="undo-letter">Remove last letter</button>
-        <button id="erase-letters">Erase all my letters</button>
-      </div>
-      <p class="muted" id="enrol-state"></p>
-    </div>
-  </div>
-</section>
+<p class="muted">Page <span id="v"></span>. Structures are read on this device. <span id="rec-note"></span></p>
+<p id="gate" hidden><label>Tester code <input id="code" autocomplete="off" size="10"></label> <button id="code-go">Use this code</button> <span class="muted" id="code-say"></span></p>
 
 <section class="panel" id="draw">
-  <h2>2. Draw the structure</h2>
+  <h2>Draw the structure</h2>
+  <p class="muted">Draw the structure as shown, with your own letters. A hydrogen on an atom other than carbon is drawn as its own H with a bond (O–H, N–H). Iodine is written with serifs (a bar at the top and at the bottom), so that it is not taken for a bond.</p>
   <div class="row">
     <label>Size <select id="size"><option value="s">small (4 to 9 atoms)</option><option value="m">medium (10 to 15)</option><option value="l">large (16 to 22)</option><option value="free">free drawing (no structure asked)</option></select></label>
     <button id="next">Another structure</button>
@@ -86,6 +65,8 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     <button class="primary" id="go">Read drawing</button>
     <button id="undo">Undo stroke</button>
     <button id="clear">Clear</button>
+    <button id="wrong" hidden aria-pressed="false">Click if reading incorrect</button>
+    <span class="muted" id="rec-state" aria-live="polite"></span>
   </div>
   <div id="out" hidden>
     <p>SMILES: <code id="smiles"></code></p>
@@ -104,42 +85,17 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script src="src/scene.js"></script>
 <script src="src/glyphs.js"></script>
 <script src="src/recognize.js"></script>
-<script src="src/letters.js"></script>
 <script src="src/export.js"></script>
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.4.0';
+  const PAGE = '0.6.0';
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
-  const SYMBOLS = ['O', 'N', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'B', 'Si', 'C', 'H'];
-  const NEED = 5;             // letters asked for a symbol that the built-in shapes do not read; 1 for the others (decision 146)
-  const KEEP = 30;            // letters kept per symbol at most (the oldest learned ones go first)
-  const MAX_D = 0.19;         // a letter farther than this from every template is left to the built-in reading
-  const REST = 900;           // ms without a stroke: the letter is taken
-  const KEY = 'curlydraw:letters';
   const $ = (id) => document.getElementById(id);
-  $('v').textContent = PAGE + ' (recognizer ' + Recognize.VERSION + ', letters ' + Letters.VERSION + ')';
-  $('need').textContent = NEED;
-
-  // ---- the writer's letters: { symbol: [{ s: strokes [[[x, y], ...], ...], learned }] } ----
-  let mine = {};
-  try { mine = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { mine = {}; }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (e) { $('enrol-state').textContent = 'This browser has no room left to keep letters.'; } };
-  let templates = [];
-  const rebuild = () => {
-    templates = [];
-    for (const el of SYMBOLS) for (const l of mine[el] || []) templates.push({ el, pts: Letters.normalize(l.s) });
-  };
-  const count = (el) => (mine[el] || []).length;
-  const round = (strokes) => strokes.map((st) => st.map((p) => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000]));
-  function addLetter(el, strokes, learned) {
-    if (!mine[el]) mine[el] = [];
-    mine[el].push({ s: round(strokes), learned: !!learned });
-    while (mine[el].length > KEEP) { const i = mine[el].findIndex((l) => l.learned); mine[el].splice(i < 0 ? 0 : i, 1); }
-  }
+  $('v').textContent = PAGE + ' (recognizer ' + Recognize.VERSION + ')';
 
   // ---- a drawing surface: strokes as [{x, y}] in scene units ----
-  function surface(canvas, onStroke) {
+  function surface(canvas) {
     const ctx = canvas.getContext('2d');
     const strokes = [];
     let cur = null, marks = new Set();
@@ -162,13 +118,13 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
       });
     };
     const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / UNIT, y: (e.clientY - r.top) / UNIT }; };
-    canvas.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); canvas.setPointerCapture(e.pointerId); marks = new Set(); cur = [at(e)]; paint(); });
+    canvas.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); canvas.setPointerCapture(e.pointerId); marks = new Set(); cur = [at(e)]; cur.pointerType = e.pointerType || 'unknown'; paint(); });
     canvas.addEventListener('pointermove', (e) => {
       if (!cur) return;
       for (const c of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) { const p = at(c), q = cur[cur.length - 1]; if (Math.hypot(p.x - q.x, p.y - q.y) * UNIT >= 1) cur.push(p); }
       paint();
     });
-    const end = () => { if (!cur) return; strokes.push(cur); cur = null; paint(); if (onStroke) onStroke(); };
+    const end = () => { if (!cur) return; strokes.push(cur); cur = null; paint(); };
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
     window.addEventListener('resize', paint);
@@ -182,86 +138,85 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     };
   }
 
-  // ---- 1. letters ----
-  // The first letter of a symbol is a test: when the built-in shapes of the recognizer read it as the symbol, no more
-  // is asked; when they do not, the symbol is difficult for this writer and NEED letters are asked (decision 146).
-  const builtin = (el, l) => {
-    try { const r = Recognize.readLabel(l.s.map((st) => st.map((q) => ({ x: q[0], y: q[1] })))); return !!r && r.el === el && !r.unknown && !r.q; } catch (e) { return false; }
-  };
-  const tests = {};
-  const difficult = (el) => {
-    const first = (mine[el] || []).find((l) => !l.learned);
-    if (!first) return null;
-    const k = JSON.stringify(first.s);
-    if (!tests[el] || tests[el].k !== k) tests[el] = { k, hard: !builtin(el, first) };
-    return tests[el].hard;
-  };
-  const need = (el) => (difficult(el) ? NEED : 1);
-  const written = (el) => (mine[el] || []).filter((l) => !l.learned).length;
-  const lacks = (el) => written(el) < need(el);
-  let asked = SYMBOLS.find(lacks) || SYMBOLS[0];
-  let timer = null;
-  const history = [];
-  const write = surface($('write'), () => { clearTimeout(timer); timer = setTimeout(take, REST); });
-  $('write').addEventListener('pointerdown', () => clearTimeout(timer));
-  // I with serifs: more than one stroke, or one stroke that is not a line (path at least 1.4 times its chord)
-  function withSerifs(strokes) {
-    if (strokes.length > 1) return true;
-    const st = strokes[0];
-    const path = st.reduce((t, p, i) => (i ? t + Math.hypot(p.x - st[i - 1].x, p.y - st[i - 1].y) : 0), 0);
-    return path >= 1.4 * Math.hypot(st[st.length - 1].x - st[0].x, st[st.length - 1].y - st[0].y);
+  // ---- recording (decision 147): each reading is stored in the project's database under the tester label ----
+  // The tester is the one of the test page (the code kept by index.html in this browser, a link #t=CODE, or the
+  // field shown when there is none). Without a valid code or without a Worker in data/config.json nothing is sent.
+  const cfg = await (await fetch('data/config.json', { cache: 'no-store' })).json().catch(() => ({}));
+  const testers = await (await fetch('data/testers.json', { cache: 'no-store' })).json().catch(() => ({ sha256: [] }));
+  const CODE_KEY = 'curly:code';
+  const clean = (code) => String(code || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+  async function testerOf(code) {
+    const id = clean(code);
+    if (!id) return null;
+    if ((testers.short || []).includes(id)) { const full = (testers.sha256 || []).find((x) => x.startsWith(id)); if (full) return full.slice(0, 8); }
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id));
+    const h = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    return (testers.sha256 || []).includes(h) ? h.slice(0, 8) : null;
   }
-  function take() {
-    if (write.busy() || !write.strokes.length) return;
-    // I is written with serifs (user, decision 144): a lone line is not taken as a letter of I, so that a bond and an
-    // iodine are not confused
-    if (asked === 'I' && !withSerifs(write.strokes)) { write.clear(); showLetters('That was a single line. Write I with a bar at the top and at the bottom.'); return; }
-    addLetter(asked, Letters.fromPoints(write.strokes), false);
-    history.push(asked);
-    write.clear(); save(); rebuild();
-    if (!lacks(asked)) asked = SYMBOLS.find(lacks) || asked;
-    showLetters();
+  const fromLink = new URLSearchParams(location.hash.replace(/^#/, '')).get('t');
+  let tester = await testerOf(fromLink);
+  if (tester) { try { localStorage.setItem(CODE_KEY, clean(fromLink)); history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } }
+  else { let stored = null; try { stored = localStorage.getItem(CODE_KEY); } catch (e) { /* ignore */ } tester = await testerOf(stored); }
+  const session = (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
+  let seq = 0, last = null;
+  const pending = new Set();
+  function showRecording() {
+    const on = !!(cfg.worker && tester);
+    $('rec-note').textContent = on ? 'Each time you press "Read drawing", the structure asked, your drawing and its reading are stored in the project\u2019s database under your tester label (' + tester + '), without your name.'
+      : cfg.worker ? 'Nothing is recorded until a tester code is entered.' : 'Nothing is recorded.';
+    $('gate').hidden = on || !cfg.worker;
   }
-  function showLetters(refused) {
-    const box = $('symbols');
-    box.textContent = '';
-    for (const el of SYMBOLS) {
-      const b = document.createElement('button');
-      b.setAttribute('aria-pressed', String(el === asked));
-      b.textContent = el;
-      const n = document.createElement('span'); n.className = 'n'; n.textContent = written(el) + (difficult(el) ? '/' + NEED : '');
-      b.appendChild(n);
-      b.addEventListener('click', () => { asked = el; write.clear(); showLetters(); });
-      box.appendChild(b);
+  $('code-go').addEventListener('click', async () => {
+    const t = await testerOf($('code').value);
+    if (!t) { $('code-say').textContent = 'This code is not valid.'; return; }
+    tester = t;
+    try { localStorage.setItem(CODE_KEY, clean($('code').value)); } catch (e) { /* ignore */ }
+    showRecording();
+  });
+  showRecording();
+  async function send() {
+    if (!cfg.worker || !tester) return;
+    for (const e of Array.from(pending)) {
+      let ok = false;
+      try {
+        const r = await fetch(cfg.worker.replace(/\/+$/, '') + '/mech_entries', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ site: cfg.site, visitor: tester, session, seq: e.seq, kind: 'drawing', task: 'draw', payload: Object.assign({ tester }, e) }) });
+        ok = r.status === 200 || r.status === 201;
+      } catch (err) { ok = false; }
+      if (ok) pending.delete(e);
     }
-    $('ask').textContent = asked;
-    $('hint').textContent = refused || (asked === 'I' ? 'Write I with serifs: a bar at the top and at the bottom.' : '');
-    $('hint').className = refused ? 'bad' : 'muted';
-    const d = difficult(asked);
-    $('askn').textContent = d === null ? '(once, as a test)' : d ? '(' + written(asked) + ' of ' + NEED + ': not read with the built-in shapes)' : '(read with the built-in shapes: no more needed)';
-    const missing = SYMBOLS.filter(lacks);
-    const learned = SYMBOLS.reduce((s, el) => s + (mine[el] || []).filter((l) => l.learned).length, 0);
-    $('enrol-state').textContent = (missing.length ? 'Still to write: ' + missing.map((el) => el + ' ' + (need(el) - written(el))).join(', ') + '.' : 'All symbols written.') + (SYMBOLS.some((el) => difficult(el)) ? ' Asked ' + NEED + ' times: ' + SYMBOLS.filter((el) => difficult(el)).join(', ') + '.' : '') +
-      (learned ? ' Letters added from drawings read as asked: ' + learned + '.' : '');
+    $('rec-state').textContent = pending.size ? 'Not recorded yet (' + pending.size + '); sent again at the next reading.' : 'Recorded.';
   }
-  $('undo-letter').addEventListener('click', () => {
-    clearTimeout(timer);
-    if (write.strokes.length) { write.clear(); return; }
-    const el = history.pop();
-    if (!el || !count(el)) return;
-    mine[el].pop(); asked = el; save(); rebuild(); showLetters();
+  // one entry per press of "Read drawing": what was asked, the strokes (points and pointer type; no timing, no
+  // pressure) and the reading. `asked` and `read` are the names of this page; the entries of the test page use other
+  // fields (target, recognized), so that the tools of the test run leave these entries aside.
+  function record(read) {
+    if (!cfg.worker || !tester) { forget(); return; }
+    last = { kind: 'drawing', page: 'draw', seq: seq++, versions: { recognize: Recognize.VERSION, draw: PAGE },
+      asked: target ? { smiles: target.smiles } : null,
+      strokes: pad.strokes.map((st) => ({ pointerType: st.pointerType || 'unknown', points: st.map((p) => ({ x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000 })) })),
+      read };
+    pending.add(last);
+    $('wrong').hidden = false; $('wrong').setAttribute('aria-pressed', 'false'); $('wrong').textContent = 'Click if reading incorrect';
+    send();
+  }
+  // the person says that the reading is not what was drawn: the same entry is stored again with flagged 'wrong'
+  $('wrong').addEventListener('click', () => {
+    if (!last) return;
+    const on = last.flagged !== 'wrong';
+    if (on) last.flagged = 'wrong'; else delete last.flagged;
+    $('wrong').setAttribute('aria-pressed', String(on));
+    $('wrong').textContent = on ? 'Marked as read incorrectly (click to undo)' : 'Click if reading incorrect';
+    pending.add(last);
+    send();
   });
-  $('erase-letters').addEventListener('click', () => {
-    if (!confirm('Erase all your letters from this browser?')) return;
-    mine = {}; history.length = 0; save(); rebuild(); asked = SYMBOLS[0]; showLetters();
-  });
-  rebuild(); showLetters();
+  const forget = () => { last = null; $('wrong').hidden = true; $('rec-state').textContent = ''; };
 
-  // ---- 2. structures ----
+  // ---- structures ----
   const R = await initRDKitModule({ locateFile: (f) => 'rdkit/' + f });
   const all = (await (await fetch('data/draw_structures.json')).json()).structures;
   const pad = surface($('pad'));
-  let target = null, result = null, seenSymbols = [];
+  let target = null, result = null;
   // pictures show every hydrogen of an atom other than carbon as H with its bond (decision 145)
   const svgOf = (smiles) => {
     const m = R.get_mol(smiles);
@@ -276,7 +231,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   };
   function nextStructure() {
     const size = $('size').value;
-    pad.clear(); result = null;
+    pad.clear(); result = null; forget();
     $('read').textContent = ''; $('verdict').textContent = ''; $('out').hidden = true;
     if (size === 'free') { target = null; $('target').textContent = 'Free drawing'; return; }
     const [lo, hi] = { s: [4, 9], m: [10, 15], l: [16, 22] }[size];
@@ -287,26 +242,14 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   $('next').addEventListener('click', nextStructure);
   $('size').addEventListener('change', nextStructure);
   $('undo').addEventListener('click', () => pad.undo());
-  $('clear').addEventListener('click', () => { pad.clear(); $('read').textContent = ''; $('verdict').textContent = ''; $('out').hidden = true; });
-
-  // the writer's letters read the symbol of a label; the hydrogens and the charge are set aside by the recognizer
-  // and the number of hydrogens follows from the valence
-  function symbol(strokes) {
-    if (!templates.length) return null;
-    const s = Letters.fromPoints(strokes);
-    const r = Letters.read(templates, Letters.normalize(s));
-    const own = r && r.d <= MAX_D ? { el: r.el, d: r.d } : null;
-    seenSymbols.push({ s, el: own ? own.el : null });
-    return own;
-  }
+  $('clear').addEventListener('click', () => { pad.clear(); forget(); $('read').textContent = ''; $('verdict').textContent = ''; $('out').hidden = true; });
 
   $('go').addEventListener('click', () => {
-    seenSymbols = [];
     $('out').hidden = true; $('read').textContent = '';
-    if (!pad.strokes.length) { $('verdict').textContent = 'Nothing is drawn.'; return; }
+    if (!pad.strokes.length) { forget(); $('verdict').textContent = 'Nothing is drawn.'; return; }
     let r = null, smiles = null;
-    try { r = Recognize.recognize(pad.strokes, { nominal: 1.5, labels: [], symbol }); smiles = r && r.scene.atoms.length ? Scene.canonical(R, r.scene) : null; } catch (e) { r = null; }
-    if (!r || !smiles) { $('verdict').innerHTML = '<span class="bad">The drawing is not read as a structure.</span>'; return; }
+    try { r = Recognize.recognize(pad.strokes, { nominal: 1.5, labels: [] }); smiles = r && r.scene.atoms.length ? Scene.canonical(R, r.scene) : null; } catch (e) { r = null; }
+    if (!r || !smiles) { record({ smiles: null, match: target ? false : null }); $('verdict').innerHTML = '<span class="bad">The drawing is not read as a structure.</span>'; return; }
     pad.mark(new Set([].concat(...r.labels.map((l) => l.ink || []))));
     const mol = R.get_mol(smiles);
     const molfile = mol.get_molblock(), hs = Export.hydrogensOf(mol.get_json());
@@ -318,15 +261,11 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     const read = r.labels.filter((l) => l.el && !l.sign).map((l) => l.el + (l.h ? 'H' + (l.h > 1 ? l.h : '') : ''));
     $('labels').textContent = 'Letters read: ' + (read.join(', ') || 'none') + '. Strokes taken as letters are shown in colour.' + (unsure ? ' Atoms not sure: ' + unsure + '.' : '');
     $('out').hidden = false;
+    const same = target ? smiles === Scene.canonicalSmiles(R, target.smiles) : null;
+    record({ smiles, match: same, unsure, letterStrokes: [].concat(...r.labels.map((l) => l.ink || [])),
+      labels: r.labels.map((l) => ({ el: l.el, q: l.q, h: l.h, sign: l.sign, unknown: l.unknown, ink: l.ink })) });
     if (!target) { $('verdict').textContent = 'Read.' + (unsure ? ' Some atoms are not sure.' : ''); return; }
-    const same = smiles === Scene.canonicalSmiles(R, target.smiles);
     $('verdict').innerHTML = same ? '<span class="ok">Read as the structure asked.</span>' : '<span class="bad">Read as another structure than the one asked.</span>';
-    // a drawing read as asked: its letters are right, and those read with the writer's letters join the templates
-    if (same) {
-      let added = 0;
-      for (const x of seenSymbols) if (x.el && SYMBOLS.includes(x.el)) { addLetter(x.el, x.s, true); added += 1; }
-      if (added) { save(); rebuild(); showLetters(); }
-    }
   });
 
   function download(name, text, type) {
@@ -341,7 +280,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   $('dl-smi').addEventListener('click', () => result && download('structure.smi', result.smiles + '\n', 'chemical/x-daylight-smiles'));
 
   nextStructure();
-  window.__draw = { pad, write, take, state: () => ({ target, result, letters: Object.fromEntries(SYMBOLS.map((el) => [el, count(el)])), difficult: Object.fromEntries(SYMBOLS.map((el) => [el, difficult(el)])), asked }) };
+  window.__draw = { pad, state: () => ({ target, result, tester, last, pending: pending.size }) };
 })();
 </script>
 </body>

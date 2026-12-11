@@ -140,7 +140,7 @@ node tools/letter_split.js       # people's letters: bonds and letter judged apa
 node tools/letter_reader.js      # letter reader made of people's letters, held-out measure (decision 142); --ways per number of strokes, --choose compares the variants on the letters to fit
 node tools/measure_draw.js       # draw.html offline: letter fixtures read whole with built-in shapes and with the writer's letters (decision 143); --n, --max, --learn
 node tools/make_structures.js <problems.json | archive.json.gz of the sites> ...   # data/draw_structures.json for draw.html
-node test/test_draw.js           # browser test of draw.html (npm run test:draw)
+node test/test_draw.js           # browser test of draw.html (npm run test:draw); page 0.6.0 records each reading in the Worker (decision 147), no letters step (decision 148)
 npm run agent -- --agent john0002 --date 2026-11-15   # one agent tester run; outputs in agent-runs/<date>/ (ignored)
 node tools/update_fixture.js     # the 14 real drawings read by the current recognizer; --write updates the fixture
 node tools/replay.js FILE --verbose   # an entries file saved from the page

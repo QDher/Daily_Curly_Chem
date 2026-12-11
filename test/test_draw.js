@@ -1,4 +1,4 @@
-// Browser test of draw.html (decision 143) with simulated pointer drags (Playwright, headless Chromium).
+// Browser test of draw.html (decisions 143, 147, 148) with simulated pointer drags (Playwright, headless Chromium).
 // Run: node test/test_draw.js [screenshot directory]. Needs rdkit/ (npm run setup). Last line "N/N passed".
 const http = require('http');
 const fs = require('fs');
@@ -12,7 +12,33 @@ const Export = require('../src/export.js');
 const { run } = require('../tools/measure_draw.js');
 const UNIT = 34;
 
+const crypto = require('crypto');
+const CODE = 'local-draw-code';
+const LABEL = crypto.createHash('sha256').update(CODE).digest('hex').slice(0, 8);
+const posts = []; // bodies received by the stand-in for the Worker
+let failPosts = false, withWorker = true, expect500 = false;
+
 const server = http.createServer((req, res) => {
+  const url = req.url.split('?')[0];
+  if (url === '/data/config.json') {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify({ worker: withWorker ? 'http://localhost:' + server.address().port : null, site: 'mechpilot' }));
+  }
+  if (url === '/data/testers.json') {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify({ sha256: [crypto.createHash('sha256').update(CODE).digest('hex')], short: [] }));
+  }
+  if (url === '/mech_entries' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      if (failPosts) { res.writeHead(500); return res.end(); }
+      posts.push(JSON.parse(body));
+      res.writeHead(201, { 'content-type': 'application/json' });
+      res.end('{}');
+    });
+    return;
+  }
   const file = path.join(rootDir, decodeURIComponent(req.url.split('?')[0]));
   if (!file.startsWith(rootDir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
@@ -43,16 +69,13 @@ async function drawIn(page, id, strokes, left, top) {
 (async () => {
   const initRDKit = require('@rdkit/rdkit');
   const R = await initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rdkit')), f) });
-  // a drawing of the fixtures that the built-in letter shapes do not read and the writer's five letters do
+  // drawings of the fixtures that the recognizer reads as the structure asked. The strokes are drawn with the mouse,
+  // whose points fall on whole pixels, so a drawing at the limit can be read otherwise on the page: the test takes the
+  // first of these drawings that the page reads as asked.
   const rows = run(R, { n: 5, max: 0.19, learn: false });
-  const pick = rows.find((r) => r.w === 'w2' && r.el === 'Cl' && !r.h && !r.builtin && r.own);
-  const letters = JSON.parse(fs.readFileSync(path.join(rootDir, 'test', 'fixtures', pick.file), 'utf8')).letters;
-  const drawing = letters.find((e) => e.n === pick.n);
-  const five = [];
-  for (const f of ['letters_2026-12-08.json', 'letters_2026-12-10b.json']) for (const e of JSON.parse(fs.readFileSync(path.join(rootDir, 'test', 'fixtures', f), 'utf8')).letters) {
-    if (e.element === 'Cl' && five.length < 5) five.push(e.strokes.slice(e.letter.start, e.letter.start + e.letter.length));
-  }
-  const want = Scene.canonicalSmiles(R, drawing.target);
+  const picks = rows.filter((r) => r.builtin && !r.h).slice(0, 8);
+  const fixture = (r) => JSON.parse(fs.readFileSync(path.join(rootDir, 'test', 'fixtures', r.file), 'utf8')).letters.find((e) => e.n === r.n);
+  let drawing = fixture(picks[0]), want = Scene.canonicalSmiles(R, drawing.target);
 
   await new Promise((r) => server.listen(0, r));
   const url = 'http://localhost:' + server.address().port + '/draw.html';
@@ -60,7 +83,7 @@ async function drawIn(page, id, strokes, left, top) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 1400 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !(expect500 && /status of 500/.test(m.text()))) errors.push(m.text()); });
   const state = () => page.evaluate(() => window.__draw.state());
   const ready = () => page.waitForFunction(() => window.__draw && document.querySelector('#target svg, #target:not(:empty)'));
 
@@ -69,85 +92,93 @@ async function drawIn(page, id, strokes, left, top) {
     await ready();
     const s = await state();
     if (!s.target || !s.target.smiles) throw new Error('no structure');
+    eq(s.tester, null, 'no tester without a code');
+    eq(await page.locator('#gate').isVisible(), true, 'field for the tester code');
+    eq((await page.locator('#rec-note').textContent()).includes('Nothing is recorded'), true, 'nothing recorded without a code');
     eq(await page.locator('#target svg').count(), 1, 'picture of the structure');
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
 
-  await test('free drawing with the built-in letter shapes: the drawing of the fixture is read, not as the structure asked', async () => {
+  await test('no letters step; a free drawing is read as the structure of the fixture; files for ChemDraw, molfile, SMILES; without a code nothing is sent', async () => {
+    eq(await page.locator('#enrol, #write, #symbols').count(), 0, 'letters step');
     await page.selectOption('#size', 'free');
-    await drawIn(page, 'pad', drawing.strokes, 60, 60);
-    await page.click('#go');
-    const s = await state();
-    if (s.result && s.result.smiles === want) throw new Error('read as asked without the writer\'s letters');
-  });
-
-  await test('a symbol read from its first letter by the built-in shapes is asked once; one that is not read is asked five times', async () => {
-    // an O written as a ring is read: one letter, then the next symbol is asked
-    const ring = [[]]; for (let k = 0; k <= 24; k++) ring[0].push([0.35 * Math.cos(k * Math.PI / 12), 0.4 * Math.sin(k * Math.PI / 12)]);
-    await page.click('#symbols button:has-text("O")');
-    await drawIn(page, 'write', ring, 90, 70);
-    await page.waitForTimeout(1100);
-    let s = await state();
-    eq(s.letters.O, 1, 'letters of O');
-    eq(s.difficult.O, false, 'O read with the built-in shapes');
-    if (s.asked === 'O') throw new Error('O asked again');
-    // a scribble written for Br is not read as Br: five letters are asked
-    await page.click('#symbols button:has-text("Br")');
-    await drawIn(page, 'write', [[[0, 0], [0.5, 0.1], [0, 0.2], [0.5, 0.3], [0, 0.4], [0.5, 0.5]]], 90, 70);
-    await page.waitForTimeout(1100);
-    s = await state();
-    eq(s.difficult.Br, true, 'Br not read with the built-in shapes');
-    eq(s.asked, 'Br', 'Br asked again');
-    eq((await page.locator('#askn').textContent()).includes('1 of 5'), true, 'count of the letters asked');
-  });
-
-  await test('five letters written for Cl are kept in the browser and counted', async () => {
-    for (const l of five) { await page.click('#symbols button:has-text("Cl")'); await drawIn(page, 'write', l, 90, 70); await page.waitForTimeout(1100); }
-    eq((await state()).letters.Cl, 5, 'letters of Cl');
-    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('curlydraw:letters')).Cl.length);
-    eq(kept, 5, 'letters kept');
-  });
-
-  await test('with the writer\'s letters the same drawing is read as the structure of the fixture; files for ChemDraw, molfile, SMILES', async () => {
-    await page.click('#clear');
-    await drawIn(page, 'pad', drawing.strokes, 60, 60);
-    await page.click('#go');
-    const s = await state();
+    let s = null;
+    for (const r of picks) {
+      drawing = fixture(r); want = Scene.canonicalSmiles(R, drawing.target);
+      await page.click('#clear');
+      await drawIn(page, 'pad', drawing.strokes, 60, 60);
+      await page.click('#go');
+      s = await state();
+      if (s.result && s.result.smiles === want) break;
+    }
     eq(s.result && s.result.smiles, want, 'SMILES read');
     if (!/V2000/.test(s.result.molfile)) throw new Error('no molfile');
-    if (!/<CDXML[\s\S]*Element="17"[\s\S]*<\/CDXML>/.test(s.result.cdxml)) throw new Error('no chlorine in the CDXML');
+    if (!/<CDXML[\s\S]*<\/CDXML>/.test(s.result.cdxml)) throw new Error('no CDXML');
     eq(Export.parseMolfile(s.result.molfile).atoms.length, (s.result.cdxml.match(/<n /g) || []).length, 'atoms of the CDXML');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#dl-cdxml')]);
     eq(dl.suggestedFilename(), 'structure.cdxml', 'file name');
-    if (shots) await page.screenshot({ path: path.join(shots, 'draw.png'), fullPage: true });
+    eq(await page.locator('#wrong').isVisible(), false, 'no button when nothing is recorded');
+    await page.waitForTimeout(200);
+    eq(posts.length, 0, 'entries sent without a tester code');
   });
 
-  await test('iodine is asked with serifs: a single line is refused, an I with two bars is taken', async () => {
-    await page.click('#symbols button:has-text("I")');
-    eq((await page.locator('#hint').textContent()).includes('serifs'), true, 'hint for I');
-    await drawIn(page, 'write', [[[0, 0], [0, 0.5], [0, 1]]], 110, 70);
-    await page.waitForTimeout(1100);
-    eq((await state()).letters.I, 0, 'a single line is not a letter of I');
-    eq((await page.locator('#hint').textContent()).includes('single line'), true, 'the refusal is said');
-    await drawIn(page, 'write', [[[0.2, 0], [0.2, 0.5], [0.2, 1]], [[0, 0], [0.2, 0], [0.4, 0]], [[0, 1], [0.2, 1], [0.4, 1]]], 110, 70);
-    await page.waitForTimeout(1100);
-    eq((await state()).letters.I, 1, 'an I with serifs is taken');
-    await page.click('#symbols button:has-text("Cl")');
-    eq(await page.locator('#hint').textContent(), '', 'no hint for another symbol');
+  await test('with a tester code each reading is recorded: structure asked, strokes, reading; the button marks a reading as incorrect', async () => {
+    await page.fill('#code', 'wrong-code');
+    await page.click('#code-go');
+    eq((await state()).tester, null, 'a wrong code is refused');
+    await page.fill('#code', CODE);
+    await page.click('#code-go');
+    eq((await state()).tester, LABEL, 'tester label');
+    eq(await page.locator('#gate').isVisible(), false, 'code field hidden');
+    eq(await page.locator('#wrong').isVisible(), false, 'no button before a reading');
+    await page.click('#clear');
+    await drawIn(page, 'pad', drawing.strokes, 60, 60);
+    failPosts = true; expect500 = true;
+    await page.click('#go');
+    await page.waitForFunction(() => /Not recorded yet/.test(document.getElementById('rec-state').textContent));
+    failPosts = false;
+    await page.click('#go');
+    await page.waitForFunction(() => document.getElementById('rec-state').textContent === 'Recorded.');
+    eq(posts.length, 2, 'entries stored (the one that failed is sent again)');
+    const b = posts[1];
+    eq([b.site, b.visitor, b.kind, b.task].join(' '), 'mechpilot ' + LABEL + ' drawing draw', 'row');
+    if (!/^[0-9a-f-]{36}$/.test(b.session)) throw new Error('session ' + b.session);
+    eq(posts[0].seq + ' ' + posts[1].seq, '0 1', 'entry numbers');
+    eq(b.payload.page, 'draw', 'page of the entry');
+    eq(b.payload.asked, null, 'free drawing: nothing asked');
+    eq(b.payload.strokes.length, drawing.strokes.length, 'strokes');
+    eq(Object.keys(b.payload.strokes[0]).sort().join(','), 'pointerType,points', 'stroke fields (no timing, no pressure)');
+    eq(typeof b.payload.read.smiles, 'string', 'reading');
+    eq(b.payload.read.match, null, 'free drawing: no comparison');
+    eq(b.payload.target, undefined, 'no field of the test page');
+    eq(await page.locator('#wrong').isVisible(), true, 'button after a reading');
+    await page.click('#wrong');
+    await page.waitForFunction(() => document.getElementById('wrong').getAttribute('aria-pressed') === 'true');
+    await page.waitForTimeout(200);
+    eq(posts.length, 3, 'the entry is stored again');
+    eq(posts[2].seq + ' ' + posts[2].payload.flagged, '1 wrong', 'same entry, flagged');
+    await page.click('#wrong');
+    await page.waitForTimeout(200);
+    eq(posts[3].seq + ' ' + posts[3].payload.flagged, '1 undefined', 'the mark is taken back');
+    await page.click('#clear');
+    eq(await page.locator('#wrong').isVisible(), false, 'no button once the drawing is cleared');
   });
 
-  await test('the letters stay after a reload; a structure asked that is drawn and read as asked adds its letter', async () => {
-    await page.reload();
-    await ready();
-    eq((await state()).letters.Cl, 5, 'letters of Cl after a reload');
-    // the structure asked is set to the one of the fixture drawing through the list the page loaded
+  await test('a structure asked that is drawn: the structure asked, the reading and the comparison are recorded; the code stays after a reload; no letter is kept', async () => {
+    // the structure asked is set to the one of the fixture drawing through the list the page loads
     await page.route('**/data/draw_structures.json', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ structures: [{ smiles: want, atoms: 5 }, { smiles: want, atoms: 5 }] }) }));
     await page.reload();
     await ready();
+    eq((await state()).tester, LABEL, 'the code is kept after a reload');
     await drawIn(page, 'pad', drawing.strokes, 60, 60);
     await page.click('#go');
     eq((await page.locator('#verdict').textContent()).trim(), 'Read as the structure asked.', 'verdict');
-    eq((await state()).letters.Cl, 6, 'letters of Cl after a drawing read as asked');
+    await page.waitForFunction(() => document.getElementById('rec-state').textContent === 'Recorded.');
+    const lastPost = posts[posts.length - 1];
+    eq(lastPost.payload.asked.smiles + ' ' + lastPost.payload.read.smiles + ' ' + lastPost.payload.read.match, want + ' ' + want + ' true', 'structure asked, reading, comparison');
+    eq(Object.keys(lastPost.payload.versions).sort().join(','), 'draw,recognize', 'versions of the entry');
+    eq(await page.evaluate(() => localStorage.getItem('curlydraw:letters')), null, 'letters kept in the browser');
+    if (shots) await page.screenshot({ path: path.join(shots, 'draw.png'), fullPage: true });
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
 

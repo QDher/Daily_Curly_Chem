@@ -51,7 +51,8 @@ async function replay(doc, verbose) {
   const failures = [];
   entriesOf(doc).forEach((e, i) => {
     // a summary kept by the page for an entry the database has (`trimmed`, page 0.19.1) holds no strokes
-    if (!e || e.trimmed || (e.kind !== 'arrows' && e.kind !== 'drawing')) { count.other += 1; return; }
+    // entries of draw.html (page: 'draw', decision 147) are not entries of the test page: left aside
+    if (!e || e.trimmed || e.page === 'draw' || (e.kind !== 'arrows' && e.kind !== 'drawing')) { count.other += 1; return; }
     const v = e.versions || {};
     const same = e.kind === 'arrows' ? v.arrows === Arrows.VERSION && v.readings === Readings.VERSION : v.recognize === Recognize.VERSION;
     if (!same) { count.version += 1; return; }

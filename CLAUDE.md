@@ -78,18 +78,25 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   to fit, the others held out). It is not part of the page. A variant (`P`) is chosen on the letters to fit only
   (`--choose`), never on the held-out letters; a change raises its `VERSION` and the figures of
   `docs/PLAN_LETTERS.md` and of the test in `test/test_tasks.js` are updated from `node tools/letter_reader.js`.
-- Drawing page (decision 143): `draw.html`, option 1 of the user's five options (structure drawn by hand to SMILES,
+- Drawing page (decisions 143, 147, 148): `draw.html`, option 1 of the user's five options (structure drawn by hand to SMILES,
   molfile, CDXML; then arrows, the sites, schemes, 3D). Independent of `index.html`, of the daily sets and of the test
-  run: it sends nothing and records no entry; do not link it from the test page. The user's letters (one per symbol as a test, 5 for a
-  symbol the built-in shapes do not read from it, decision 146; H included; kept in the browser) read the symbol of a label through the option `symbol` of `Recognize.recognize`
-  (`src/letters.js`); hydrogens and charges stay with the recognizer and the valence. Structures to draw:
-  `data/draw_structures.json` (`tools/make_structures.js`, from the problems of the two sites; never by hand). After a
-  change of the page, of `src/letters.js`, `src/export.js` or of the recognizer: `npm run test:draw` (N/N passed) and
-  `node tools/measure_draw.js --adaptive` (report read, gained, lost); a change of what the page shows raises its `PAGE`.
+  run; do not link it from the test page. From page 0.5.0 (decision 147) each press of "Read drawing" is stored in the
+  Worker `curly-entries` (kind `drawing`, task `draw`, payload `page: "draw"`, `asked`, `strokes` with points and pointer
+  type only, `read`; `flagged: "wrong"` when the person presses "Click if reading incorrect"), under the tester label
+  (code of the test page kept in the browser, a link `#t=CODE`, or the field of the page); without a valid code nothing
+  is sent. These entries are not entries of the test run: `tools/replay.js` leaves them aside; do not count them with
+  the entries of the test page. From page 0.6.0 (decision 148) the page has no letters step: the drawing is read by the
+  recognizer alone; `src/letters.js`, the option `symbol` of `Recognize.recognize` and `tools/measure_draw.js` are kept
+  for the calibration, which is done from the recorded entries, periodically and only when the user starts it (do not
+  change the letter calibration or add it to the page before). Plan of the personal letter profile:
+  `docs/PLAN_LETTERS.md`, last section. Structures to draw: `data/draw_structures.json` (`tools/make_structures.js`,
+  from the problems of the two sites; never by hand). After a change of the page, `src/export.js` or the recognizer:
+  `npm run test:draw` (N/N passed); a change of what the page shows or records raises its `PAGE`.
   Its pictures show every hydrogen of an atom other than carbon as H with its bond, so that the user draws them
   (decision 145, `Export.withHydrogens`); the files keep hydrogens implied.
-  Iodine is written with serifs on this page (decision 144): the letters step refuses a single line for I. This is
-  an instruction of this page only; in the test run and the fixtures every way of writing stays a form (decision 136).
+  Iodine is written with serifs on this page (decision 144): the page says so above the drawing (the refusal of a
+  single line went with the letters step). This is an instruction of this page only; in the test run and the fixtures
+  every way of writing stays a form (decision 136).
 - Verified problems (decisions 128 and 129): a problem of the sites counts as verified when at least 3 visitors found
   its product without showing the answer and no remark says the problem is wrong. The sites apply the rule themselves
   (`src/verified.py` and step 3d of their scheduled tasks, from 2026-12-06): `verified` and

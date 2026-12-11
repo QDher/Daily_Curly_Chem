@@ -430,3 +430,53 @@ Open: whether the target of 40 letters per symbol and tester is also asked per w
 
 The page and the recognizer are not changed by steps a to c. Thresholds are never tuned on the synthetic benchmark
 or on template letters. Agent outputs are never committed; tester labels and remarks never enter the repository.
+
+## Personal letter profile (plan of 2026-12-11, decision 148; nothing built)
+
+Goal of the user: no letters step. A person draws structures; a drawing read wrong is corrected by the person and
+submitted; the corrections calibrate a letter profile of that person, which follows the person across devices.
+
+Steps, each with the decision it needs:
+
+1. Record (done, decision 147). Each reading: structure asked, strokes, reading, mark "incorrect".
+2. Calibration started by hand (next; decision of the user when). From the export of the entries: for a drawing whose
+   structure is known (the structure asked, when the person did not mark the reading as incorrect or the reading
+   matches), find which strokes are which atom label (search of `tools/letter_split.js`, extended to several atoms other
+   than carbon) and keep each letter as a template of its symbol. Measure as in decision 142: first letters to fit,
+   later drawings held out; report read, gained, lost against the recognizer alone. Decision: threshold of drawings
+   per person before a profile is used.
+3. Correction on the page. After a reading, the person taps an atom of the structure read and picks the symbol, or
+   redraws a letter; "submit" stores the corrected structure with the entry. A corrected structure is the label of the
+   drawing. Decision: whether an uncorrected reading that the person did not mark counts as right (it does on the
+   drawings of a structure asked that match; on free drawings it is a weaker label).
+4. Profile. Per person and symbol at most about 30 templates (32 points each, about 40 kB as JSON for 12 symbols); the
+   oldest learned ones leave first, every way of writing kept (decision 136). The reader is the nearest-template reader
+   of `src/letters.js`: it runs in the browser in a few milliseconds per label. The profile is updated in the browser
+   after each drawing known to be right and saved to the store.
+5. Login. The profile is stored under an account so that it is the same on a tablet and a computer. For the present
+   testers the tester code is enough (label = key of the profile). For the public: sign-in by e-mail link or by an
+   existing account (Google, GitHub) handled by a Worker; the store keeps an account id, never the handwriting under a
+   name. Decision: which sign-in; consent text and a way to erase one's profile and strokes (handwriting is personal
+   data).
+6. Shared reader. Letters of all people who agreed train the shared shapes offline (a session or the cluster), at
+   intervals; the result is a static file of the page. A new person starts from the shared reader and the profile
+   takes over as letters arrive.
+
+Is a server with machine learning needed? No, for this design: reading and the update of a profile run in the browser;
+the cloud part stores entries and profiles (Worker, D1 for rows, R2 for strokes when the volume grows). A learned
+model in place of templates (path 3 of decision 138) would be trained offline and still run in the browser; a GPU
+server is needed only for a model too large for a browser, which is not planned.
+
+Size and cost (orders of magnitude; Cloudflare prices to be checked when the step is decided):
+
+| Users | Entries a day (30 drawings each, about 40 kB) | Storage a year | Store | Cost |
+|---|---|---|---|---|
+| 5 | 150, 6 MB | 2 GB | D1 as now | free tier |
+| 100 | 3,000, 120 MB | 44 GB | strokes in R2, rows and profiles in D1 | about 5 USD a month (Workers paid plan) plus under 1 USD a month of storage in the first year |
+| 1,000 | 30,000, 1.2 GB | 440 GB | the same; strokes compressed (about 5 times smaller) or only letters kept after calibration | 5 USD a month plus about 1 to 7 USD a month of storage, growing with the data kept |
+
+Requests are far below the limits at every size (30,000 writes a day against 100,000 requests a day of the free plan).
+What grows is storage: a D1 database is limited in size, so whole drawings move to R2 from about 100 users, or only
+the letters cut out of them are kept. Work, not hosting, is the main cost: sign-in, consent and erasure, the
+correction interface, and the search that assigns strokes to atoms on drawings with several labels.
+
