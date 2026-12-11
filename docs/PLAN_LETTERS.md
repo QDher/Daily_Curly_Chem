@@ -495,3 +495,23 @@ grouped with a neighbouring stroke, mostly an N in three strokes at the meeting 
 with a wrong hydrogen or charge (3); charged nitrogen (5); others (4). These need a change of the grouping of strokes in the recognizer, with its acceptance rule
 (decision 92), or the search of the split tool on the page.
 
+## Grouping of strokes: two offline trials (2026-12-11, decision 151)
+
+On the 46 recorded drawings; scripts and commands in `tools/proto_grouping/`.
+
+| Reader | Read as asked (46) | Gained | Lost |
+|---|---|---|---|
+| page 0.8.0 (base) | 26 | - | - |
+| A: classifier of strokes, then templates | 20 | 2 | 8 |
+| B: search over groups of strokes | 31 | 5 | 0 |
+| B with the classifier as a prior | 29 | 4 | 1 |
+| one of the readings tried by B is the structure asked | 36 | - | - |
+
+A sorts the strokes of the letter fixtures no better than the rules of the recognizer (96 % and 92 % of strokes across
+writers against 97 % and 94 %); its errors come from hydrogens drawn with their bond and from two letters close to each
+other, which the fixtures (one atom other than carbon) do not hold. B gains the N in three strokes at a meeting point of
+bonds and two charged nitrogens. Still not read with B (15): O-H read with a wrong hydrogen or charge, N in three
+strokes when the search prefers another valid structure (5 drawings where the right reading was tried and not chosen),
+and drawings where no reading tried is right (10). Next, if B is taken further: a better choice between the readings
+(the 5 lost at the choice), and new recorded drawings as a held-out measure.
+
