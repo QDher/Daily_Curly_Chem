@@ -46,7 +46,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 
 <section class="panel" id="enrol">
   <h2>1. Your letters</h2>
-  <p class="muted">Write each symbol <span id="need"></span> times, as you write it in a structure. A letter is taken when the pen rests for a moment. A hydrogen on an atom other than carbon is drawn as its own H with a bond (O–H, N–H), as the structure to draw shows it; write H here alone. Iodine is written with serifs (a bar at the top and at the bottom), here and in a structure, so that it is not taken for a bond.</p>
+  <p class="muted">Write each symbol once, as you write it in a structure. A symbol that the page does not read from that letter is asked <span id="need"></span> times, so that it is read from your own letters. A letter is taken when the pen rests for a moment. A hydrogen on an atom other than carbon is drawn as its own H with a bond (O–H, N–H), as the structure to draw shows it; write H here alone. Iodine is written with serifs (a bar at the top and at the bottom), here and in a structure, so that it is not taken for a bond.</p>
   <div class="row" id="symbols"></div>
   <div class="pair">
     <div style="flex: 0 0 240px">
@@ -109,10 +109,10 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.3.0';
+  const PAGE = '0.4.0';
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
   const SYMBOLS = ['O', 'N', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'B', 'Si', 'C', 'H'];
-  const NEED = 5;             // letters asked per symbol
+  const NEED = 5;             // letters asked for a symbol that the built-in shapes do not read; 1 for the others (decision 146)
   const KEEP = 30;            // letters kept per symbol at most (the oldest learned ones go first)
   const MAX_D = 0.19;         // a letter farther than this from every template is left to the built-in reading
   const REST = 900;           // ms without a stroke: the letter is taken
@@ -183,7 +183,23 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   }
 
   // ---- 1. letters ----
-  let asked = SYMBOLS.find((el) => count(el) < NEED) || SYMBOLS[0];
+  // The first letter of a symbol is a test: when the built-in shapes of the recognizer read it as the symbol, no more
+  // is asked; when they do not, the symbol is difficult for this writer and NEED letters are asked (decision 146).
+  const builtin = (el, l) => {
+    try { const r = Recognize.readLabel(l.s.map((st) => st.map((q) => ({ x: q[0], y: q[1] })))); return !!r && r.el === el && !r.unknown && !r.q; } catch (e) { return false; }
+  };
+  const tests = {};
+  const difficult = (el) => {
+    const first = (mine[el] || []).find((l) => !l.learned);
+    if (!first) return null;
+    const k = JSON.stringify(first.s);
+    if (!tests[el] || tests[el].k !== k) tests[el] = { k, hard: !builtin(el, first) };
+    return tests[el].hard;
+  };
+  const need = (el) => (difficult(el) ? NEED : 1);
+  const written = (el) => (mine[el] || []).filter((l) => !l.learned).length;
+  const lacks = (el) => written(el) < need(el);
+  let asked = SYMBOLS.find(lacks) || SYMBOLS[0];
   let timer = null;
   const history = [];
   const write = surface($('write'), () => { clearTimeout(timer); timer = setTimeout(take, REST); });
@@ -203,7 +219,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     addLetter(asked, Letters.fromPoints(write.strokes), false);
     history.push(asked);
     write.clear(); save(); rebuild();
-    if (count(asked) >= NEED) asked = SYMBOLS.find((el) => count(el) < NEED) || asked;
+    if (!lacks(asked)) asked = SYMBOLS.find(lacks) || asked;
     showLetters();
   }
   function showLetters(refused) {
@@ -213,7 +229,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
       const b = document.createElement('button');
       b.setAttribute('aria-pressed', String(el === asked));
       b.textContent = el;
-      const n = document.createElement('span'); n.className = 'n'; n.textContent = count(el);
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = written(el) + (difficult(el) ? '/' + NEED : '');
       b.appendChild(n);
       b.addEventListener('click', () => { asked = el; write.clear(); showLetters(); });
       box.appendChild(b);
@@ -221,10 +237,11 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     $('ask').textContent = asked;
     $('hint').textContent = refused || (asked === 'I' ? 'Write I with serifs: a bar at the top and at the bottom.' : '');
     $('hint').className = refused ? 'bad' : 'muted';
-    $('askn').textContent = '(' + count(asked) + ' written)';
-    const missing = SYMBOLS.filter((el) => count(el) < NEED);
+    const d = difficult(asked);
+    $('askn').textContent = d === null ? '(once, as a test)' : d ? '(' + written(asked) + ' of ' + NEED + ': not read with the built-in shapes)' : '(read with the built-in shapes: no more needed)';
+    const missing = SYMBOLS.filter(lacks);
     const learned = SYMBOLS.reduce((s, el) => s + (mine[el] || []).filter((l) => l.learned).length, 0);
-    $('enrol-state').textContent = (missing.length ? 'Still to write: ' + missing.map((el) => el + ' ' + (NEED - count(el))).join(', ') + '. A symbol without letters is read with the built-in shapes.' : 'All symbols written.') +
+    $('enrol-state').textContent = (missing.length ? 'Still to write: ' + missing.map((el) => el + ' ' + (need(el) - written(el))).join(', ') + '.' : 'All symbols written.') + (SYMBOLS.some((el) => difficult(el)) ? ' Asked ' + NEED + ' times: ' + SYMBOLS.filter((el) => difficult(el)).join(', ') + '.' : '') +
       (learned ? ' Letters added from drawings read as asked: ' + learned + '.' : '');
   }
   $('undo-letter').addEventListener('click', () => {
@@ -324,7 +341,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   $('dl-smi').addEventListener('click', () => result && download('structure.smi', result.smiles + '\n', 'chemical/x-daylight-smiles'));
 
   nextStructure();
-  window.__draw = { pad, write, take, state: () => ({ target, result, letters: Object.fromEntries(SYMBOLS.map((el) => [el, count(el)])) }) };
+  window.__draw = { pad, write, take, state: () => ({ target, result, letters: Object.fromEntries(SYMBOLS.map((el) => [el, count(el)])), difficult: Object.fromEntries(SYMBOLS.map((el) => [el, difficult(el)])), asked }) };
 })();
 </script>
 </body>

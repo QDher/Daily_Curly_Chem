@@ -81,9 +81,28 @@ async function drawIn(page, id, strokes, left, top) {
     if (s.result && s.result.smiles === want) throw new Error('read as asked without the writer\'s letters');
   });
 
+  await test('a symbol read from its first letter by the built-in shapes is asked once; one that is not read is asked five times', async () => {
+    // an O written as a ring is read: one letter, then the next symbol is asked
+    const ring = [[]]; for (let k = 0; k <= 24; k++) ring[0].push([0.35 * Math.cos(k * Math.PI / 12), 0.4 * Math.sin(k * Math.PI / 12)]);
+    await page.click('#symbols button:has-text("O")');
+    await drawIn(page, 'write', ring, 90, 70);
+    await page.waitForTimeout(1100);
+    let s = await state();
+    eq(s.letters.O, 1, 'letters of O');
+    eq(s.difficult.O, false, 'O read with the built-in shapes');
+    if (s.asked === 'O') throw new Error('O asked again');
+    // a scribble written for Br is not read as Br: five letters are asked
+    await page.click('#symbols button:has-text("Br")');
+    await drawIn(page, 'write', [[[0, 0], [0.5, 0.1], [0, 0.2], [0.5, 0.3], [0, 0.4], [0.5, 0.5]]], 90, 70);
+    await page.waitForTimeout(1100);
+    s = await state();
+    eq(s.difficult.Br, true, 'Br not read with the built-in shapes');
+    eq(s.asked, 'Br', 'Br asked again');
+    eq((await page.locator('#askn').textContent()).includes('1 of 5'), true, 'count of the letters asked');
+  });
+
   await test('five letters written for Cl are kept in the browser and counted', async () => {
-    await page.click('#symbols button:has-text("Cl")');
-    for (const l of five) { await drawIn(page, 'write', l, 90, 70); await page.waitForTimeout(1100); }
+    for (const l of five) { await page.click('#symbols button:has-text("Cl")'); await drawIn(page, 'write', l, 90, 70); await page.waitForTimeout(1100); }
     eq((await state()).letters.Cl, 5, 'letters of Cl');
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('curlydraw:letters')).Cl.length);
     eq(kept, 5, 'letters kept');
