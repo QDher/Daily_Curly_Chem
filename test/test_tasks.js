@@ -187,6 +187,35 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
     for (const x of t.templates) if (x.pts.length < 8 || x.pts.some((q) => q.length !== 4)) throw new Error('template of ' + x.el);
   });
 
+  test('charges written in a circle (writing rule 1, decision 152): a circled plus or minus is found and read as the charge of the nearest atom; an empty circle is not a sign', () => {
+    const fs = require('fs');
+    const Letters = require('../src/letters.js');
+    const Recognize = require('../src/recognize.js');
+    const e = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'draw_2026-12-11.json'), 'utf8')).entries.find((x) => x.n === 14);
+    const st = e.strokes.map((s) => s.map((p) => ({ x: p[0], y: p[1] })));
+    const opt = { nominal: 1.5, labels: [] };
+    const r0 = Recognize.recognize(st, opt), L = r0.L;
+    const pts = [].concat(...r0.labels.find((l) => l.el === 'N').ink.map((i) => st[i]));
+    const cx = (Math.max(...pts.map((p) => p.x)) + Math.min(...pts.map((p) => p.x))) / 2, cy = (Math.max(...pts.map((p) => p.y)) + Math.min(...pts.map((p) => p.y))) / 2;
+    const occupied = (x, y) => st.some((t) => t.some((p) => Math.hypot(p.x - x, p.y - y) < 0.2 * L));
+    let x = 0, y = 0;
+    for (let k = 0; k < 16; k++) { x = cx + 0.4 * L * Math.cos(k * Math.PI / 8); y = cy + 0.4 * L * Math.sin(k * Math.PI / 8); if (!occupied(x, y)) break; }
+    const circle = []; for (let k = 0; k <= 30; k++) circle.push({ x: x + 0.11 * L * Math.cos(k * Math.PI / 15), y: y + 0.11 * L * Math.sin(k * Math.PI / 15) });
+    const a = 0.07 * L, bar = [{ x: x - a, y }, { x, y: y + 0.01 }, { x: x + a, y }], post = [{ x, y: y - a }, { x: x + 0.01, y }, { x, y: y + a }];
+    const n = st.length;
+    const plus = Letters.readDrawing(Recognize, st.concat([circle, bar, post]), opt);
+    eq(JSON.stringify(plus.circled), JSON.stringify([{ q: 1, idx: [n, n + 1, n + 2] }]), 'circled plus');
+    eq(plus.scene.atoms.filter((t) => t.q === 1 && t.el === 'N').length, 1, 'N with the charge +1');
+    eq(JSON.stringify(Letters.readDrawing(Recognize, st.concat([bar, post, circle]), opt).circled), JSON.stringify([{ q: 1, idx: [n + 2, n, n + 1] }]), 'plus written before its circle');
+    eq(JSON.stringify(Letters.circled(st.concat([circle, bar]), L).map((g) => g.q)), '[-1]', 'circled minus');
+    eq(Letters.circled(st.concat([circle]), L).length, 0, 'empty circle');
+    eq(Letters.readDrawing(Recognize, st, opt).circled.length, 0, 'drawing without a circle');
+    const all = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'draw_2026-12-11.json'), 'utf8')).entries;
+    let found = 0;
+    for (const d of all) { const s2 = d.strokes.map((s) => s.map((p) => ({ x: p[0], y: p[1] }))); let l = 1.5; try { l = Recognize.recognize(s2, opt).L || 1.5; } catch (err) { /* keep */ } found += Letters.circled(s2, l).length; }
+    eq(found, 0, 'circled signs found in the recorded drawings of 2026-12-11, which hold none');
+  });
+
   test('letter reader made of people\'s letters (tools/letter_reader.js): every way of writing is a template; held-out letters', () => {
     const LR = require('../tools/letter_reader.js');
     const sq = [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]], bar = [[[0, 0], [0, 1]]], bar3 = [[[0, 0], [0, 1]], [[-0.2, 0], [0.2, 0]], [[-0.2, 1], [0.2, 1]]];

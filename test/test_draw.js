@@ -186,7 +186,7 @@ async function drawIn(page, id, strokes, left, top) {
     await page.waitForFunction(() => document.getElementById('rec-state').textContent === 'Recorded.');
     const lastPost = posts[posts.length - 1];
     eq(lastPost.payload.asked.smiles + ' ' + lastPost.payload.read.smiles + ' ' + lastPost.payload.read.match, want + ' ' + want + ' true', 'structure asked, reading, comparison');
-    eq(Object.keys(lastPost.payload.versions).sort().join(','), 'draw,letters,recognize,templates', 'versions of the entry');
+    eq(Object.keys(lastPost.payload.versions).sort().join(','), 'draw,letters,recognize,rules,templates', 'versions of the entry');
     if (!(lastPost.payload.versions.templates > 500)) throw new Error('letter templates not loaded: ' + lastPost.payload.versions.templates);
     eq(await page.evaluate(() => localStorage.getItem('curlydraw:letters')), null, 'letters kept in the browser');
     if (shots) await page.screenshot({ path: path.join(shots, 'draw.png'), fullPage: true });
@@ -200,6 +200,37 @@ async function drawIn(page, id, strokes, left, top) {
     await page.click('#go');
     const s = await state();
     eq(s.result && s.result.smiles, Scene.canonicalSmiles(R, e.asked), 'SMILES read');
+    eq(errors.length, 0, 'page errors ' + errors.join('; '));
+  });
+
+  await test('writing rules: the list is shown and its version recorded; a plus in a circle beside the N gives the charged atom', async () => {
+    eq(await page.locator('#rules li').count(), 4, 'rules shown');
+    const e = JSON.parse(fs.readFileSync(path.join(rootDir, 'test', 'fixtures', 'draw_2026-12-11.json'), 'utf8')).entries.find((x) => x.n === 14);
+    await page.click('#clear');
+    await drawIn(page, 'pad', e.strokes, 60, 120);
+    await page.click('#go');
+    eq((await state()).result.smiles, 'CC(C)=N', 'reading without a sign');
+    // a free place beside the N, found from the strokes on the page
+    const spot = await page.evaluate(() => {
+      const st = window.__draw.pad.strokes, lab = window.__draw.state().last.read.labels.find((l) => l.el === 'N');
+      const pts = [].concat(...lab.ink.map((i) => st[i]));
+      const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+      for (let k = 0; k < 16; k++) { const x = cx + 1.25 * Math.cos(k * Math.PI / 8), y = cy + 1.25 * Math.sin(k * Math.PI / 8); if (!st.some((t) => t.some((p) => Math.hypot(p.x - x, p.y - y) < 0.65))) return { x, y }; }
+      return null;
+    });
+    if (!spot) throw new Error('no free place beside the N');
+    const box = await page.locator('#pad').boundingBox();
+    const px = (x, y) => [box.x + x * UNIT, box.y + y * UNIT];
+    const drag = async (pts) => { await page.mouse.move(...px(...pts[0])); await page.mouse.down(); for (const p of pts.slice(1)) await page.mouse.move(...px(...p)); await page.mouse.up(); };
+    const ring = []; for (let k = 0; k <= 30; k++) ring.push([spot.x + 0.35 * Math.cos(k * Math.PI / 15), spot.y + 0.35 * Math.sin(k * Math.PI / 15)]);
+    await drag(ring);
+    await drag([[spot.x - 0.22, spot.y], [spot.x, spot.y], [spot.x + 0.22, spot.y]]);
+    await drag([[spot.x, spot.y - 0.22], [spot.x, spot.y], [spot.x, spot.y + 0.22]]);
+    await page.click('#go');
+    const s = await state();
+    eq(s.result && s.result.smiles, 'CC(C)=[NH2+]', 'reading with the circled plus');
+    eq(s.last.read.circled.length + ' ' + s.last.read.circled[0].q, '1 1', 'circled sign recorded');
+    eq(s.last.versions.rules, 1, 'version of the rules recorded');
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
 

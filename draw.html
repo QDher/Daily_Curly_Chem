@@ -16,6 +16,7 @@ main { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
 h1 { font-size: 1.35rem; margin: 0 0 2px; }
 h2 { font-size: 1rem; margin: 0 0 8px; }
 p { margin: 6px 0; }
+ul#rules { margin: 4px 0 8px; padding-left: 22px; }
 .muted { color: var(--muted); font-size: 0.92rem; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 14px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
@@ -44,7 +45,13 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 
 <section class="panel" id="draw">
   <h2>Draw the structure</h2>
-  <p class="muted">Draw the structure as shown, with your own letters. A hydrogen on an atom other than carbon is drawn as its own H with a bond (O–H, N–H). Iodine is written with serifs (a bar at the top and at the bottom), so that it is not taken for a bond.</p>
+  <p class="muted">Draw the structure as shown, with your own letters. Writing rules:</p>
+  <ul class="muted" id="rules">
+    <li>A charge is written inside a circle, next to its atom: ⊕ or ⊖.</li>
+    <li>A hydrogen on an atom other than carbon is drawn as its own H with a bond (O–H, N–H).</li>
+    <li>Iodine is written with serifs (a bar at the top and at the bottom), so that it is not taken for a bond.</li>
+    <li>Letters may be written in any number of strokes. N is read best in one or two strokes when three bonds meet at it.</li>
+  </ul>
   <div class="row">
     <label>Size <select id="size"><option value="s">small (4 to 9 atoms)</option><option value="m">medium (10 to 15)</option><option value="l">large (16 to 22)</option><option value="free">free drawing (no structure asked)</option></select></label>
     <button id="next">Another structure</button>
@@ -91,7 +98,8 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.8.0';
+  const PAGE = '0.9.0';
+  const RULES = 1;            // version of the writing rules shown (docs/WRITING_RULES.md); recorded with each entry
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
   const $ = (id) => document.getElementById(id);
   // letter templates of people (decision 150, tools/make_templates.js): they read the symbol of a label; a letter far
@@ -198,7 +206,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   // fields (target, recognized), so that the tools of the test run leave these entries aside.
   function record(read) {
     if (!cfg.worker || !tester) { forget(); return; }
-    last = { kind: 'drawing', page: 'draw', seq: seq++, versions: { recognize: Recognize.VERSION, letters: Letters.VERSION, templates: tpl.templates.length, draw: PAGE },
+    last = { kind: 'drawing', page: 'draw', seq: seq++, versions: { recognize: Recognize.VERSION, letters: Letters.VERSION, templates: tpl.templates.length, draw: PAGE, rules: RULES },
       asked: target ? { smiles: target.smiles } : null,
       strokes: pad.strokes.map((st) => ({ pointerType: st.pointerType || 'unknown', points: st.map((p) => ({ x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000 })) })),
       read };
@@ -259,9 +267,9 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     $('again').hidden = !pad.strokes.length;
     if (!pad.strokes.length) { forget(); $('verdict').textContent = 'Nothing is drawn.'; return; }
     let r = null, smiles = null;
-    try { r = Recognize.recognize(pad.strokes, { nominal: 1.5, labels: [], symbol }); smiles = r && r.scene.atoms.length ? Scene.canonical(R, r.scene) : null; } catch (e) { r = null; }
+    try { r = Letters.readDrawing(Recognize, pad.strokes, { nominal: 1.5, labels: [], symbol }); smiles = r && r.scene.atoms.length ? Scene.canonical(R, r.scene) : null; } catch (e) { r = null; }
     if (!r || !smiles) { record({ smiles: null, match: target ? false : null }); $('verdict').innerHTML = '<span class="bad">The drawing is not read as a structure.</span>'; return; }
-    pad.mark(new Set([].concat(...r.labels.map((l) => l.ink || []))));
+    pad.mark(new Set([].concat(...r.labels.map((l) => l.ink || []), ...r.circled.map((g) => g.idx))));
     const mol = R.get_mol(smiles);
     const molfile = mol.get_molblock(), hs = Export.hydrogensOf(mol.get_json());
     mol.delete();
@@ -273,7 +281,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     $('labels').textContent = 'Letters read: ' + (read.join(', ') || 'none') + '. Strokes taken as letters are shown in colour.' + (unsure ? ' Atoms not sure: ' + unsure + '.' : '');
     $('out').hidden = false;
     const same = target ? smiles === Scene.canonicalSmiles(R, target.smiles) : null;
-    record({ smiles, match: same, unsure, letterStrokes: [].concat(...r.labels.map((l) => l.ink || [])),
+    record({ smiles, match: same, unsure, circled: r.circled, letterStrokes: [].concat(...r.labels.map((l) => l.ink || [])),
       labels: r.labels.map((l) => ({ el: l.el, q: l.q, h: l.h, sign: l.sign, unknown: l.unknown, ink: l.ink })) });
     if (!target) { $('verdict').textContent = 'Read.' + (unsure ? ' Some atoms are not sure.' : ''); return; }
     $('verdict').innerHTML = same ? '<span class="ok">Read as the structure asked.</span>' : '<span class="bad">Read as another structure than the one asked.</span>';

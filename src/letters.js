@@ -8,7 +8,7 @@
   else root.Letters = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 // n points per letter; k nearest templates that vote; dir: weight of the stroke direction; aspect: the shape of the
 // box is kept. Chosen on the letters to fit of the fixtures (node tools/letter_reader.js --choose).
 const P = { n: 32, k: 1, dir: 2, aspect: true };
@@ -96,5 +96,62 @@ function own(templates, Recognize, max) {
   };
 }
 
-return { VERSION, P, MAX_D, fromPoints, normalize, distance, read, own };
+// Charges written in a circle (writing rule 1, decision 152): a closed round stroke smaller than 0.9 bond length L
+// that holds one straight stroke (a minus) or two straight strokes that cross (a plus), and nothing else. strokes:
+// [[{x, y}, ...], ...]. Returns [{ q, x, y, idx: [indices of the circle and of the strokes inside] }]. A circle that
+// holds nothing is not a sign (it is a letter O), and a circle that holds anything else is left to the recognizer.
+function circled(strokes, L) {
+  const box = (st) => { const xs = st.map((q) => q.x), ys = st.map((q) => q.y); const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); return { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0, diag: Math.hypot(x1 - x0, y1 - y0) }; };
+  const len = (st) => st.reduce((t, q, i) => (i ? t + Math.hypot(q.x - st[i - 1].x, q.y - st[i - 1].y) : 0), 0);
+  const chord = (st) => Math.hypot(st[st.length - 1].x - st[0].x, st[st.length - 1].y - st[0].y);
+  const out = [], taken = new Set();
+  strokes.forEach((c, i) => {
+    if (c.length < 8) return;
+    const b = box(c), path = len(c);
+    if (!(b.diag > 0.15 * L && b.diag < 0.9 * L)) return;
+    if (Math.min(b.w, b.h) < 0.6 * Math.max(b.w, b.h)) return;                 // round, not a flat loop
+    if (chord(c) > 0.35 * b.diag) return;                                      // closed
+    if (path < 1.8 * b.diag || path > 3.4 * b.diag) return;                    // once around (a circle: 2.2)
+    const m = 0.1 * b.diag, inside = [];
+    let other = false;
+    strokes.forEach((st, j) => {
+      if (j === i || other) return;
+      const n = st.filter((q) => q.x >= b.x0 - m && q.x <= b.x1 + m && q.y >= b.y0 - m && q.y <= b.y1 + m).length;
+      if (n === st.length) inside.push(j); else if (n > 0.2 * st.length) other = true;   // a stroke that crosses the circle
+    });
+    if (other || !inside.length || inside.length > 2 || inside.some((j) => taken.has(j))) return;
+    if (inside.some((j) => strokes[j].length > 1 && len(strokes[j]) > 1.3 * chord(strokes[j]) + 1e-9)) return;   // straight strokes only
+    if (inside.some((j) => box(strokes[j]).diag < 0.2 * b.diag)) return;       // a dot is not a bar
+    let q = -1;
+    if (inside.length === 2) {
+      const [u, v] = inside.map((j) => strokes[j]);
+      const du = [u[u.length - 1].x - u[0].x, u[u.length - 1].y - u[0].y], dv = [v[v.length - 1].x - v[0].x, v[v.length - 1].y - v[0].y];
+      const cos = Math.abs(du[0] * dv[0] + du[1] * dv[1]) / ((Math.hypot(du[0], du[1]) || 1) * (Math.hypot(dv[0], dv[1]) || 1));
+      if (cos > 0.6) return;                                                   // two bars that do not cross: not a plus
+      q = 1;
+    }
+    [i].concat(inside).forEach((j) => taken.add(j));
+    out.push({ q, x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, idx: [i].concat(inside) });
+  });
+  return out;
+}
+
+// A drawing read with its circled charges: the drawing is read once for its bond length, the circled signs are taken
+// out and given to the recognizer as charges at their place (as a charge entered without handwriting), and the
+// indices of the strokes in the result are those of the drawing given. Returns the result of Recognize.recognize with
+// `circled` ([{ q, idx }]); without a circled sign it is the first reading.
+function readDrawing(Recognize, strokes, opt) {
+  const first = Recognize.recognize(strokes, opt);
+  const signs = first && first.L ? circled(strokes, first.L) : [];
+  if (!signs.length) return Object.assign(first, { circled: [] });
+  const out = new Set([].concat(...signs.map((g) => g.idx)));
+  const keep = strokes.map((_, i) => i).filter((i) => !out.has(i));
+  const labels = (opt.labels || []).concat(signs.map((g) => ({ el: null, q: g.q, x: g.x, y: g.y })));
+  const r = Recognize.recognize(keep.map((i) => strokes[i]), Object.assign({}, opt, { labels }));
+  r.labels = r.labels.map((l) => Object.assign({}, l, { ink: (l.ink || []).map((i) => keep[i]) }));
+  if (r.bondInk) { const b = strokes.map(() => false); r.bondInk.forEach((v, i) => { b[keep[i]] = v; }); r.bondInk = b; }
+  return Object.assign(r, { circled: signs.map((g) => ({ q: g.q, idx: g.idx })) });
+}
+
+return { VERSION, P, MAX_D, fromPoints, normalize, distance, read, own, circled, readDrawing };
 });
