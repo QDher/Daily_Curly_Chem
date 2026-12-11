@@ -65,6 +65,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     <button class="primary" id="go">Read drawing</button>
     <button id="undo">Undo stroke</button>
     <button id="clear">Clear</button>
+    <button id="again" hidden>Draw again</button>
     <button id="wrong" hidden aria-pressed="false">Click if reading incorrect</button>
     <span class="muted" id="rec-state" aria-live="polite"></span>
   </div>
@@ -89,7 +90,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.6.0';
+  const PAGE = '0.7.0';
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
   const $ = (id) => document.getElementById(id);
   $('v').textContent = PAGE + ' (recognizer ' + Recognize.VERSION + ')';
@@ -231,7 +232,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   };
   function nextStructure() {
     const size = $('size').value;
-    pad.clear(); result = null; forget();
+    pad.clear(); result = null; forget(); $('again').hidden = true;
     $('read').textContent = ''; $('verdict').textContent = ''; $('out').hidden = true;
     if (size === 'free') { target = null; $('target').textContent = 'Free drawing'; return; }
     const [lo, hi] = { s: [4, 9], m: [10, 15], l: [16, 22] }[size];
@@ -242,10 +243,15 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   $('next').addEventListener('click', nextStructure);
   $('size').addEventListener('change', nextStructure);
   $('undo').addEventListener('click', () => pad.undo());
-  $('clear').addEventListener('click', () => { pad.clear(); forget(); $('read').textContent = ''; $('verdict').textContent = ''; $('out').hidden = true; });
+  // "Clear" and "Draw again" both start from a blank drawing area with the same structure asked; "Draw again" is shown
+  // after a reading. The entry of the reading before stays as it was stored.
+  const blank = () => { pad.clear(); forget(); $('again').hidden = true; $('read').textContent = ''; $('verdict').textContent = ''; $('out').hidden = true; };
+  $('clear').addEventListener('click', blank);
+  $('again').addEventListener('click', blank);
 
   $('go').addEventListener('click', () => {
     $('out').hidden = true; $('read').textContent = '';
+    $('again').hidden = !pad.strokes.length;
     if (!pad.strokes.length) { forget(); $('verdict').textContent = 'Nothing is drawn.'; return; }
     let r = null, smiles = null;
     try { r = Recognize.recognize(pad.strokes, { nominal: 1.5, labels: [] }); smiles = r && r.scene.atoms.length ? Scene.canonical(R, r.scene) : null; } catch (e) { r = null; }

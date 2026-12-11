@@ -82,7 +82,8 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   molfile, CDXML; then arrows, the sites, schemes, 3D). Independent of `index.html`, of the daily sets and of the test
   run; do not link it from the test page. From page 0.5.0 (decision 147) each press of "Read drawing" is stored in the
   Worker `curly-entries` (kind `drawing`, task `draw`, payload `page: "draw"`, `asked`, `strokes` with points and pointer
-  type only, `read`; `flagged: "wrong"` when the person presses "Click if reading incorrect"), under the tester label
+  type only, `read`; `flagged: "wrong"` when the person presses "Click if reading incorrect": the same entry sent
+  again, its row replaced, decision 149; "Draw again" starts from a blank area and sends nothing), under the tester label
   (code of the test page kept in the browser, a link `#t=CODE`, or the field of the page); without a valid code nothing
   is sent. These entries are not entries of the test run: `tools/replay.js` leaves them aside; do not count them with
   the entries of the test page. From page 0.6.0 (decision 148) the page has no letters step: the drawing is read by the
