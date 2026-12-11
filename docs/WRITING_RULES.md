@@ -6,7 +6,8 @@ the drawing page only: in the test run and its fixtures every way of writing sta
 
 ## 1. Rules for the person
 
-Only where the ink cannot be told apart otherwise. The page shows this list above the drawing.
+Only where the ink cannot be told apart otherwise. The page shows this list in the panel "Writing rules"; the
+person opens it and accepts the rules before the first drawing, and again when the version changes (decision 153).
 
 | # | Rule | Reason | How the page uses it |
 |---|---|---|---|

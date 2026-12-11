@@ -16,6 +16,7 @@ main { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
 h1 { font-size: 1.35rem; margin: 0 0 2px; }
 h2 { font-size: 1rem; margin: 0 0 8px; }
 p { margin: 6px 0; }
+details summary { cursor: pointer; padding: 6px 0; }
 ul#rules { margin: 4px 0 8px; padding-left: 22px; }
 .muted { color: var(--muted); font-size: 0.92rem; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 14px; }
@@ -43,15 +44,23 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <p class="muted">Page <span id="v"></span>. Structures are read on this device. <span id="rec-note"></span></p>
 <p id="gate" hidden><label>Tester code <input id="code" autocomplete="off" size="10"></label> <button id="code-go">Use this code</button> <span class="muted" id="code-say"></span></p>
 
-<section class="panel" id="draw">
-  <h2>Draw the structure</h2>
-  <p class="muted">Draw the structure as shown, with your own letters. Writing rules:</p>
-  <ul class="muted" id="rules">
+<section class="panel" id="rules-panel">
+  <h2>Writing rules</h2>
+  <details id="rules-box">
+    <summary>Open the writing rules</summary>
+  <ul id="rules">
     <li>A charge is written inside a circle, next to its atom: ⊕ or ⊖.</li>
     <li>A hydrogen on an atom other than carbon is drawn as its own H with a bond (O–H, N–H).</li>
     <li>Iodine is written with serifs (a bar at the top and at the bottom), so that it is not taken for a bond.</li>
     <li>Letters may be written in any number of strokes. N is read best in one or two strokes when three bonds meet at it.</li>
   </ul>
+  </details>
+  <p id="rules-ask"><button class="primary" id="rules-ok" disabled>I have read the rules and will follow them</button> <span class="muted" id="rules-say">Open the rules first. Drawing starts once they are accepted.</span></p>
+</section>
+
+<section class="panel" id="draw" hidden>
+  <h2>Draw the structure</h2>
+  <p class="muted">Draw the structure as shown, with your own letters, following the writing rules above.</p>
   <div class="row">
     <label>Size <select id="size"><option value="s">small (4 to 9 atoms)</option><option value="m">medium (10 to 15)</option><option value="l">large (16 to 22)</option><option value="free">free drawing (no structure asked)</option></select></label>
     <button id="next">Another structure</button>
@@ -98,7 +107,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.9.0';
+  const PAGE = '0.10.0';
   const RULES = 1;            // version of the writing rules shown (docs/WRITING_RULES.md); recorded with each entry
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
   const $ = (id) => document.getElementById(id);
@@ -299,7 +308,27 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   $('dl-smi').addEventListener('click', () => result && download('structure.smi', result.smiles + '\n', 'chemical/x-daylight-smiles'));
 
   nextStructure();
-  window.__draw = { pad, state: () => ({ target, result, tester, last, pending: pending.size }) };
+  // the writing rules are opened and accepted before the first drawing (decision 153); the acceptance is kept in
+  // this browser with the version of the rules and asked again when the rules change
+  const RULES_KEY = 'curlydraw:rules';
+  let accepted = false;
+  try { accepted = localStorage.getItem(RULES_KEY) === String(RULES); } catch (e) { accepted = false; }
+  const showRules = () => {
+    $('draw').hidden = !accepted;
+    $('rules-ask').hidden = accepted;
+    if (accepted) window.dispatchEvent(new Event('resize'));   // the drawing area takes its size once it is shown
+  };
+  $('rules-box').addEventListener('toggle', () => {
+    if ($('rules-box').open && !accepted) { $('rules-ok').disabled = false; $('rules-say').textContent = ''; }
+  });
+  $('rules-ok').addEventListener('click', () => {
+    accepted = true;
+    try { localStorage.setItem(RULES_KEY, String(RULES)); } catch (e) { /* asked again at the next visit */ }
+    $('rules-box').open = false;
+    showRules();
+  });
+  showRules();
+  window.__draw = { pad, state: () => ({ target, result, tester, last, pending: pending.size, accepted }) };
 })();
 </script>
 </body>

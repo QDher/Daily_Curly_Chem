@@ -78,7 +78,7 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   to fit, the others held out). It is not part of the page. A variant (`P`) is chosen on the letters to fit only
   (`--choose`), never on the held-out letters; a change raises its `VERSION` and the figures of
   `docs/PLAN_LETTERS.md` and of the test in `test/test_tasks.js` are updated from `node tools/letter_reader.js`.
-- Drawing page (decisions 143, 147, 148, 150, 152): `draw.html`, option 1 of the user's five options (structure drawn by hand to SMILES,
+- Drawing page (decisions 143, 147, 148, 150, 152, 153): `draw.html`, option 1 of the user's five options (structure drawn by hand to SMILES,
   molfile, CDXML; then arrows, the sites, schemes, 3D). Independent of `index.html`, of the daily sets and of the test
   run; do not link it from the test page. From page 0.5.0 (decision 147) each press of "Read drawing" is stored in the
   Worker `curly-entries` (kind `drawing`, task `draw`, payload `page: "draw"`, `asked`, `strokes` with points and pointer
@@ -100,7 +100,7 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   `npm run test:draw` (N/N passed); a change of what the page shows or records raises its `PAGE`.
   Its pictures show every hydrogen of an atom other than carbon as H with its bond, so that the user draws them
   (decision 145, `Export.withHydrogens`); the files keep hydrogens implied.
-  Writing rules of the page (decision 152): `docs/WRITING_RULES.md` (rules for the person, shown above the drawing, and
+  Writing rules of the page (decision 152): `docs/WRITING_RULES.md` (rules for the person, opened and accepted on the page before the first drawing, decision 153, and
   the forms of each symbol the reader accepts); a change of the rules raises its version and `RULES` in `draw.html`
   (`versions.rules` of the entries). A charge is written in a circle (`Letters.circled`, `Letters.readDrawing`).
   Iodine is written with serifs on this page (decision 144): the page says so above the drawing (the refusal of a

@@ -99,6 +99,27 @@ async function drawIn(page, id, strokes, left, top) {
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
 
+  await test('the writing rules are opened and accepted before the first drawing; the acceptance is kept in the browser', async () => {
+    eq(await page.locator('#draw').isVisible(), false, 'drawing section before the rules are accepted');
+    eq(await page.locator('#rules-ok').isDisabled(), true, 'the rules cannot be accepted before they are opened');
+    await page.click('#rules-box summary');
+    eq(await page.locator('#rules li').count(), 4, 'rules shown');
+    eq(await page.locator('#rules li').first().isVisible(), true, 'rules open');
+    await page.click('#rules-ok');
+    eq(await page.locator('#draw').isVisible(), true, 'drawing section once accepted');
+    eq(await page.locator('#rules-ask').isVisible(), false, 'no question once accepted');
+    await page.reload();
+    await ready();
+    eq((await state()).accepted, true, 'acceptance kept after a reload');
+    eq(await page.locator('#pad').isVisible(), true, 'drawing area after a reload');
+    await page.evaluate(() => localStorage.setItem('curlydraw:rules', '0'));
+    await page.reload();
+    await ready();
+    eq(await page.locator('#draw').isVisible(), false, 'asked again when the version of the rules changed');
+    await page.click('#rules-box summary');
+    await page.click('#rules-ok');
+  });
+
   await test('no letters step; a free drawing is read as the structure of the fixture; files for ChemDraw, molfile, SMILES; without a code nothing is sent', async () => {
     eq(await page.locator('#enrol, #write, #symbols').count(), 0, 'letters step');
     await page.selectOption('#size', 'free');
@@ -203,8 +224,7 @@ async function drawIn(page, id, strokes, left, top) {
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
 
-  await test('writing rules: the list is shown and its version recorded; a plus in a circle beside the N gives the charged atom', async () => {
-    eq(await page.locator('#rules li').count(), 4, 'rules shown');
+  await test('writing rules: their version is recorded; a plus in a circle beside the N gives the charged atom', async () => {
     const e = JSON.parse(fs.readFileSync(path.join(rootDir, 'test', 'fixtures', 'draw_2026-12-11.json'), 'utf8')).entries.find((x) => x.n === 14);
     await page.click('#clear');
     await drawIn(page, 'pad', e.strokes, 60, 120);
