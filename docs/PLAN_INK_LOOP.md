@@ -7,17 +7,30 @@ decision 154 (`tools/proto_vision/`).
 
 Aims: (1) improve the reader; (2) possibly train a neural network.
 
+Adapted on 2026-12-12 (decision 157, user): the clusters of the Digital Research Alliance of Canada are available to
+train networks; the generation of agent ink is on hold until drawings of at least 4 different people exist; two readers
+are planned (a light one in the page, a large one for demanding use).
+
 ## Decisions this plan touches (they stand until the user changes them)
 
 - 131: no agent drawing for now. The plan needs agent ink again, offline only (no scheduled task, no review page).
 - 127: the recognizer is the only reader of testers' drawings. Here the reading by image checks generated drawings and
   sorts people's drawings for a person to look at; it never judges a tester and is not part of the page.
-- 125: no new tester before the improvements on the present testers' drawings. Steps 1 to 4 run with two writers; a
-  claim for other writers needs more writers (table below).
+- 125: no new tester before the improvements on the present testers' drawings. Decision 157 changes this for the
+  drawing page: drawings of at least 4 different people are collected there first (each with a tester code and their
+  agreement to the use of the stroke points), and steps 1 to 4 wait for them.
 - 138: agent ink made by resampling people's strokes is not in the plan. Letters written with samples of people
   (ink 0.5.0) are already used; whole structures stay generated from measured habits.
 - 92: a change of the recognizer is accepted on people's drawings (tuning set loses nothing, a held-out fixture gains).
   Generated drawings never accept a change.
+
+## On hold (decision 157)
+
+Steps 1 to 4 (calibration of the ink, generation, reading, check by image) do not start before the drawing page holds
+drawings of at least 4 different people: per person 20 to 40 letters per symbol and about 100 structure drawings (table
+below). With 4 people, 3 calibrate and 1 is held out in turn (leave one writer out), so that every figure is given for a
+writer the ink has not seen. Not on hold: collecting the drawings, the reader's improvement on people's drawings
+(search over groups of strokes, decision 151), and the preparation of the training on the cluster.
 
 ## Loop
 
@@ -79,14 +92,40 @@ do not tune thresholds on them). Hence generated drawings propose, people's held
 
 | Option | Size | Data | Runs in the page | Comment |
 |---|---|---|---|---|
-| a. Small models on strokes with the rules as verifier (path 3 of decision 138): bond, letter or sign per stroke; grouping; symbol of a group | 0.05 to 2 MB | generated strokes (labels per stroke come free from the generator) and people's letters | yes: plain JavaScript or a runtime for small models; milliseconds per drawing on a phone | recommended first; the trial of decision 151 (random forest per stroke, 96 % and 92 % across writers, rules 97 % and 94 %) shows that a model must beat good rules: the gain is expected in grouping and symbols, not in bond or letter |
+| a. Light reader: small models on strokes with the rules as verifier (path 3 of decision 138): bond, letter or sign per stroke; grouping; symbol of a group | 0.05 to 2 MB | generated strokes (labels per stroke come free from the generator) and people's letters | yes: plain JavaScript or a runtime for small models; milliseconds per drawing on a phone | recommended first; the trial of decision 151 (random forest per stroke, 96 % and 92 % across writers, rules 97 % and 94 %) shows that a model must beat good rules: the gain is expected in grouping and symbols, not in bond or letter |
 | b. One model from the strokes to the structure (sequence or graph) | 5 to 50 MB | 0.5 to several million generated drawings; many writers | possible, slower first load | later, if (a) reaches its limit |
-| c. A model from the image to the structure | 50 to 500 MB | millions of images | not reasonably; a server with a graphics card | not recommended: the page has the strokes, which hold more than the image, and the cost moves to a server |
+| c. A model from the image to the structure | 50 to 500 MB | millions of images | not reasonably; a server, or an installed application | of interest only for input without strokes (photo or scan of a drawing on paper, image pasted); for drawings made in the page the strokes hold more than the image |
 
 Feasibility of (a): good for training (a laptop, minutes to hours); the open point is the transfer from generated ink
 to people, measured on held-out writers. Interest: a reader that learns from data instead of one rule per case, and
 that can be retrained when writers are added; `src/arrows.js` and the valence rules stay the verifier, so a wrong
 structure is still refused.
+
+### Two readers (decision 157)
+
+Both are relevant, with this division:
+
+| Reader | Model | Where it runs | For |
+|---|---|---|---|
+| Light | option (a), 0.05 to 2 MB, rules as verifier | in the page, on the device, offline | every user; structures of the size of the page |
+| Large | option (b) on strokes, 5 to 50 MB; option (c) only if photos or scans are to be read | an installed application or a server; (b) may still run in a browser with a longer first load | larger structures, drawings the light reader refuses, later schemes |
+
+Reasons to build the large reader even if few people use it: (1) it is the teacher of the light one (its answers on
+generated and on people's drawings train the small models); (2) it replaces the reading by image as the second reader
+of the loop, without a cost per drawing; (3) drawings on which the two readers disagree are the ones a person looks at
+(path 4 of decision 138). For a drawing made in the page, the large reader should be (b), not (c): same input as the
+light reader, smaller, and no loss of the stroke order. (c) answers another need, reading a picture; open models of
+that kind exist and would be tried as they are before training one (not checked in this session).
+
+### Training on the cluster
+
+Training is no longer the limit: options (b) and (c) need graphics cards for hours to days, which an allocation on an
+Alliance cluster covers; the generation of 0.5 to several million drawings runs there as an array of Node jobs on
+processors. What the cluster does not provide: serving the large reader to users (a cluster runs jobs, not a public
+service). A server for the large reader is a separate cost of the project (a virtual machine, with or without a
+graphics card); an installed application moves that cost to the user's device. The cluster also does not lower the
+cost of the reading by image, unless an open model with vision is run there (not tried). On the cluster: only stroke
+points agreed for use, as in the fixtures; no tester label, no remark.
 
 ## In a web page or an app
 
@@ -109,10 +148,12 @@ and reading when images are read in batches by an agent; a direct call per image
 Reading 10,000 generated drawings twice is then 40 to 200 million tokens; the price depends on the model and is to be
 checked when the step is run. For this reason step 4 reads by image the reader's misses and a sample, not everything.
 
-## Order proposed
+## Order (decision 157)
 
-1. Steps 1 and 2 with the two present writers (needs the user's agreement to use agent ink offline, decision 131).
-2. The trial of reading by image on 200 generated drawings.
-3. Step 5, one round, accepted on the held-out fixtures.
-4. Option (a) on generated strokes, measured against the rules on the same fixtures.
-5. More writers (decision 125) before any claim beyond the two present ones.
+1. Collect drawings of at least 4 different people on the drawing page. Meanwhile: the reader on people's drawings
+   (decision 92), and the training scripts prepared on the cluster with the letters of people that exist.
+2. Steps 1 and 2 (calibration, leave one writer out); the trial of reading by image on 200 generated drawings.
+3. Step 5, one round, accepted on held-out drawings of people.
+4. Light reader, option (a), on generated strokes; measured against the rules on the same held-out drawings.
+5. Large reader, option (b), trained on the cluster; used first as second reader and teacher, offered to users only
+   when it reads held-out writers better than the light one. Option (c) only if reading pictures is wanted.
