@@ -199,6 +199,9 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   (boundaries of what reviewers accept) is in progress, step 3 (reproductions of people's drawings) and step 4
   (whole mechanisms held to be true) follow. Judgements of reviewers are labels for that set; they are not judged by
   what they gain for the rule-based recognizer.
+- Plan of 2026-12-12 (decision 156, `docs/PLAN_INK_LOOP.md`): generated drawings read by the reader and checked by image,
+  to improve the reader and possibly train small models on strokes. Nothing built; agent ink stays off (decision 131)
+  until the user agrees; generated drawings never accept a change of the recognizer (decision 92).
 - Paths towards the light recognizer (decision 138; `docs/PLAN.md`, end of section F): in the plan, none built.
   Path 1: hand drawings on the sites after the product is found, labelled by it (stage 3; when is the user's decision).
   Path 3: the trained recognizer as small learned parts on strokes, `src/arrows.js` and the valence rules as verifier.
