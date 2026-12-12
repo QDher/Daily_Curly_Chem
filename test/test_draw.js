@@ -99,6 +99,24 @@ async function drawIn(page, id, strokes, left, top) {
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
 
+  await test('choice of the structure (page 0.11.0): one in four with two different elements other than carbon; B, P, Si, I, Cl, Br, F come up in every size', async () => {
+    const r = await page.evaluate(() => {
+      const { pick, all } = window.__draw;
+      let seed = 11; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+      const out = {};
+      for (const [name, lo, hi] of [['s', 4, 9], ['m', 10, 15], ['l', 16, 22]]) {
+        const pool = all.filter((s) => s.atoms >= lo && s.atoms <= hi), seen = {}; let two = 0;
+        for (let i = 0; i < 4000; i++) { const t = pick(pool, rnd); if (t.els.length === 2) two += 1; for (const e of t.els) seen[e] = (seen[e] || 0) + 1; }
+        out[name] = { two: two / 4000, seen };
+      }
+      return out;
+    });
+    for (const k of ['s', 'm', 'l']) {
+      if (r[k].two < 0.22 || r[k].two > 0.28) throw new Error(k + ': share with two different elements ' + r[k].two);
+      for (const e of ['B', 'P', 'Si', 'I', 'Cl', 'Br', 'F']) if (!(r[k].seen[e] >= 40)) throw new Error(k + ': ' + e + ' offered ' + (r[k].seen[e] || 0) + ' times in 4000');
+    }
+  });
+
   await test('the writing rules are opened and accepted before the first drawing; the acceptance is kept in the browser', async () => {
     eq(await page.locator('#draw').isVisible(), false, 'drawing section before the rules are accepted');
     eq(await page.locator('#rules-ok').isDisabled(), true, 'the rules cannot be accepted before they are opened');

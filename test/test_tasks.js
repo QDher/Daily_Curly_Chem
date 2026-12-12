@@ -244,7 +244,19 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
       if (seen.has(st.smiles)) throw new Error(st.smiles + ' twice');
       seen.add(st.smiles);
       if (st.atoms < 4 || st.atoms > 22) throw new Error(st.smiles + ': size');
+      // no radical (user, 2026-12-12); els: the elements other than carbon, as the page uses them to choose
+      const mm = R.get_mol(st.smiles); const js = JSON.parse(mm.get_json()).molecules[0].atoms, mb = mm.get_molblock(); mm.delete();
+      if (js.some((a) => a.nRad)) throw new Error(st.smiles + ': radical');
+      if (!Array.isArray(st.els)) throw new Error(st.smiles + ': els');
+      // a double bond without E/Z is a plain double bond in the pictures and files of the page
+      if (/^.{6}  2  3/m.test(Export.plainDouble(mb).split('\n').slice(4).join('\n'))) throw new Error(st.smiles + ': double bond marked either');
     }
+    for (const e of ['B', 'P', 'Si', 'I', 'Cl', 'Br', 'F']) for (const [lo, hi] of [[4, 9], [10, 15], [16, 22]]) {
+      if (!doc.structures.some((st) => st.atoms >= lo && st.atoms <= hi && st.els.includes(e))) throw new Error('no structure with ' + e + ' of ' + lo + ' to ' + hi + ' atoms');
+    }
+    { const mm = R.get_mol('CC=CC'); const mb = mm.get_molblock(); mm.delete();
+      eq(/^.{6}  2  3/m.test(mb.split('\n').slice(4).join('\n')), true, 'RDKit marks the double bond of CC=CC as either');
+      eq(Export.plainDouble(mb).split('\n').filter((l, i) => i > 3 && /^.{6}  2  0/.test(l)).length, 1, 'plain double bond'); }
     const mol = R.get_mol('C[NH2+]CC(=O)Cl');
     const x = Export.cdxml(mol.get_molblock(), Export.hydrogensOf(mol.get_json()));
     mol.delete();

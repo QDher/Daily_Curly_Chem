@@ -139,6 +139,7 @@ node tools/arrow_fixture.js      # the same per entry; --write after an intended
 node tools/letter_split.js       # people's letters: bonds and letter judged apart; <export> --out FILE builds a fixture; --write after a recognizer change
 node tools/letter_reader.js      # letter reader made of people's letters, held-out measure (decision 142); --ways per number of strokes, --choose compares the variants on the letters to fit
 node tools/measure_draw.js       # draw.html offline: letter fixtures read whole with built-in shapes and with the writer's letters (decision 143); --n, --max, --learn
+node tools/measure_entries.js    # recorded drawings of draw.html (test/fixtures/draw_*.json): read as asked, per fixture
 node tools/make_structures.js <problems.json | archive.json.gz of the sites> ...   # data/draw_structures.json for draw.html
 node test/test_draw.js           # browser test of draw.html (npm run test:draw); page 0.6.0 records each reading in the Worker (decision 147), no letters step (decision 148)
 npm run agent -- --agent john0002 --date 2026-11-15   # one agent tester run; outputs in agent-runs/<date>/ (ignored)

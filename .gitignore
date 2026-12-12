@@ -2,3 +2,4 @@ node_modules/
 rdkit/
 agent-runs/
 tools/proto_grouping/*.json
+tools/proto_vision/work/

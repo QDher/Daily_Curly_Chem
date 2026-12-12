@@ -8,8 +8,10 @@ const TH=arg('--p',0.5),MAXD=arg('--d',0.19),LINK=arg('--link',0.3),V=process.ar
 const R=await require(root+'/node_modules/@rdkit/rdkit')({locateFile:f=>path.join(root,'node_modules/@rdkit/rdkit/dist',f)});
 const templates=JSON.parse(fs.readFileSync(root+'/data/letter_templates.json')).templates;
 const hook=Letters.own(templates,Recognize);
-const rows=JSON.parse(fs.readFileSync(root+'/test/fixtures/draw_2026-12-11.json')).entries;
-const pred={};for(const r of JSON.parse(fs.readFileSync(__dirname+'/pred.json')))(pred[r.n]=pred[r.n]||[])[r.i]=r.p;
+// FIX=<draw fixture>: another fixture; the classifier (A) has predictions for the fixture of 2026-12-11 only
+const FIX=process.env.FIX||'draw_2026-12-11.json';
+const rows=JSON.parse(fs.readFileSync(root+'/test/fixtures/'+FIX)).entries;
+const pred={};if(FIX==='draw_2026-12-11.json')for(const r of JSON.parse(fs.readFileSync(__dirname+'/pred.json')))(pred[r.n]=pred[r.n]||[])[r.i]=r.p;
 const obj=s=>s.map(p=>({x:p[0],y:p[1]}));
 const tpl=(ss)=>Letters.read(templates,Letters.normalize(ss));
 function readWith(strokes,groups){ // groups: [{idx:[..],el}] forced letters
@@ -25,7 +27,7 @@ for(const e of rows){
   const S=e.strokes,n=S.length,want=Scene.canonicalSmiles(R,e.asked);res.n++;
   const base=readWith(S,[]);const L=(base.r&&base.r.L)||1.5;
   // ---- A: classifier decides the letter strokes; clusters by proximity; templates name them
-  const p=pred[e.n];const isL=p.map(v=>v>=TH);
+  const p=pred[e.n]||S.map(()=>0.5);const isL=p.map(v=>v>=TH);
   const Dm=[];for(let i=0;i<n;i++){Dm.push([]);for(let j=0;j<n;j++)Dm[i].push(i===j?0:(j<i?Dm[j][i]:strokeDist(S[i],S[j])));}
   const comp=new Array(n).fill(-1);let nc=0;
   for(let i=0;i<n;i++){if(!isL[i]||comp[i]>=0)continue;const q=[i];comp[i]=nc;while(q.length){const a=q.pop();for(let b=0;b<n;b++)if(isL[b]&&comp[b]<0&&Dm[a][b]<LINK*L){comp[b]=nc;q.push(b);}}nc++;}

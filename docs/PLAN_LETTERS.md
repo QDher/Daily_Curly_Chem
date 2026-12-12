@@ -515,3 +515,46 @@ strokes when the search prefers another valid structure (5 drawings where the ri
 and drawings where no reading tried is right (10). Next, if B is taken further: a better choice between the readings
 (the 5 lost at the choice), and new recorded drawings as a held-out measure.
 
+
+## Recorded drawings of 2026-12-11 and 2026-12-12 (decision 154)
+
+140 drawings of `4f7c82a3` with a structure asked (32 different structures, 4 to 9 atoms). `node tools/measure_entries.js`:
+
+| Fixture | Drawings | Read by the page when drawn | Recognizer alone | Page of today | Marked incorrect, now read |
+|---|---|---|---|---|---|
+| `draw_2026-12-11.json` (page 0.5.0 to 0.6.0; tuning) | 46 | 15 | 15 | 26 | 11 of 28 |
+| `draw_2026-12-11b.json` (page 0.7.0; held-out) | 44 | 22 | 23 | 34 | 12 of 22 |
+| `draw_2026-12-12.json` (page 0.10.0; held-out) | 50 | 28 | 13 | 28 | 0 of 17 |
+
+Page of today, read as asked by kind of structure: charged 11 of 32, neutral 77 of 108; with N 31 of 65, O 55 of 79,
+Cl 18 of 25, Br 13 of 18; no ring 57 of 90, one ring 31 of 45, two rings 0 of 5; one kind of element other than carbon
+63 of 100, two 20 of 32, three 5 of 8. Search over groups of strokes (trial B of decision 151, no circled charges) on
+the held-out fixtures: 34 to 34 of 44 and 21 to 27 of 50.
+
+### Reading by image (offline trial; not a reader of the page, decision 127 stands)
+
+Each drawing as an image of its strokes, without the answer, read by a language model with vision in two independent
+runs (`tools/proto_vision/`).
+
+| Drawings | n | Run 1 | Run 2 | Both runs | Same answer in both runs |
+|---|---|---|---|---|---|
+| all | 140 | 131 | 131 | 128 | 133 |
+| read by the page of today | 88 | 85 | 86 | 85 | 86 |
+| not read by the page | 52 | 46 | 45 | 43 | 47 |
+| marked incorrect when drawn | 67 | 62 | 62 | 60 | 63 |
+| charged | 32 | 27 | 27 | 24 | 26 |
+| neutral | 108 | 104 | 104 | 104 | 107 |
+
+Answers that differ from the structure asked: a charged nitrogen given one hydrogen more than drawn (6 drawings, in one
+or both runs: the valence is completed), a double bond not seen (2), a charge on oxygen read as a group (1), one carbon
+missed in one run (1); 2 drawings differ from the structure asked (N-H drawn without the letter H) and were read as
+drawn. Limits: one writer, small structures, each structure drawn several times, clean images made from the strokes.
+Agent ink was not read. Use this suggests, not built: a second reading of drawings (path 4 of decision 138: drawings on
+which readers disagree) and a check that a generated drawing can still be read; charges and hydrogens of charged atoms
+need a check apart.
+
+## Structures to draw from 2026-12-12 (decision 155, page 0.11.0)
+
+795 structures (every form of the intermediates and the reagents drawn, one molecule each, no radical). Choice on the
+page: one in four with exactly two different elements other than carbon; within the group one in two with an element
+drawn among B, P, Si, I, Cl, Br, F. A double bond without E/Z is drawn plain.

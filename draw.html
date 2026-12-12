@@ -107,7 +107,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.10.0';
+  const PAGE = '0.11.0';
   const RULES = 1;            // version of the writing rules shown (docs/WRITING_RULES.md); recorded with each entry
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
   const $ = (id) => document.getElementById(id);
@@ -246,20 +246,36 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     if (!m) return '';
     let shown = null;
     try {
-      const mb = Export.withHydrogens(m.get_molblock(), Export.hydrogensOf(m.get_json()));
-      shown = mb ? R.get_mol(mb, JSON.stringify({ removeHs: false })) : null;
-      if (shown) { shown.set_new_coords(); return shown.get_svg(300, 200); }
+      // no mark for a double bond whose E/Z geometry is not given: a plain double bond (Export.plainDouble)
+      const plain = Export.plainDouble(m.get_molblock());
+      const mb = Export.withHydrogens(plain, Export.hydrogensOf(m.get_json()));
+      shown = R.get_mol(mb || plain, JSON.stringify({ removeHs: false }));
+      if (shown) { if (mb) shown.set_new_coords(); return shown.get_svg(300, 200); }
       return m.get_svg(300, 200);
     } finally { m.delete(); if (shown) shown.delete(); }
   };
+  // Choice of the structure (page 0.11.0, user 2026-12-12): one time in four a structure with exactly two different
+  // elements other than carbon, otherwise one of the others; and within that group, one time in two a structure that
+  // holds an element drawn among B, P, Si, I, Cl, Br, F (those the group has), so that these letters come up although
+  // few structures hold them.
+  const RARE = ['B', 'P', 'Si', 'I', 'Cl', 'Br', 'F'];
+  function pick(pool, rnd) {
+    const two = pool.filter((s) => (s.els || []).length === 2), rest = pool.filter((s) => (s.els || []).length !== 2);
+    let group = rnd() < 0.25 ? two : rest;
+    if (!group.length) group = pool;
+    if (rnd() < 0.5) {
+      const els = RARE.filter((e) => group.some((s) => (s.els || []).includes(e)));
+      if (els.length) { const e = els[Math.floor(rnd() * els.length)]; group = group.filter((s) => s.els.includes(e)); }
+    }
+    return group[Math.floor(rnd() * group.length)];
+  }
   function nextStructure() {
     const size = $('size').value;
     pad.clear(); result = null; forget(); $('again').hidden = true;
     $('read').textContent = ''; $('verdict').textContent = ''; $('out').hidden = true;
     if (size === 'free') { target = null; $('target').textContent = 'Free drawing'; return; }
     const [lo, hi] = { s: [4, 9], m: [10, 15], l: [16, 22] }[size];
-    const pool = all.filter((s) => s.atoms >= lo && s.atoms <= hi && (!target || s.smiles !== target.smiles));
-    target = pool[Math.floor(Math.random() * pool.length)];
+    target = pick(all.filter((s) => s.atoms >= lo && s.atoms <= hi && (!target || s.smiles !== target.smiles)), Math.random);
     $('target').innerHTML = svgOf(target.smiles);
   }
   $('next').addEventListener('click', nextStructure);
@@ -280,7 +296,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     if (!r || !smiles) { record({ smiles: null, match: target ? false : null }); $('verdict').innerHTML = '<span class="bad">The drawing is not read as a structure.</span>'; return; }
     pad.mark(new Set([].concat(...r.labels.map((l) => l.ink || []), ...r.circled.map((g) => g.idx))));
     const mol = R.get_mol(smiles);
-    const molfile = mol.get_molblock(), hs = Export.hydrogensOf(mol.get_json());
+    const molfile = Export.plainDouble(mol.get_molblock()), hs = Export.hydrogensOf(mol.get_json());
     mol.delete();
     result = { smiles, molfile, cdxml: Export.cdxml(molfile, hs) };
     $('read').innerHTML = svgOf(smiles);
@@ -328,7 +344,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     showRules();
   });
   showRules();
-  window.__draw = { pad, state: () => ({ target, result, tester, last, pending: pending.size, accepted }) };
+  window.__draw = { pad, pick, all, state: () => ({ target, result, tester, last, pending: pending.size, accepted }) };
 })();
 </script>
 </body>

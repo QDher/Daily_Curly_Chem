@@ -5,7 +5,7 @@
   else root.Export = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const Z = { H: 1, B: 5, C: 6, N: 7, O: 8, F: 9, Si: 14, P: 15, S: 16, Cl: 17, Br: 35, I: 53 };
 const CHARGE = { 1: 3, 2: 2, 3: 1, 5: -1, 6: -2, 7: -3 }; // charge field of a V2000 atom line
 
@@ -80,6 +80,20 @@ function withHydrogens(molfile, hydrogens) {
   return lines.slice(0, 4).concat(atoms, bonds, rest).join('\n');
 }
 
+// The molfile without the mark "either" on a double bond (stereo field 3, which RDKit writes for a double bond whose
+// E/Z geometry is not given and which is drawn as a crossed bond): a double bond is plain (user, 2026-12-12).
+function plainDouble(molfile) {
+  const lines = String(molfile).split(/\r?\n/);
+  const c = lines[3];
+  if (!c || !/V2000/.test(c)) return molfile;
+  const na = parseInt(c.slice(0, 3), 10), nb = parseInt(c.slice(3, 6), 10);
+  for (let i = 4 + na; i < 4 + na + nb; i++) {
+    const l = lines[i];
+    if (parseInt(l.slice(6, 9), 10) === 2 && parseInt(l.slice(9, 12), 10) === 3) lines[i] = l.slice(0, 9) + '  0' + l.slice(12);
+  }
+  return lines.join('\n');
+}
+
 // The hydrogens of each atom from the JSON of an RDKit molecule (mol.get_json(), CommonChem), in atom order.
 function hydrogensOf(json) {
   const d = typeof json === 'string' ? JSON.parse(json) : json;
@@ -87,5 +101,5 @@ function hydrogensOf(json) {
   return mol.atoms.map((a) => (a.impHs !== undefined ? a.impHs : def.impHs || 0));
 }
 
-return { VERSION, parseMolfile, cdxml, hydrogensOf, withHydrogens };
+return { VERSION, parseMolfile, cdxml, hydrogensOf, withHydrogens, plainDouble };
 });
