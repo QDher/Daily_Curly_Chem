@@ -1,5 +1,5 @@
 {
- "date": "2026-12-11",
+ "date": "2026-12-12",
  "note": "Daily set built by tools/make_daily.js: letter tasks (T6: a small structure to copy with its letter written by hand; from 2026-12-06, decision 131, letter tasks only).",
  "found": {
   "arrows": 0,
@@ -13,63 +13,63 @@
  },
  "tasks": [
   {
-   "id": "d20261211-l1",
+   "id": "d20261212-l1",
    "type": "T6",
-   "target": "CC(C)O",
+   "target": "CCCOC",
    "element": "O"
   },
   {
-   "id": "d20261211-l2",
+   "id": "d20261212-l2",
    "type": "T6",
-   "target": "CC(C)(C)Br",
+   "target": "CCCCBr",
    "element": "Br"
   },
   {
-   "id": "d20261211-l3",
+   "id": "d20261212-l3",
    "type": "T6",
-   "target": "CCNCC",
+   "target": "CCC[N+](C)(C)C",
    "element": "N"
   },
   {
-   "id": "d20261211-l4",
+   "id": "d20261212-l4",
    "type": "T6",
-   "target": "CC(C)(C)Cl",
+   "target": "CCCCCl",
    "element": "Cl"
   },
   {
-   "id": "d20261211-l5",
+   "id": "d20261212-l5",
    "type": "T6",
-   "target": "CCCSC",
+   "target": "CCC[S-]",
    "element": "S"
   },
   {
-   "id": "d20261211-l6",
+   "id": "d20261212-l6",
    "type": "T6",
-   "target": "CC(C)(C)F",
+   "target": "CCCCF",
    "element": "F"
   },
   {
-   "id": "d20261211-l7",
+   "id": "d20261212-l7",
    "type": "T6",
-   "target": "CCCCP(C)C",
+   "target": "CCCP",
    "element": "P"
   },
   {
-   "id": "d20261211-l8",
+   "id": "d20261212-l8",
    "type": "T6",
-   "target": "CC(C)(C)I",
+   "target": "CCCCI",
    "element": "I"
   },
   {
-   "id": "d20261211-l9",
+   "id": "d20261212-l9",
    "type": "T6",
-   "target": "C=CC[SiH3]",
+   "target": "CC(C)C[SiH3]",
    "element": "Si"
   },
   {
-   "id": "d20261211-l10",
+   "id": "d20261212-l10",
    "type": "T6",
-   "target": "CB1CCCC1",
+   "target": "C=CCB(C)C",
    "element": "B"
   }
  ]
