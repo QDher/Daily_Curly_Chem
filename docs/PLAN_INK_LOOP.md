@@ -71,6 +71,37 @@ Figures marked "measured" come from this repository; the others are estimates to
 With two writers the loop can be built and can improve the reader for these two writers. Whether it holds for others is
 not known before the held-out writers exist.
 
+### Estimate of 2026-12-12: people and drawings per person
+
+Estimates; the measured basis is two writers. To be replaced by a measure from the fourth writer on: whether the rate
+read on a held-out writer still rises when a writer is added.
+
+| Goal | People | Why |
+|---|---|---|
+| Start the loop (minimum of decision 157) | 4 | 3 calibrate, 1 held out in turn; shows whether the ink transfers at all |
+| Ink and light reader with a usable test | 10 to 12 | 8 to calibrate, 3 to 4 never used |
+| Claim for people in general; large reader | 20 to 30 | bound below |
+
+Bound: when a reader works for all of n held-out writers, the share of new writers for whom it could still fail is at
+most about 3/n (95 % confidence): 75 % for 4, 30 % for 10, 10 % for 30. Each pointer type to be supported (pen on a
+tablet, finger, mouse) needs at least 2 to 3 people, since the ink profile is kept per pointer type.
+
+Drawings per person: 150 to 200 structure drawings.
+
+- The letters seldom met set the number: with the weighted choice of page 0.11.0 each of B, P, Si, I, Cl, Br, F comes
+  in about 8 to 12 of 100 drawings; 20 per symbol (the level at which a writer's own letters were read at 93 %) need
+  about 200 drawings. N, O and H pass 40 each within the first 100.
+- Habits of the ink: about 100 drawings (about 800 bonds).
+- Rate read per writer: with 150 drawings, a rate near 60 % is known within about 8 points.
+- Charges: about a third of the list is charged; 150 drawings give about 50 charged ones.
+- A person who draws less: 60 to 80 drawings serve as a held-out writer (a rate to measure, nothing to calibrate).
+
+| Stage | People | Drawings each | Total |
+|---|---|---|---|
+| Minimum | 4 | 150 to 200 | 600 to 800 |
+| Ink and light reader | 8 calibrating and 4 held out | 150 to 200 and 60 to 80 | about 1,500 to 1,900 |
+| General claim, large reader | 20 to 30 | 100 to 200 | 3,000 to 5,000 |
+
 Generated drawings: aim 1 needs few (500 to 2,000 per round; the causes are grouped, not counted). Aim 2 needs many:
 50,000 to 200,000 drawings (about 0.5 to 2 million strokes) for small models on strokes. Generation and reading run in
 Node, without a server.
