@@ -113,7 +113,8 @@ Node, without a server.
 
 The user asked for two rounds: a first round of 5 to 6 people to find and refine the rules and the reader, then a
 second round with about 12 people for the networks (decision 158). Round 1 has four new people (codes of decision 160,
-entered on one shared device) besides the two present writers (`4f7c82a3`, `3005a301`).
+entered on one shared device) besides the two present writers (`4f7c82a3`, `3005a301`): 6 writers in all (decision
+161); the four agreed to the use of their stroke points.
 
 What round 1 gives:
 - A measure in place of the estimates of decision 158: the rate read on a writer left out, writer by writer, and

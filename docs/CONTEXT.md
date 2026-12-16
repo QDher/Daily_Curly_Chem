@@ -63,7 +63,7 @@ stays); no new tester for now; a rule told to testers is not judged on entries d
   | Tester 4 | `cb9ecc7f` | |
   | Tester 5 | `6527e5a7` | |
   | Claude Code sessions | `93cd24ee` | never tester data; leave such entries out of any count |
-  | Round 1 of the drawing page, four people (decisions 159, 160) | `d7ae9de7`, `f5b1f644`, `31611159`, `5fb9e9ce` | codes are first names given by the user (not written here, not secret: a name can be found from its hash), entered on one shared device; listed in `names` of `data/testers.json`, so `draw.html` shows the code as the name of the person signed in; agreement to the use of the stroke points to be confirmed before a fixture is made |
+  | Round 1 of the drawing page, four people (decisions 159, 160) | `d7ae9de7`, `f5b1f644`, `31611159`, `5fb9e9ce` | codes are first names given by the user (not written here, not secret: a name can be found from its hash), entered on one shared device; listed in `names` of `data/testers.json`, so `draw.html` shows the code as the name of the person signed in; the four agreed to the use of their stroke points (decision 161) |
   | Agent testers john0002, john0003, john0004, john0005 | `cf87ec24`, `55a54912`, `4f85c0b1`, `cdf81363` | synthetic (`docs/AGENT_TESTER.md`); code `agent-<name>`, valid only on the page served by `tools/agent_tester.js`, not in `data/testers.json`; never tester data |
 
   The first seven labels are in `MECH_TESTERS` on the Worker branch of the One-Pot repository (not changed for round 1).
