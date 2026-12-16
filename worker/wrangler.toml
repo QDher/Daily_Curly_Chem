@@ -7,9 +7,10 @@ workers_dev = true
 [vars]
 # Pages allowed to call the Worker from a browser (comma-separated).
 ALLOWED_ORIGINS = "https://qdher.github.io"
-# Tester labels accepted: first 8 hex digits of the first six hashes of data/testers.json (the creator and the five
-# testers; not the code of Claude Code sessions). Not secret. worker/test/test.mjs checks them against that file.
-MECH_TESTERS = "4f7c82a3,3005a301,c7eda040,1d947771,cb9ecc7f,6527e5a7"
+# Tester labels accepted: first 8 hex digits of the hashes of data/testers.json (the creator, the five testers and,
+# from 2026-12-16, the four people of round 1 of the drawing page, decision 160; not the code of Claude Code sessions,
+# the seventh). Not secret. worker/test/test.mjs checks them against that file.
+MECH_TESTERS = "4f7c82a3,3005a301,c7eda040,1d947771,cb9ecc7f,6527e5a7,d7ae9de7,f5b1f644,31611159,5fb9e9ce"
 
 [[d1_databases]]
 binding = "DB"

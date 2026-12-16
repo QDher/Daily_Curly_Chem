@@ -50,7 +50,7 @@ stays); no new tester for now; a rule told to testers is not judged on entries d
   digits of the label (`short` in `data/testers.json`): `4f7c82a` (creator; mouse until 2026-11-27, then pen on an
   Android tablet), `3005a30` (pen tester), `c7eda04`, `1d94777`, `cb9ecc7`, `6527e5a` (not used yet). Typed in the form
   or given as `#t=<identifier>`; same label as the long code. Not secret.
-- Seven codes are valid (state of 2026-11-13). `data/testers.json` holds only their SHA-256, in the order of this
+- Seven codes are valid (state of 2026-11-13; four more from 2026-12-16, below). `data/testers.json` holds only their SHA-256, in the order of this
   table. All have 20 characters. No code is written in this repository; the user holds them and knows which tester
   received which.
 
@@ -63,9 +63,16 @@ stays); no new tester for now; a rule told to testers is not judged on entries d
   | Tester 4 | `cb9ecc7f` | |
   | Tester 5 | `6527e5a7` | |
   | Claude Code sessions | `93cd24ee` | never tester data; leave such entries out of any count |
+  | Round 1 of the drawing page, four people (decisions 159, 160) | `d7ae9de7`, `f5b1f644`, `31611159`, `5fb9e9ce` | codes are first names given by the user (not written here, not secret: a name can be found from its hash), entered on one shared device; listed in `names` of `data/testers.json`, so `draw.html` shows the code as the name of the person signed in; agreement to the use of the stroke points to be confirmed before a fixture is made |
   | Agent testers john0002, john0003, john0004, john0005 | `cf87ec24`, `55a54912`, `4f85c0b1`, `cdf81363` | synthetic (`docs/AGENT_TESTER.md`); code `agent-<name>`, valid only on the page served by `tools/agent_tester.js`, not in `data/testers.json`; never tester data |
 
-  The same seven labels are in `MECH_TESTERS` on the Worker branch of the One-Pot repository.
+  The first seven labels are in `MECH_TESTERS` on the Worker branch of the One-Pot repository (not changed for round 1).
+  The Worker `curly-entries` accepts every label of the table except `93cd24ee` and the agent testers (`worker/wrangler.toml`;
+  the deployed value was updated on 2026-12-16 by a settings update with the binding `MECH_EXPORT_KEY` inherited).
+- Drawing page on a shared device (page 0.12.0, decision 160): a bar at the top, kept in view, says "Drawing as <name>"
+  (or "tester <label>"), or "No tester signed in: nothing is recorded"; "Not you? Switch tester" sends the entries not
+  stored yet, removes the code kept in the browser, gives a new structure and starts a new session; each entry keeps the
+  tester it was recorded under; the writing rules are accepted per tester (`curlydraw:rules:<label>`).
 - Session code: read it from the environment variable `CURLY_TESTER_CODE` (to be set by the user in the settings
   of the cloud environment, so that no session has to ask; on 2026-11-13 it was not yet confirmed as set). If the variable is empty, ask the user once for the session
   code and do not write it into any file. Use it only to open the live or local page; entries recorded with it

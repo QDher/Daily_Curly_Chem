@@ -15,6 +15,9 @@ const UNIT = 34;
 const crypto = require('crypto');
 const CODE = 'local-draw-code';
 const LABEL = crypto.createHash('sha256').update(CODE).digest('hex').slice(0, 8);
+// a code that is a first name (decision 160): listed in `names`, the page shows it as the name of the person
+const NAME = 'testname';
+const NAME_LABEL = crypto.createHash('sha256').update(NAME).digest('hex').slice(0, 8);
 const posts = []; // bodies received by the stand-in for the Worker
 let failPosts = false, withWorker = true, expect500 = false;
 
@@ -26,7 +29,7 @@ const server = http.createServer((req, res) => {
   }
   if (url === '/data/testers.json') {
     res.writeHead(200, { 'content-type': 'application/json' });
-    return res.end(JSON.stringify({ sha256: [crypto.createHash('sha256').update(CODE).digest('hex')], short: [] }));
+    return res.end(JSON.stringify({ sha256: [CODE, NAME].map((c) => crypto.createHash('sha256').update(c).digest('hex')), short: [], names: [NAME_LABEL] }));
   }
   if (url === '/mech_entries' && req.method === 'POST') {
     let body = '';
@@ -95,6 +98,8 @@ async function drawIn(page, id, strokes, left, top) {
     eq(s.tester, null, 'no tester without a code');
     eq(await page.locator('#gate').isVisible(), true, 'field for the tester code');
     eq((await page.locator('#rec-note').textContent()).includes('Nothing is recorded'), true, 'nothing recorded without a code');
+    eq((await page.locator('#who').textContent()).includes('No tester signed in'), true, 'bar: no tester signed in');
+    eq(await page.locator('#switch').isVisible(), false, 'no switch without a tester');
     eq(await page.locator('#target svg').count(), 1, 'picture of the structure');
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
@@ -130,7 +135,7 @@ async function drawIn(page, id, strokes, left, top) {
     await ready();
     eq((await state()).accepted, true, 'acceptance kept after a reload');
     eq(await page.locator('#pad').isVisible(), true, 'drawing area after a reload');
-    await page.evaluate(() => localStorage.setItem('curlydraw:rules', '0'));
+    await page.evaluate(() => localStorage.setItem('curlydraw:rules:-', '0'));
     await page.reload();
     await ready();
     eq(await page.locator('#draw').isVisible(), false, 'asked again when the version of the rules changed');
@@ -169,6 +174,13 @@ async function drawIn(page, id, strokes, left, top) {
     await page.click('#code-go');
     eq((await state()).tester, LABEL, 'tester label');
     eq(await page.locator('#gate').isVisible(), false, 'code field hidden');
+    eq((await page.locator('#who').textContent()).replace(/\s+/g, ' ').includes('Drawing as tester ' + LABEL), true, 'bar: the label of a code that is not a name');
+    // the writing rules are accepted per tester (page 0.12.0): accepted without a code, asked again for this tester
+    eq(await page.locator('#draw').isVisible(), false, 'rules asked again for the tester');
+    eq(await page.locator('#rules-ok').isDisabled(), true, 'the rules are opened again first');
+    await page.click('#rules-box summary');
+    await page.click('#rules-ok');
+    eq(await page.locator('#draw').isVisible(), true, 'drawing section once this tester accepted the rules');
     eq(await page.locator('#wrong').isVisible(), false, 'no button before a reading');
     await page.click('#clear');
     await drawIn(page, 'pad', drawing.strokes, 60, 60);
@@ -177,7 +189,7 @@ async function drawIn(page, id, strokes, left, top) {
     await page.waitForFunction(() => /Not recorded yet/.test(document.getElementById('rec-state').textContent));
     failPosts = false;
     await page.click('#go');
-    await page.waitForFunction(() => document.getElementById('rec-state').textContent === 'Recorded.');
+    await page.waitForFunction((label) => document.getElementById('rec-state').textContent === 'Recorded for tester ' + label + '.', LABEL);
     eq(posts.length, 2, 'entries stored (the one that failed is sent again)');
     const b = posts[1];
     eq([b.site, b.visitor, b.kind, b.task].join(' '), 'mechpilot ' + LABEL + ' drawing draw', 'row');
@@ -222,7 +234,7 @@ async function drawIn(page, id, strokes, left, top) {
     await drawIn(page, 'pad', drawing.strokes, 60, 60);
     await page.click('#go');
     eq((await page.locator('#verdict').textContent()).trim(), 'Read as the structure asked.', 'verdict');
-    await page.waitForFunction(() => document.getElementById('rec-state').textContent === 'Recorded.');
+    await page.waitForFunction((label) => document.getElementById('rec-state').textContent === 'Recorded for tester ' + label + '.', LABEL);
     const lastPost = posts[posts.length - 1];
     eq(lastPost.payload.asked.smiles + ' ' + lastPost.payload.read.smiles + ' ' + lastPost.payload.read.match, want + ' ' + want + ' true', 'structure asked, reading, comparison');
     eq(Object.keys(lastPost.payload.versions).sort().join(','), 'draw,letters,recognize,rules,templates', 'versions of the entry');
@@ -269,6 +281,55 @@ async function drawIn(page, id, strokes, left, top) {
     eq(s.result && s.result.smiles, 'CC(C)=[NH2+]', 'reading with the circled plus');
     eq(s.last.read.circled.length + ' ' + s.last.read.circled[0].q, '1 1', 'circled sign recorded');
     eq(s.last.versions.rules, 1, 'version of the rules recorded');
+    eq(errors.length, 0, 'page errors ' + errors.join('; '));
+  });
+
+  await test('a shared device (page 0.12.0): the name of the person signed in is shown; "Switch tester" hands over; each entry stays under the person who drew it', async () => {
+    // the drawing of the fixture as a free drawing, so that every reading gives an entry
+    await page.selectOption('#size', 'free');
+    const readOne = async () => { await page.click('#clear'); await drawIn(page, 'pad', drawing.strokes, 60, 60); await page.click('#go'); };
+    const n0 = posts.length;
+    // switch: the code kept in the browser is removed and the bar says that nobody is signed in
+    await page.click('#switch');
+    eq((await state()).tester, null, 'no tester after the switch');
+    eq(await page.evaluate(() => localStorage.getItem('curly:code')), null, 'code removed from the browser');
+    eq((await page.locator('#who').textContent()).includes('No tester signed in'), true, 'bar after the switch');
+    eq(await page.locator('#gate').isVisible(), true, 'code field after the switch');
+    eq(await page.locator('#switch').isVisible(), false, 'no switch without a tester');
+    // a code that is a first name, typed with a capital: its name is shown and its rules are asked
+    await page.fill('#code', 'Testname');
+    await page.click('#code-go');
+    eq((await state()).tester, NAME_LABEL, 'label of the name code');
+    eq((await page.locator('#who-name').textContent()), 'Testname', 'name shown in the bar');
+    eq(await page.locator('#who').evaluate((e) => getComputedStyle(e).position), 'sticky', 'the bar stays in view');
+    eq(await page.locator('#draw').isVisible(), false, 'rules asked for the new person');
+    await page.click('#rules-box summary');
+    await page.click('#rules-ok');
+    await readOne();
+    await page.waitForFunction(() => document.getElementById('rec-state').textContent === 'Recorded for Testname.');
+    const mine = posts[posts.length - 1];
+    eq(mine.visitor + ' ' + mine.payload.tester + ' ' + mine.seq, NAME_LABEL + ' ' + NAME_LABEL + ' 0', 'entry under the name code, numbers from 0');
+    eq(posts.slice(n0).every((b) => b.visitor === NAME_LABEL), true, 'nothing sent under another label');
+    if (shots) await page.screenshot({ path: path.join(shots, 'draw-tester.png') });
+    // an entry that cannot be sent before the switch is sent later under the person who drew it
+    failPosts = true; expect500 = true;
+    await readOne();
+    await page.waitForFunction(() => /Not recorded yet/.test(document.getElementById('rec-state').textContent));
+    const heldSeq = (await page.evaluate(() => window.__draw.state().last)).seq;
+    await page.click('#switch');
+    await page.waitForFunction(() => /Not recorded yet \(1\)/.test(document.getElementById('rec-state').textContent));
+    failPosts = false;
+    await page.fill('#code', CODE);
+    await page.click('#code-go');
+    eq((await state()).accepted, true, 'rules accepted earlier by this tester on this device');
+    await readOne();
+    await page.waitForFunction((label) => document.getElementById('rec-state').textContent === 'Recorded for tester ' + label + '.', LABEL);
+    const late = posts.find((b) => b.visitor === NAME_LABEL && b.seq === heldSeq);
+    if (!late) throw new Error('the entry held back was not sent under the name code');
+    const now = posts[posts.length - 1];
+    eq(now.visitor + ' ' + now.seq, LABEL + ' 0', 'next entry under the next tester, numbers from 0');
+    if (now.session === late.session) throw new Error('same session for two testers');
+    eq(late.session, mine.session, 'the entry held back keeps its session');
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
 

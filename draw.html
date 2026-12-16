@@ -33,6 +33,11 @@ canvas { display: block; width: 100%; border: 1px dashed var(--line); border-rad
 .mol { border: 1px solid var(--line); border-radius: 8px; background: #ffffff; min-height: 180px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .mol svg { max-width: 100%; height: auto; }
 #ask { font-size: 1.6rem; font-weight: 600; min-width: 3ch; }
+/* tester signed in (page 0.12.0): always in view, so that a shared device is not used under another person's name */
+.who { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; background: var(--panel); border: 2px solid var(--accent); border-radius: 10px; padding: 8px 14px; margin: 10px 0 0; }
+.who.none { border-color: var(--bad); }
+#who-name { font-size: 1.45rem; font-weight: 700; }
+.who #gate { margin: 0; }
 .ok { color: var(--ok); } .bad { color: var(--bad); }
 code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
@@ -42,7 +47,11 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <main>
 <h1>Draw a structure</h1>
 <p class="muted">Page <span id="v"></span>. Structures are read on this device. <span id="rec-note"></span></p>
-<p id="gate" hidden><label>Tester code <input id="code" autocomplete="off" size="10"></label> <button id="code-go">Use this code</button> <span class="muted" id="code-say"></span></p>
+<div class="who none" id="who" role="status" hidden>
+  <span><span id="who-text"></span> <span id="who-name"></span></span>
+  <button id="switch" hidden>Not you? Switch tester</button>
+  <p id="gate" hidden><label>Tester code <input id="code" autocomplete="off" autocapitalize="none" size="10"></label> <button id="code-go">Use this code</button> <span class="muted" id="code-say"></span></p>
+</div>
 
 <section class="panel" id="rules-panel">
   <h2>Writing rules</h2>
@@ -107,7 +116,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.11.0';
+  const PAGE = '0.12.0';
   const RULES = 1;            // version of the writing rules shown (docs/WRITING_RULES.md); recorded with each entry
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
   const $ = (id) => document.getElementById(id);
@@ -177,38 +186,67 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     return (testers.sha256 || []).includes(h) ? h.slice(0, 8) : null;
   }
   const fromLink = new URLSearchParams(location.hash.replace(/^#/, '')).get('t');
+  // code: the code as kept in this browser; for the labels of `names` in data/testers.json (codes that are first names,
+  // decision 160) the page shows it as the name of the person signed in, for the others the label
+  let code = null;
   let tester = await testerOf(fromLink);
-  if (tester) { try { localStorage.setItem(CODE_KEY, clean(fromLink)); history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } }
-  else { let stored = null; try { stored = localStorage.getItem(CODE_KEY); } catch (e) { /* ignore */ } tester = await testerOf(stored); }
-  const session = (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
-  let seq = 0, last = null;
-  const pending = new Set();
+  if (tester) { code = clean(fromLink); try { localStorage.setItem(CODE_KEY, code); history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } }
+  else { let stored = null; try { stored = localStorage.getItem(CODE_KEY); } catch (e) { /* ignore */ } tester = await testerOf(stored); if (tester) code = clean(stored); }
+  const nameOf = () => (!tester ? '' : (testers.names || []).includes(tester) && code ? code.charAt(0).toUpperCase() + code.slice(1) : 'tester ' + tester);
+  const newSession = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
+  let session = newSession();
+  let seq = 0, last = null, lastWho = null;
+  let accepted = false;   // writing rules accepted by this tester (showRules)
+  const rulesKey = () => 'curlydraw:rules:' + (tester || '-');
+  // entries not stored yet, each with the tester and session it was recorded under (a switch of tester does not move
+  // an entry to the next person)
+  const pending = new Map();
   function showRecording() {
     const on = !!(cfg.worker && tester);
-    $('rec-note').textContent = on ? 'Each time you press "Read drawing", the structure asked, your drawing and its reading are stored in the project\u2019s database under your tester label (' + tester + '), without your name.'
+    $('rec-note').textContent = on ? 'Each time you press "Read drawing", the structure asked, your drawing and its reading are stored in the project\u2019s database under your tester label (' + tester + ').'
       : cfg.worker ? 'Nothing is recorded until a tester code is entered.' : 'Nothing is recorded.';
+    $('who').hidden = !cfg.worker && !tester;
+    $('who').classList.toggle('none', !tester);
+    $('who-text').textContent = tester ? 'Drawing as' : 'No tester signed in: nothing is recorded.';
+    $('who-name').textContent = nameOf();
+    $('switch').hidden = !tester;
     $('gate').hidden = on || !cfg.worker;
   }
   $('code-go').addEventListener('click', async () => {
     const t = await testerOf($('code').value);
     if (!t) { $('code-say').textContent = 'This code is not valid.'; return; }
-    tester = t;
-    try { localStorage.setItem(CODE_KEY, clean($('code').value)); } catch (e) { /* ignore */ }
+    tester = t; code = clean($('code').value);
+    $('code').value = ''; $('code-say').textContent = '';
+    try { localStorage.setItem(CODE_KEY, code); } catch (e) { /* ignore */ }
     showRecording();
+    showRules();
+  });
+  // "Switch tester" (page 0.12.0): hands the device to the next person. Entries of this person not stored yet are sent
+  // first (and later, still under this person, if sending fails); the code kept in this browser is removed, the
+  // drawing area is cleared and a new session starts; the next person enters a code and accepts the rules.
+  $('switch').addEventListener('click', async () => {
+    await send();
+    try { localStorage.removeItem(CODE_KEY); } catch (e) { /* ignore */ }
+    tester = null; code = null; session = newSession(); seq = 0;
+    if (window.__draw) nextStructure(); else forget();   // the structures may not be loaded yet
+    showRecording();
+    showRules();
+    $('rec-state').textContent = pending.size ? 'Not recorded yet (' + pending.size + '); sent again at the next reading.' : '';
+    $('code').focus();
   });
   showRecording();
   async function send() {
-    if (!cfg.worker || !tester) return;
-    for (const e of Array.from(pending)) {
+    if (!cfg.worker) return;
+    for (const [e, who] of Array.from(pending)) {
       let ok = false;
       try {
         const r = await fetch(cfg.worker.replace(/\/+$/, '') + '/mech_entries', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ site: cfg.site, visitor: tester, session, seq: e.seq, kind: 'drawing', task: 'draw', payload: Object.assign({ tester }, e) }) });
+          body: JSON.stringify({ site: cfg.site, visitor: who.tester, session: who.session, seq: e.seq, kind: 'drawing', task: 'draw', payload: Object.assign({ tester: who.tester }, e) }) });
         ok = r.status === 200 || r.status === 201;
       } catch (err) { ok = false; }
       if (ok) pending.delete(e);
     }
-    $('rec-state').textContent = pending.size ? 'Not recorded yet (' + pending.size + '); sent again at the next reading.' : 'Recorded.';
+    $('rec-state').textContent = pending.size ? 'Not recorded yet (' + pending.size + '); sent again at the next reading.' : tester ? 'Recorded for ' + nameOf() + '.' : '';
   }
   // one entry per press of "Read drawing": what was asked, the strokes (points and pointer type; no timing, no
   // pressure) and the reading. `asked` and `read` are the names of this page; the entries of the test page use other
@@ -219,7 +257,8 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
       asked: target ? { smiles: target.smiles } : null,
       strokes: pad.strokes.map((st) => ({ pointerType: st.pointerType || 'unknown', points: st.map((p) => ({ x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000 })) })),
       read };
-    pending.add(last);
+    lastWho = { tester, session };
+    pending.set(last, lastWho);
     $('wrong').hidden = false; $('wrong').setAttribute('aria-pressed', 'false'); $('wrong').textContent = 'Click if reading incorrect';
     send();
   }
@@ -230,10 +269,10 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     if (on) last.flagged = 'wrong'; else delete last.flagged;
     $('wrong').setAttribute('aria-pressed', String(on));
     $('wrong').textContent = on ? 'Marked as read incorrectly (click to undo)' : 'Click if reading incorrect';
-    pending.add(last);
+    pending.set(last, lastWho);
     send();
   });
-  const forget = () => { last = null; $('wrong').hidden = true; $('rec-state').textContent = ''; };
+  const forget = () => { last = null; lastWho = null; $('wrong').hidden = true; $('rec-state').textContent = ''; };
 
   // ---- structures ----
   const R = await initRDKitModule({ locateFile: (f) => 'rdkit/' + f });
@@ -325,23 +364,28 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 
   nextStructure();
   // the writing rules are opened and accepted before the first drawing (decision 153); the acceptance is kept in
-  // this browser with the version of the rules and asked again when the rules change
-  const RULES_KEY = 'curlydraw:rules';
-  let accepted = false;
-  try { accepted = localStorage.getItem(RULES_KEY) === String(RULES); } catch (e) { accepted = false; }
-  const showRules = () => {
+  // this browser with the version of the rules and asked again when the rules change. From page 0.12.0 (decision 160)
+  // it is kept per tester, so that each person who uses a shared device opens and accepts them.
+  // a function declaration: the code field can be used before the structures are loaded
+  function showRules() {
+    try { accepted = localStorage.getItem(rulesKey()) === String(RULES); } catch (e) { accepted = false; }
     $('draw').hidden = !accepted;
     $('rules-ask').hidden = accepted;
+    if (!accepted) {
+      $('rules-box').open = false;
+      $('rules-ok').disabled = true;
+      $('rules-say').textContent = 'Open the rules first. Drawing starts once they are accepted.';
+    }
     if (accepted) window.dispatchEvent(new Event('resize'));   // the drawing area takes its size once it is shown
-  };
+  }
   $('rules-box').addEventListener('toggle', () => {
     if ($('rules-box').open && !accepted) { $('rules-ok').disabled = false; $('rules-say').textContent = ''; }
   });
   $('rules-ok').addEventListener('click', () => {
-    accepted = true;
-    try { localStorage.setItem(RULES_KEY, String(RULES)); } catch (e) { /* asked again at the next visit */ }
-    $('rules-box').open = false;
+    try { localStorage.setItem(rulesKey(), String(RULES)); } catch (e) { /* asked again at the next visit */ }
     showRules();
+    if (!accepted) { accepted = true; $('draw').hidden = false; $('rules-ask').hidden = true; window.dispatchEvent(new Event('resize')); }
+    $('rules-box').open = false;
   });
   showRules();
   window.__draw = { pad, pick, all, state: () => ({ target, result, tester, last, pending: pending.size, accepted }) };

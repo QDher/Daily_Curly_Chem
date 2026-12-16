@@ -85,7 +85,10 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   type only, `read`; `flagged: "wrong"` when the person presses "Click if reading incorrect": the same entry sent
   again, its row replaced, decision 149; "Draw again" starts from a blank area and sends nothing), under the tester label
   (code of the test page kept in the browser, a link `#t=CODE`, or the field of the page); without a valid code nothing
-  is sent. These entries are not entries of the test run: `tools/replay.js` leaves them aside; do not count them with
+  is sent. From page 0.12.0 (decision 160) a bar kept in view shows the person signed in (the code itself for the labels
+  of `names` in `data/testers.json`, codes that are first names), "Switch tester" hands a shared device to the next
+  person, each entry stays under the tester who drew it, and the writing rules are accepted per tester. These entries
+  are not entries of the test run: `tools/replay.js` leaves them aside; do not count them with
   the entries of the test page. From page 0.6.0 (decision 148) the page has no letters step; the calibration is done
   from the recorded entries, periodically and only when the user starts it (do not change it otherwise). First
   calibration (decision 150, page 0.8.0): the symbol of a label is read by letter templates of people
@@ -203,7 +206,9 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   to improve the reader and possibly train small models on strokes. Nothing built; agent ink stays off (decision 131)
   until the drawing page holds drawings of at least 4 different people (decision 157: new people may draw on the drawing
   page; training on an Alliance cluster; a light reader in the page and a large one on strokes); generated drawings never
-  accept a change of the recognizer (decision 92).
+  accept a change of the recognizer (decision 92). Two rounds of people (decision 159): round 1 of 5 to 6 writers to
+  refine the rules and the reader (four new people from 2026-12-16, decision 160), round 2 of about 12 under frozen
+  rules; its held-out writers never drew in round 1 and never choose a setting.
 - Paths towards the light recognizer (decision 138; `docs/PLAN.md`, end of section F): in the plan, none built.
   Path 1: hand drawings on the sites after the product is found, labelled by it (stage 3; when is the user's decision).
   Path 3: the trained recognizer as small learned parts on strokes, `src/arrows.js` and the valence rules as verifier.

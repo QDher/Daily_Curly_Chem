@@ -45,7 +45,11 @@ it had neither: HTTP 401/403 on `workers/scripts`, `workers/subdomain` and `d1/d
 6. Record it in `docs/DECISIONS.md` and on the board (item B20).
 
 A new tester code: add its label to `MECH_TESTERS` in `wrangler.toml` (the test checks it against
-`data/testers.json`) and deploy again. Agent testers run the page with `worker: null`, so their entries are never
+`data/testers.json`) and deploy again. Done on 2026-12-16 for the four codes of round 1 (decision 160) without a new
+upload of the code: `PATCH /accounts/{account}/workers/scripts/curly-entries/settings` (multipart part `settings`) with
+the four bindings, `MECH_EXPORT_KEY` given as `{"type": "inherit", "name": "MECH_EXPORT_KEY"}` so that the secret is
+kept; checked with a `POST /mech_entries` whose session is invalid: a known label gets "invalid session", an unknown
+one "unknown visitor", and nothing is stored. Agent testers run the page with `worker: null`, so their entries are never
 sent; the label of Claude Code sessions is not accepted.
 
 Reading the entries: `curl -H "X-Export-Key: $MECH_EXPORT_KEY" "<worker>/rpc/mech_export?p_site=mechpilot" > entries.json`,

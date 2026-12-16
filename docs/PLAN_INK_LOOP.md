@@ -11,6 +11,9 @@ Adapted on 2026-12-12 (decision 157, user): the clusters of the Digital Research
 train networks; the generation of agent ink is on hold until drawings of at least 4 different people exist; two readers
 are planned (a light one in the page, a large one for demanding use).
 
+Adapted on 2026-12-16 (decision 159, user): two rounds of people, a first of 5 to 6 to refine the rules and the reader,
+a second of about 12 for the networks (section "Two rounds of people").
+
 ## Decisions this plan touches (they stand until the user changes them)
 
 - 131: no agent drawing for now. The plan needs agent ink again, offline only (no scheduled task, no review page).
@@ -106,6 +109,48 @@ Generated drawings: aim 1 needs few (500 to 2,000 per round; the causes are grou
 50,000 to 200,000 drawings (about 0.5 to 2 million strokes) for small models on strokes. Generation and reading run in
 Node, without a server.
 
+## Two rounds of people (decision 159, 2026-12-16)
+
+The user asked for two rounds: a first round of 5 to 6 people to find and refine the rules and the reader, then a
+second round with about 12 people for the networks (decision 158). Round 1 has four new people (codes of decision 160,
+entered on one shared device) besides the two present writers (`4f7c82a3`, `3005a301`).
+
+What round 1 gives:
+- A measure in place of the estimates of decision 158: the rate read on a writer left out, writer by writer, and
+  whether it still rises when a writer is added. The present figures come from two writers who both tuned the reader
+  (own letters 93 %, the other writer's 81 %).
+- The writing rules (decision 152) and the ways of writing a symbol (decision 136) tested on people who did not shape
+  them. A rule counts only on drawings made after the person was told it (decision 126): the rules are final before
+  round 2.
+- Habits shared by several people, not rare ones. A way of drawing used by a share p of people appears in at least one
+  of 6 writers with probability 1 − (1 − p)^6: 88 % for p = 30 %, 47 % for p = 10 %; in at least two of 6, 58 % for
+  p = 30 %. Round 2 will still show new ways.
+- The pointer types to support (2 to 3 people per type), the time per drawing, and how many people finish the number
+  of drawings asked.
+- The minimum of decision 157 (4 people) to start the loop.
+
+Conditions:
+1. Round-1 drawings are tuning data once a rule or setting is chosen on them. The 3 to 4 held-out writers of round 2
+   are people who did not draw in round 1, and their drawings never choose a setting (decision 92). Round-1 people may
+   be calibrating writers in round 2 when they draw again under the final rules; distinct people then number about
+   12 to 14, not 17 to 18.
+2. Page, writing rules (`RULES` of `draw.html`), structure list and reader are changed between the rounds only, never
+   during round 2. Entries carry `versions` (page, rules, recognizer, letters, templates), so the rounds stay apart.
+3. Round 1: 60 to 100 structure drawings per person (enough to find causes of failure and measure a rate). Round 2:
+   150 to 200 (60 to 80 for a held-out writer), set by the rare letters.
+4. Outputs of round 1, fixed before it starts: causes of failure with the number of writers who show each; the rule and
+   reader changes; the curve of the rate on a writer left out against the number of writers; the pointer types to
+   support; time and drop-out per person.
+
+Size of round 2: about 12 (8 calibrating, 3 to 4 held out). Set from the curve of round 1: if the rate on a writer left
+out no longer rises from the fifth to the sixth writer, fewer may do for the light reader; if it still rises, 12 is a
+minimum. With 12 held-out writers all read, the share of new writers for whom the reader could still fail is at most
+about 25 % (95 % confidence): a usable test, not a claim about people in general (20 to 30 people).
+
+Role of people's drawings: they calibrate the agent ink and test the readers. The small models on strokes are trained on
+generated drawings (50,000 to 200,000); the 1,500 to 1,900 drawings of 12 people are not a training set by themselves,
+so round 2 aims at a spread of writers and pointer types and at clean held-out writers more than at a count.
+
 ## Aim 1: the reader
 
 Feasibility: high. All parts exist; step 1 is an extension of the ink profile.
@@ -181,8 +226,10 @@ checked when the step is run. For this reason step 4 reads by image the reader's
 
 ## Order (decision 157)
 
-1. Collect drawings of at least 4 different people on the drawing page. Meanwhile: the reader on people's drawings
-   (decision 92), and the training scripts prepared on the cluster with the letters of people that exist.
+1. Collect drawings of at least 4 different people on the drawing page: round 1 (decision 159; four new people from
+   2026-12-16, decision 160). Meanwhile: the reader on people's drawings (decision 92), and the training scripts
+   prepared on the cluster with the letters of people that exist. Rules and reader refined on round 1; round 2 (about
+   12 people) under frozen rules.
 2. Steps 1 and 2 (calibration, leave one writer out); the trial of reading by image on 200 generated drawings.
 3. Step 5, one round, accepted on held-out drawings of people.
 4. Light reader, option (a), on generated strokes; measured against the rules on the same held-out drawings.

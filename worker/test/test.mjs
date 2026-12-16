@@ -74,10 +74,10 @@ await test('export needs the key and returns the payloads', async () => {
   const none = await call('POST', '/rpc/mech_export', { p_site: 'mechpilot', p_since: '2999-01-01' }, null, { 'X-Export-Key': 'test-key' });
   assert.equal(none.data.length, 0);
 });
-await test('the tester labels of wrangler.toml are the first six of data/testers.json', async () => {
+await test('the tester labels of wrangler.toml are those of data/testers.json, without the code of Claude Code sessions (the seventh)', async () => {
   const toml = fs.readFileSync(path.join(root, 'wrangler.toml'), 'utf8');
   const labels = /MECH_TESTERS = "([^"]*)"/.exec(toml)[1];
-  const want = JSON.parse(fs.readFileSync(path.join(root, '..', 'data', 'testers.json'), 'utf8')).sha256.slice(0, 6).map((h) => h.slice(0, 8)).join(',');
+  const want = JSON.parse(fs.readFileSync(path.join(root, '..', 'data', 'testers.json'), 'utf8')).sha256.filter((h, i) => i !== 6).map((h) => h.slice(0, 8)).join(',');
   assert.equal(labels, want);
 });
 await mf.dispose();
