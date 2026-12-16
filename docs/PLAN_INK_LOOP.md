@@ -105,9 +105,9 @@ Drawings per person: 150 to 200 structure drawings.
 | Ink and light reader | 8 calibrating and 4 held out | 150 to 200 and 60 to 80 | about 1,500 to 1,900 |
 | General claim, large reader | 20 to 30 | 100 to 200 | 3,000 to 5,000 |
 
-Variety of the list for 150 structures per person (decision 162, page 0.13.0; simulated, 526 structures of 4 to 15
-atoms): about 105 different structures, the most repeated about 9 times; letters written N 88, O 230, Cl 48, Br 31,
-F 24, P 20, Si 15, B 13, I 11, S 6. Below 20 in 150: Si, B, I (few structures hold them) and S (not favoured).
+Variety of the list for 150 structures per person (decision 163, page 0.14.0; simulated, 526 structures of 4 to 15
+atoms): about 114 different structures, the most repeated about 4 times; letters written N 100, O 189, Cl 45, F 41,
+Br 32, S 26, P 19, Si 16, B 15, I 13. For 80 structures: Si 8, B 8, I 7; for 250: Si 27, B 24, I 21.
 
 Generated drawings: aim 1 needs few (500 to 2,000 per round; the causes are grouped, not counted). Aim 2 needs many:
 50,000 to 200,000 drawings (about 0.5 to 2 million strokes) for small models on strokes. Generation and reading run in

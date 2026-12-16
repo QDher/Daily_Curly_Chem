@@ -106,7 +106,9 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   From page 0.11.0 (decision 155): a double bond without E/Z is plain in pictures and molfile (`Export.plainDouble`; E/Z
   comes later), no radical in the list, and the page chooses the structure with weights (one in four with two different
   elements other than carbon; B, P, Si, I, Cl, Br, F favoured; `els` of the list). From page 0.13.0 (decision 162) one menu:
-  structures of 4 to 15 atoms mixed, or free drawing; larger structures stay in the list and are not offered. Draw fixtures after that of 2026-12-11
+  structures of 4 to 15 atoms mixed, or free drawing; larger structures stay in the list and are not offered. From page 0.14.0
+  (decision 163) the choice balances the elements (`WEIGHT` of `draw.html`: N twice, O half, S included), prefers the
+  structures the person has read least often (kept in the browser) and holds about three in ten with two different elements. Draw fixtures after that of 2026-12-11
   are held-out for the templates (`H_FROM` of `tools/make_templates.js`). Reading drawings by image was tried offline
   only (`tools/proto_vision/`, decision 154); decision 127 stands.
   Writing rules of the page (decision 152): `docs/WRITING_RULES.md` (rules for the person, opened and accepted on the page before the first drawing, decision 153, and

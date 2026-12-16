@@ -104,18 +104,28 @@ async function drawIn(page, id, strokes, left, top) {
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
 
-  await test('choice of the structure (page 0.13.0): one menu, 4 to 15 atoms; one in four with two different elements other than carbon; B, P, Si, I, Cl, Br, F as often as one another', async () => {
+  await test('choice of the structure (page 0.14.0): one menu, 4 to 15 atoms; elements balanced (S included, oxygen less), few repeats, about three in ten with two different elements', async () => {
     eq(await page.locator('#size option').count(), 2, 'one menu: a structure shown, or free drawing');
     const r = await page.evaluate(() => {
       const { pick, all } = window.__draw;
       let seed = 11; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-      const pool = all.filter((s) => s.atoms >= 4 && s.atoms <= 15), seen = {}; let two = 0, big = 0;
-      for (let i = 0; i < 8000; i++) { const t = pick(pool, rnd); if (t.els.length === 2) two += 1; if (t.atoms > 15) big += 1; for (const e of t.els) seen[e] = (seen[e] || 0) + 1; }
-      return { two: two / 8000, seen, big };
+      const pool = all.filter((s) => s.atoms >= 4 && s.atoms <= 15), letters = {}; let two = 0, most = 0, distinct = 0;
+      const R = 40, N = 150;
+      for (let k = 0; k < R; k++) {
+        const seen = {};
+        for (let i = 0; i < N; i++) {
+          const t = pick(pool, rnd, seen); seen[t.smiles] = (seen[t.smiles] || 0) + 1; if (t.els.length === 2) two += 1;
+          for (const x of t.smiles.match(/Cl|Br|Si|[BNOSPFI]|[nos]/g) || []) { const e = x.length === 1 ? x.toUpperCase() : x; letters[e] = (letters[e] || 0) + 1 / R; }
+        }
+        most = Math.max(most, ...Object.values(seen)); distinct += Object.keys(seen).length / R;
+      }
+      return { two: two / R / N, letters, most, distinct };
     });
-    if (r.two < 0.23 || r.two > 0.27) throw new Error('share with two different elements ' + r.two);
-    // each of the seven elements is drawn in 1 of 14 choices (571 of 8000), and comes also by chance
-    for (const e of ['B', 'P', 'Si', 'I', 'Cl', 'Br', 'F']) if (!(r.seen[e] >= 500)) throw new Error(e + ' offered ' + (r.seen[e] || 0) + ' times in 8000');
+    if (r.two < 0.25 || r.two > 0.36) throw new Error('share with two different elements ' + r.two);
+    for (const e of ['N', 'O', 'S', 'P', 'Si', 'B', 'F', 'Cl', 'Br', 'I']) if (!(r.letters[e] >= 11)) throw new Error(e + ' written ' + Math.round(r.letters[e] || 0) + ' times in 150 structures');
+    if (r.letters.O > 205) throw new Error('oxygen written ' + Math.round(r.letters.O) + ' times in 150 structures (230 before)');
+    if (r.most > 7) throw new Error('a structure offered ' + r.most + ' times in 150');
+    if (r.distinct < 105) throw new Error('different structures in 150: ' + r.distinct);
     for (let i = 0; i < 12; i++) { const atoms = await page.evaluate(() => { document.getElementById('next').click(); return window.__draw.state().target.atoms; }); if (atoms > 15) throw new Error('structure of ' + atoms + ' atoms offered'); }
   });
 
