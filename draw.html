@@ -39,6 +39,12 @@ canvas { display: block; width: 100%; border: 1px dashed var(--line); border-rad
 #who-name { font-size: 1.45rem; font-weight: 700; }
 .who #gate { margin: 0; }
 .ok { color: var(--ok); } .bad { color: var(--bad); }
+/* result of the reading (page 0.13.0): below the structure read, as a band that cannot be missed */
+#verdict { margin: 8px 0 0; font-size: 1.15rem; font-weight: 700; }
+#verdict:empty { display: none; }
+#verdict .ok, #verdict .bad { display: block; padding: 8px 12px; border-radius: 8px; border: 2px solid currentColor; }
+#verdict .bad { background: color-mix(in srgb, var(--bad) 14%, transparent); }
+#verdict .ok { background: color-mix(in srgb, var(--ok) 14%, transparent); }
 code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
 </style>
@@ -71,7 +77,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   <h2>Draw the structure</h2>
   <p class="muted">Draw the structure as shown, with your own letters, following the writing rules above.</p>
   <div class="row">
-    <label>Size <select id="size"><option value="s">small (4 to 9 atoms)</option><option value="m">medium (10 to 15)</option><option value="l">large (16 to 22)</option><option value="free">free drawing (no structure asked)</option></select></label>
+    <label>To draw <select id="size"><option value="mix">a structure shown (4 to 15 atoms)</option><option value="free">free drawing (no structure asked)</option></select></label>
     <button id="next">Another structure</button>
   </div>
   <div class="pair">
@@ -82,9 +88,9 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     <div>
       <p class="muted">Read from your drawing</p>
       <div class="mol" id="read"></div>
+      <p id="verdict" aria-live="polite"></p>
     </div>
   </div>
-  <p id="verdict" aria-live="polite"></p>
   <canvas id="pad" aria-label="Drawing area"></canvas>
   <div class="row">
     <button class="primary" id="go">Read drawing</button>
@@ -116,7 +122,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.12.0';
+  const PAGE = '0.13.0';
   const RULES = 1;            // version of the writing rules shown (docs/WRITING_RULES.md); recorded with each entry
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
   const $ = (id) => document.getElementById(id);
@@ -293,28 +299,35 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
       return m.get_svg(300, 200);
     } finally { m.delete(); if (shown) shown.delete(); }
   };
-  // Choice of the structure (page 0.11.0, user 2026-12-12): one time in four a structure with exactly two different
-  // elements other than carbon, otherwise one of the others; and within that group, one time in two a structure that
-  // holds an element drawn among B, P, Si, I, Cl, Br, F (those the group has), so that these letters come up although
-  // few structures hold them.
+  // Choice of the structure (page 0.13.0, user 2026-12-12 and 2026-12-16): one time in two the structure holds an
+  // element drawn among B, P, Si, I, Cl, Br, F (each as often as the others; before, an element was drawn inside the
+  // group and iodine came 3 times in 150), so that these letters come up although few structures hold them; and about
+  // one structure in four has exactly two different elements other than carbon (the probability is set so that the
+  // share is one in four although some elements have structures of one kind only).
+  const SIZE = [4, 15];
   const RARE = ['B', 'P', 'Si', 'I', 'Cl', 'Br', 'F'];
+  const isTwo = (s) => (s.els || []).length === 2;
   function pick(pool, rnd) {
-    const two = pool.filter((s) => (s.els || []).length === 2), rest = pool.filter((s) => (s.els || []).length !== 2);
-    let group = rnd() < 0.25 ? two : rest;
-    if (!group.length) group = pool;
-    if (rnd() < 0.5) {
-      const els = RARE.filter((e) => group.some((s) => (s.els || []).includes(e)));
-      if (els.length) { const e = els[Math.floor(rnd() * els.length)]; group = group.filter((s) => s.els.includes(e)); }
-    }
-    return group[Math.floor(rnd() * group.length)];
+    const els = RARE.filter((e) => pool.some((s) => (s.els || []).includes(e)));
+    const groups = els.map((e) => pool.filter((s) => s.els.includes(e)));
+    // share of the choices where the group has structures of one kind only
+    let onlyTwo = 0, onlyRest = 0;
+    const weigh = (g, w) => { if (!g.some((s) => !isTwo(s))) onlyTwo += w; else if (!g.some(isTwo)) onlyRest += w; };
+    if (els.length) { groups.forEach((g) => weigh(g, 0.5 / els.length)); weigh(pool, 0.5); } else weigh(pool, 1);
+    const free = 1 - onlyTwo - onlyRest, p = free > 0 ? Math.min(1, Math.max(0, (0.25 - onlyTwo) / free)) : 0;
+    let group = pool;
+    if (els.length && rnd() < 0.5) group = groups[Math.floor(rnd() * els.length)];
+    const two = group.filter(isTwo), rest = group.filter((s) => !isTwo(s));
+    const from = !rest.length ? two : !two.length ? rest : rnd() < p ? two : rest;
+    return from[Math.floor(rnd() * from.length)];
   }
   function nextStructure() {
     const size = $('size').value;
     pad.clear(); result = null; forget(); $('again').hidden = true;
     $('read').textContent = ''; $('verdict').textContent = ''; $('out').hidden = true;
     if (size === 'free') { target = null; $('target').textContent = 'Free drawing'; return; }
-    const [lo, hi] = { s: [4, 9], m: [10, 15], l: [16, 22] }[size];
-    target = pick(all.filter((s) => s.atoms >= lo && s.atoms <= hi && (!target || s.smiles !== target.smiles)), Math.random);
+    // one menu (page 0.13.0): small and medium structures mixed; those of 16 atoms and more stay in the list, not offered
+    target = pick(all.filter((s) => s.atoms >= SIZE[0] && s.atoms <= SIZE[1] && (!target || s.smiles !== target.smiles)), Math.random);
     $('target').innerHTML = svgOf(target.smiles);
   }
   $('next').addEventListener('click', nextStructure);

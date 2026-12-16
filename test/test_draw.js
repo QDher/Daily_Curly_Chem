@@ -104,22 +104,19 @@ async function drawIn(page, id, strokes, left, top) {
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
 
-  await test('choice of the structure (page 0.11.0): one in four with two different elements other than carbon; B, P, Si, I, Cl, Br, F come up in every size', async () => {
+  await test('choice of the structure (page 0.13.0): one menu, 4 to 15 atoms; one in four with two different elements other than carbon; B, P, Si, I, Cl, Br, F as often as one another', async () => {
+    eq(await page.locator('#size option').count(), 2, 'one menu: a structure shown, or free drawing');
     const r = await page.evaluate(() => {
       const { pick, all } = window.__draw;
       let seed = 11; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-      const out = {};
-      for (const [name, lo, hi] of [['s', 4, 9], ['m', 10, 15], ['l', 16, 22]]) {
-        const pool = all.filter((s) => s.atoms >= lo && s.atoms <= hi), seen = {}; let two = 0;
-        for (let i = 0; i < 4000; i++) { const t = pick(pool, rnd); if (t.els.length === 2) two += 1; for (const e of t.els) seen[e] = (seen[e] || 0) + 1; }
-        out[name] = { two: two / 4000, seen };
-      }
-      return out;
+      const pool = all.filter((s) => s.atoms >= 4 && s.atoms <= 15), seen = {}; let two = 0, big = 0;
+      for (let i = 0; i < 8000; i++) { const t = pick(pool, rnd); if (t.els.length === 2) two += 1; if (t.atoms > 15) big += 1; for (const e of t.els) seen[e] = (seen[e] || 0) + 1; }
+      return { two: two / 8000, seen, big };
     });
-    for (const k of ['s', 'm', 'l']) {
-      if (r[k].two < 0.22 || r[k].two > 0.28) throw new Error(k + ': share with two different elements ' + r[k].two);
-      for (const e of ['B', 'P', 'Si', 'I', 'Cl', 'Br', 'F']) if (!(r[k].seen[e] >= 40)) throw new Error(k + ': ' + e + ' offered ' + (r[k].seen[e] || 0) + ' times in 4000');
-    }
+    if (r.two < 0.23 || r.two > 0.27) throw new Error('share with two different elements ' + r.two);
+    // each of the seven elements is drawn in 1 of 14 choices (571 of 8000), and comes also by chance
+    for (const e of ['B', 'P', 'Si', 'I', 'Cl', 'Br', 'F']) if (!(r.seen[e] >= 500)) throw new Error(e + ' offered ' + (r.seen[e] || 0) + ' times in 8000');
+    for (let i = 0; i < 12; i++) { const atoms = await page.evaluate(() => { document.getElementById('next').click(); return window.__draw.state().target.atoms; }); if (atoms > 15) throw new Error('structure of ' + atoms + ' atoms offered'); }
   });
 
   await test('the writing rules are opened and accepted before the first drawing; the acceptance is kept in the browser', async () => {
@@ -234,6 +231,7 @@ async function drawIn(page, id, strokes, left, top) {
     await drawIn(page, 'pad', drawing.strokes, 60, 60);
     await page.click('#go');
     eq((await page.locator('#verdict').textContent()).trim(), 'Read as the structure asked.', 'verdict');
+    eq(await page.evaluate(() => { const v = document.getElementById('verdict').getBoundingClientRect(), r = document.getElementById('read').getBoundingClientRect(); return v.top >= r.bottom - 1 && v.left >= r.left - 1 && v.right <= r.right + 1; }), true, 'the verdict is below the structure read');
     await page.waitForFunction((label) => document.getElementById('rec-state').textContent === 'Recorded for tester ' + label + '.', LABEL);
     const lastPost = posts[posts.length - 1];
     eq(lastPost.payload.asked.smiles + ' ' + lastPost.payload.read.smiles + ' ' + lastPost.payload.read.match, want + ' ' + want + ' true', 'structure asked, reading, comparison');

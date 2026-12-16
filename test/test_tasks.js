@@ -251,7 +251,7 @@ initRDKit({ locateFile: (f) => path.join(path.dirname(require.resolve('@rdkit/rd
       // a double bond without E/Z is a plain double bond in the pictures and files of the page
       if (/^.{6}  2  3/m.test(Export.plainDouble(mb).split('\n').slice(4).join('\n'))) throw new Error(st.smiles + ': double bond marked either');
     }
-    for (const e of ['B', 'P', 'Si', 'I', 'Cl', 'Br', 'F']) for (const [lo, hi] of [[4, 9], [10, 15], [16, 22]]) {
+    for (const e of ['B', 'P', 'Si', 'I', 'Cl', 'Br', 'F']) for (const [lo, hi] of [[4, 15]]) {
       if (!doc.structures.some((st) => st.atoms >= lo && st.atoms <= hi && st.els.includes(e))) throw new Error('no structure with ' + e + ' of ' + lo + ' to ' + hi + ' atoms');
     }
     { const mm = R.get_mol('CC=CC'); const mb = mm.get_molblock(); mm.delete();
