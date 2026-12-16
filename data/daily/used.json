@@ -329,6 +329,16 @@
   "CCP(CC)CC",
   "C=CCI",
   "CCCC[Si](C)(C)C",
-  "CCB(CC)CC"
+  "CCB(CC)CC",
+  "CC(C)OC(C)C",
+  "BrC1CCCC1",
+  "C1CCNCC1",
+  "ClC1CCCC1",
+  "C1CCSCC1",
+  "FC1CCCC1",
+  "CCCP(C)C",
+  "IC1CCCC1",
+  "CCC[Si](C)(C)C",
+  "CCCB(C)C"
  ]
 }
