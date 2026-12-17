@@ -104,6 +104,22 @@ async function drawIn(page, id, strokes, left, top) {
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
 
+  await test('guide (page 0.15.0, decision 164): linked in a new tab, built from the current page, its pictures present', async () => {
+    const link = page.locator('#guide a');
+    eq(await link.getAttribute('href'), 'draw_guide/index.html', 'link to the guide');
+    eq(await link.getAttribute('target'), '_blank', 'guide opened in a new tab, so that a drawing in progress is kept');
+    const PAGE = fs.readFileSync(path.join(rootDir, 'draw.html'), 'utf8').match(/const PAGE = '([^']+)'/)[1];
+    const guide = fs.readFileSync(path.join(rootDir, 'draw_guide', 'index.html'), 'utf8');
+    if (!guide.includes('built by tools/draw_guide.js from draw.html ' + PAGE + ';')) throw new Error('the guide is not of page ' + PAGE + ': run node tools/draw_guide.js');
+    for (const img of guide.match(/src="[^"]+\.png"/g) || []) {
+      const file = img.slice(5, -1);
+      if (!fs.existsSync(path.join(rootDir, 'draw_guide', file))) throw new Error('picture missing: draw_guide/' + file);
+    }
+    eq((guide.match(/src="[^"]+\.png"/g) || []).length, 3, 'three pictures');
+    const r = await page.request.get(url.replace('draw.html', 'draw_guide/index.html'));
+    eq(r.status(), 200, 'guide served beside the page');
+  });
+
   await test('choice of the structure (page 0.14.0): one menu, 4 to 15 atoms; elements balanced (S included, oxygen less), few repeats, about three in ten with two different elements', async () => {
     eq(await page.locator('#size option').count(), 2, 'one menu: a structure shown, or free drawing');
     const r = await page.evaluate(() => {

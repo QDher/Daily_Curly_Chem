@@ -73,6 +73,10 @@ stays); no new tester for now; a rule told to testers is not judged on entries d
   (or "tester <label>"), or "No tester signed in: nothing is recorded"; "Not you? Switch tester" sends the entries not
   stored yet, removes the code kept in the browser, gives a new structure and starts a new session; each entry keeps the
   tester it was recorded under; the writing rules are accepted per tester (`curlydraw:rules:<label>`).
+- Guide of the drawing page (page 0.15.0, decision 164): https://qdher.github.io/Daily_Curly_Chem/draw_guide/index.html,
+  linked under the title of `draw.html` (new tab). Seven steps on screenshots: sign in and read the rules, draw, read,
+  compare, mark a misreading, draw again (the answer is already saved), another structure (up to 100). Built by
+  `tools/draw_guide.js`; rebuild it after a change of what the page shows (`npm run test:draw` fails otherwise).
 - Session code: read it from the environment variable `CURLY_TESTER_CODE` (to be set by the user in the settings
   of the cloud environment, so that no session has to ask; on 2026-11-13 it was not yet confirmed as set). If the variable is empty, ask the user once for the session
   code and do not write it into any file. Use it only to open the live or local page; entries recorded with it
@@ -149,6 +153,7 @@ node tools/measure_draw.js       # draw.html offline: letter fixtures read whole
 node tools/measure_entries.js    # recorded drawings of draw.html (test/fixtures/draw_*.json): read as asked, per fixture
 node tools/make_structures.js <problems.json | archive.json.gz of the sites> ...   # data/draw_structures.json for draw.html
 node test/test_draw.js           # browser test of draw.html (npm run test:draw); page 0.6.0 records each reading in the Worker (decision 147), no letters step (decision 148)
+node tools/draw_guide.js         # guide of draw.html (draw_guide/: seven steps on screenshots, decision 164); after a change of what the page shows
 npm run agent -- --agent john0002 --date 2026-11-15   # one agent tester run; outputs in agent-runs/<date>/ (ignored)
 node tools/update_fixture.js     # the 14 real drawings read by the current recognizer; --write updates the fixture
 node tools/replay.js FILE --verbose   # an entries file saved from the page
