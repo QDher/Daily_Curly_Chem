@@ -1,0 +1,76 @@
+{
+ "date": "2026-12-18",
+ "note": "Daily set built by tools/make_daily.js: letter tasks (T6: a small structure to copy with its letter written by hand; from 2026-12-06, decision 131, letter tasks only).",
+ "found": {
+  "arrows": 0,
+  "copies": 0,
+  "puzzles": 0,
+  "letters": 10
+ },
+ "versions": {
+  "solver": "0.2.0",
+  "recognize": "0.10.0"
+ },
+ "tasks": [
+  {
+   "id": "d20261218-l1",
+   "type": "T6",
+   "target": "COc1ccccc1",
+   "element": "O"
+  },
+  {
+   "id": "d20261218-l2",
+   "type": "T6",
+   "target": "CC(C)Br",
+   "element": "Br"
+  },
+  {
+   "id": "d20261218-l3",
+   "type": "T6",
+   "target": "CCC=NC",
+   "element": "N"
+  },
+  {
+   "id": "d20261218-l4",
+   "type": "T6",
+   "target": "CC(C)Cl",
+   "element": "Cl"
+  },
+  {
+   "id": "d20261218-l5",
+   "type": "T6",
+   "target": "CC(C)SC(C)C",
+   "element": "S"
+  },
+  {
+   "id": "d20261218-l6",
+   "type": "T6",
+   "target": "CC(C)F",
+   "element": "F"
+  },
+  {
+   "id": "d20261218-l7",
+   "type": "T6",
+   "target": "CC(C)P(C)C",
+   "element": "P"
+  },
+  {
+   "id": "d20261218-l8",
+   "type": "T6",
+   "target": "CC(C)I",
+   "element": "I"
+  },
+  {
+   "id": "d20261218-l9",
+   "type": "T6",
+   "target": "C=CC[Si](C)(C)C",
+   "element": "Si"
+  },
+  {
+   "id": "d20261218-l10",
+   "type": "T6",
+   "target": "CCCCB(C)C",
+   "element": "B"
+  }
+ ]
+}
