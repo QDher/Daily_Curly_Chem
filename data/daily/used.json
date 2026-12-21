@@ -379,6 +379,16 @@
   "CCCP",
   "IC1CCCCC1",
   "CC[Si](C)(CC)CC",
-  "C=CCB(C)C"
+  "C=CCB(C)C",
+  "Oc1ccccc1",
+  "CC(C)(C)Br",
+  "CCC#N",
+  "CC(C)(C)Cl",
+  "C1CCSC1",
+  "CC(C)(C)F",
+  "Pc1ccccc1",
+  "CC(C)(C)I",
+  "CCC[SiH3]",
+  "CCC[B-](C)(C)C"
  ]
 }
