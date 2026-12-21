@@ -1,8 +1,8 @@
 // Guide of the drawing page (decision 164): three screenshots of draw.html with numbered marks and arrows for the
 // seven steps, written to draw_guide/ (index.html, shot1.png, shot2.png, shot3.png); draw.html links it.
 // The screenshots are taken with a stand-in tester ("Your name") and a stand-in Worker: nothing is sent to the
-// database. The drawings are made by this script (a ring with C=O), not taken from people; the misreading of the
-// third screenshot (the second line of C=O drawn short, read as C-OH) is a real reading of the page.
+// database. The drawings are made by this script (a ring with C=O), not taken from people; the reading of the third
+// screenshot (a drawing with a mistake: the second line of C=O left out, read as C-OH) is a real reading of the page.
 // Run after a change of what draw.html shows (its PAGE): node tools/draw_guide.js (needs rdkit/: npm run setup).
 // test/test_draw.js checks that the guide is of the current PAGE.
 const http = require('http');
@@ -54,14 +54,15 @@ function letterO(cx, cy, rx, ry) {
   for (let i = 0; i <= 40; i++) { const t = start - (i / 40) * sweep, r = 1 + 0.04 * Math.sin(3 * t); pts.push([cx + rx * r * Math.cos(t), cy + ry * r * Math.sin(t)]); }
   return pts;
 }
-// short: how much shorter the second line of C=O is (0.6: read as a single bond, C-OH)
-function drawing(short = 0) {
+// short: how much shorter the second line of C=O is (0.6: read as a single bond, C-OH); omit: no second line (a mistake)
+function drawing(short = 0, omit = false) {
   seed = 7;
   const v = [];
   for (let k = 0; k < 6; k++) { const a = (-90 + 60 * k) * Math.PI / 180; v.push([1.5 * Math.cos(a), 1.5 * Math.sin(a)]); }
   const ring = [];
   for (let k = 0; k < 6; k++) ring.push(...line(v[k], v[(k + 1) % 6]).slice(k ? 1 : 0));
-  return [ring, line([-0.11, -1.5], [-0.11, -2.78]), line([0.13, -1.62 - short], [0.13, -2.78]), letterO(0.02, -3.22, 0.3, 0.36)];
+  const second = omit ? [] : [line([0.13, -1.62 - short], [0.13, -2.78])];
+  return [ring, line(omit ? [0.01, -1.5] : [-0.11, -1.5], omit ? [0.01, -2.78] : [-0.11, -2.78]), ...second, letterO(0.02, -3.22, 0.3, 0.36)];
 }
 const extent = (strokes) => {
   const xs = [].concat(...strokes.map((s) => s.map((p) => p[0]))), ys = [].concat(...strokes.map((s) => s.map((p) => p[1])));
@@ -135,7 +136,7 @@ async function shots(page, base) {
   const dp = await page.locator('#draw').boundingBox(), rs = await page.locator('#rec-state').boundingBox();
   const c2 = { x: 0, y: Math.floor(dp.y - 8), width: WIDTH, height: Math.ceil(rs.y + rs.height + 5 - dp.y + 8) };
   await page.screenshot({ path: path.join(out, 'shot2.png'), clip: c2 });
-  const b2 = await boxesOf(page, ['#next', '#target', '#read', '#verdict', '#pad', '#go', '#again', '#wrong', '#rec-state'], c2);
+  const b2 = await boxesOf(page, ['#next', '#target', '#read', '#verdict', '#pad', '#go', '#again', '#mistake', '#rec-state'], c2);
   const e2 = extent(good), left = onPad(b2['#pad'], good, [e2.x0, (e2.y0 + e2.y1) / 2]);
   const above = (id, n) => ({ n, at: [b2[id].cx, b2[id].y - 53], to: [[b2[id].cx, b2[id].y - 5]] });
   S.shot2 = { clip: c2, marks: [
@@ -143,27 +144,27 @@ async function shots(page, base) {
     { n: 4, at: [b2['#target'].r - 33, b2['#target'].y - 26], to: [[b2['#target'].r - 67, b2['#target'].y + 18], [b2['#read'].x + 27, b2['#read'].y + 20]] },
     { n: 4, at: [b2['#verdict'].x - 197, b2['#verdict'].cy], to: [[b2['#verdict'].x - 8, b2['#verdict'].cy]] },
     { n: 2, at: [left[0] - 175, left[1]], to: [[left[0] - 17, left[1]]] },
-    above('#go', 3), above('#again', 6), above('#wrong', 5),
+    above('#go', 3), above('#again', 6), above('#mistake', 5),
     { n: 6, at: [b2['#rec-state'].r + 86, b2['#rec-state'].cy - 6], to: [[b2['#rec-state'].r + 8, b2['#rec-state'].cy]] },
   ] };
 
-  // 3: drawn again with the second line of C=O short: read as C-OH; "Click if reading incorrect" pressed
+  // 3: drawn again with a mistake (the second line of C=O left out): read as C-OH; "I've made a mistake" pressed
   await page.click('#again');
-  const short = drawing(0.6);
+  const short = drawing(0, true);
   await drawIn(page, short);
   await page.click('#go');
   await page.waitForFunction(() => /another structure/.test(document.getElementById('verdict').textContent));
-  await page.click('#wrong');
-  await page.waitForFunction(() => /Marked as read incorrectly/.test(document.getElementById('wrong').textContent) && window.__draw.state().pending === 0);
+  await page.click('#mistake');
+  await page.waitForFunction(() => /Marked as my mistake/.test(document.getElementById('mistake').textContent) && window.__draw.state().pending === 0);
   await page.evaluate(() => { document.getElementById('rec-state').textContent = ''; });
-  const pr = await page.locator('.pair').boundingBox(), wr = await page.locator('#wrong').boundingBox();
+  const pr = await page.locator('.pair').boundingBox(), wr = await page.locator('#mistake').boundingBox();
   const c3 = { x: 0, y: Math.floor(pr.y - 6), width: WIDTH, height: Math.ceil(wr.y + wr.height + 5 - pr.y + 6) };
   await page.screenshot({ path: path.join(out, 'shot3.png'), clip: c3 });
-  const b3 = await boxesOf(page, ['#verdict', '#pad', '#wrong'], c3);
+  const b3 = await boxesOf(page, ['#verdict', '#pad', '#mistake'], c3);
   const co = onPad(b3['#pad'], short, [0.02, -2.9]);
   S.shot3 = { clip: c3, ring: [co[0], co[1], 34, 44], marks: [
     { n: 4, at: [b3['#verdict'].x - 197, b3['#verdict'].cy], to: [[b3['#verdict'].x - 8, b3['#verdict'].cy]] },
-    { n: 5, at: [b3['#wrong'].r + 87, b3['#wrong'].cy], to: [[b3['#wrong'].r + 10, b3['#wrong'].cy]] },
+    { n: 5, at: [b3['#mistake'].cx, b3['#mistake'].y - 53], to: [[b3['#mistake'].cx, b3['#mistake'].y - 5]] },   // above: the pressed button is wide
   ] };
   if (errors.length) throw new Error('page errors: ' + errors.join('; '));
   return S;
@@ -173,8 +174,8 @@ async function shots(page, base) {
 const R = 22;
 const ALT = {
   shot1: 'Top of the drawing page: the bar "Drawing as Your name" with the button "Not you? Switch tester", and the writing rules opened with the button "I have read the rules and will follow them".',
-  shot2: 'Drawing panel after a reading: the structure to draw and the structure read side by side, the green band "Read as the structure asked.", the drawing area with a hand-drawn ring and C=O, the buttons Read drawing, Undo stroke, Clear, Draw again and Click if reading incorrect, and "Recorded for Your name."',
-  shot3: 'A reading that differs: the structure asked has C=O, the structure read has C-OH, the red band "Read as another structure than the one asked.", and the pressed button "Marked as read incorrectly (click to undo)".',
+  shot2: 'Drawing panel after a reading: the structure to draw and the structure read side by side, the green band "Read as the structure asked.", the drawing area with a hand-drawn ring and C=O, the buttons Read drawing, Undo stroke, Clear, Draw again and I\'ve made a mistake, and "Recorded for Your name."',
+  shot3: 'A drawing with a mistake: the structure asked has C=O, the drawing has a single line between the ring and O, the structure read has C-OH, the red band "Read as another structure than the one asked.", and the pressed button "Marked as my mistake (click to undo)".',
 };
 const f = (x) => Math.round(x * 10) / 10;
 function figure(id, s) {
@@ -259,7 +260,7 @@ ${figure('shot2', S.shot2)}
 ${step(2, 'Draw the structure', 'Draw the structure shown under “To draw” in the drawing area. Draw it well, but without spending a long time on it and without redrawing it each time you are not fully satisfied.')}
 ${step(3, 'Read the drawing', `Press ${ui('Read drawing')}.`)}
 ${step(4, 'Compare', 'Compare “To draw” with “Read from your drawing”. The band below says whether they match: green when it is read as the structure asked, red when it is read as another structure.')}
-${step(5, 'Mark a misreading', `If you think your drawing should reasonably have been read as the structure asked, press ${ui('Click if reading incorrect')}.`)}
+${step(5, 'Mark your own mistake (rare)', `If your drawing is not the structure asked (a bond or a letter left out, a slip of the pen) or breaks a writing rule, press ${ui("I've made a mistake")}. When a correct drawing is read as another structure, press nothing: the page records it as its own error.`)}
 ${step(6, 'Draw again (optional)', `Your answer is saved when you press ${ui('Read drawing')} (“Recorded for …” under the buttons), so it is kept when you press ${ui('Draw again')} or ${ui('Another structure')}. ${ui('Draw again')} gives a blank area to draw the same structure once more, as another example.`)}
 ${step(7, 'Next structure', `Press ${ui('Another structure')} for the next one. Your answer to the structure before is already saved.`)}
 </ol>
@@ -273,8 +274,8 @@ ${step(7, 'Next structure', `Press ${ui('Another structure')} for the next one. 
 ${figure('shot3', S.shot3)}
 <div>
 <h2>Example of step 5</h2>
-<p>The second line of C=O is short (circled), and the page read a single bond: C–OH instead of C=O. The drawing is reasonable, so ${ui('Click if reading incorrect')} was pressed. The button then reads “Marked as read incorrectly (click to undo)”; press it again to undo.</p>
-<p>When the drawing itself is wrong (a bond or a letter left out), the reading is right: do not press it. Draw again instead if you wish.</p>
+<p>The second line of C=O was left out (circled), so the drawing is C–OH, not the structure asked, and the page read it as drawn. The drawing is wrong, so ${ui("I've made a mistake")} was pressed. The button then reads “Marked as my mistake (click to undo)”; press it again to undo. Press ${ui('Draw again')} to draw the structure once more if you wish.</p>
+<p>When your drawing is right but the page reads another structure (for example a short second line of C=O read as a single bond), do not press it: that drawing is kept as an error of the page.</p>
 </div>
 </div>
 <p class="note">Screenshots of drawing page ${PAGE}. “Your name” stands for the name or code your page shows.</p>

@@ -78,6 +78,9 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <section class="panel" id="draw" hidden>
   <h2>Draw the structure</h2>
   <p class="muted">Draw the structure as shown, with your own letters, following the writing rules above.</p>
+  <!-- page 0.17.0 (decision 166): the person marks only a drawing of their own that is wrong; a correct drawing read as
+       another structure needs no mark and counts as an error of the reader -->
+  <p class="muted" id="mistake-note">Press “I've made a mistake” only when your drawing is not the structure asked or breaks a writing rule. When a correct drawing is read as another structure, press nothing: it is recorded as an error of the page.</p>
   <div class="row">
     <label>To draw <select id="size"><option value="mix">a structure shown (4 to 15 atoms)</option><option value="free">free drawing (no structure asked)</option></select></label>
     <button id="next">Another structure</button>
@@ -99,7 +102,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     <button id="undo">Undo stroke</button>
     <button id="clear">Clear</button>
     <button id="again" hidden>Draw again</button>
-    <button id="wrong" hidden aria-pressed="false">Click if reading incorrect</button>
+    <button id="mistake" hidden aria-pressed="false">I've made a mistake</button>
     <span class="muted" id="rec-state" aria-live="polite"></span>
   </div>
   <div id="out" hidden>
@@ -124,7 +127,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.16.0';
+  const PAGE = '0.17.0';
   const RULES = 1;            // version of the writing rules shown (docs/WRITING_RULES.md); recorded with each entry
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
   const $ = (id) => document.getElementById(id);
@@ -267,29 +270,31 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   }
   // one entry per press of "Read drawing": what was asked, the strokes (points and pointer type; no timing, no
   // pressure) and the reading. `asked` and `read` are the names of this page; the entries of the test page use other
-  // fields (target, recognized), so that the tools of the test run leave these entries aside.
+  // fields (target, recognized), so that the tools of the test run leave these entries aside. `shouldRead` (page
+  // 0.17.0, decision 166, the name of the test page): true unless the person marks the drawing as their own mistake.
   function record(read) {
     if (!cfg.worker || !tester) { forget(); return; }
     last = { kind: 'drawing', page: 'draw', seq: seq++, versions: { recognize: Recognize.VERSION, letters: Letters.VERSION, templates: tpl.templates.length, draw: PAGE, rules: RULES },
       asked: target ? { smiles: target.smiles } : null,
       strokes: pad.strokes.map((st) => ({ pointerType: st.pointerType || 'unknown', points: st.map((p) => ({ x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000 })) })),
-      read };
+      read, shouldRead: true };
     lastWho = { tester, session };
     pending.set(last, lastWho);
-    $('wrong').hidden = false; $('wrong').setAttribute('aria-pressed', 'false'); $('wrong').textContent = 'Click if reading incorrect';
+    $('mistake').hidden = false; $('mistake').setAttribute('aria-pressed', 'false'); $('mistake').textContent = "I've made a mistake";
     send();
   }
-  // the person says that the reading is not what was drawn: the same entry is stored again with flagged 'wrong'
-  $('wrong').addEventListener('click', () => {
+  // the person says that the drawing itself is wrong (not the structure asked, or against a writing rule): the same
+  // entry is stored again with shouldRead false, and the Worker replaces its row (decision 149)
+  $('mistake').addEventListener('click', () => {
     if (!last) return;
-    const on = last.flagged !== 'wrong';
-    if (on) last.flagged = 'wrong'; else delete last.flagged;
-    $('wrong').setAttribute('aria-pressed', String(on));
-    $('wrong').textContent = on ? 'Marked as read incorrectly (click to undo)' : 'Click if reading incorrect';
+    const on = last.shouldRead !== false;
+    last.shouldRead = !on;
+    $('mistake').setAttribute('aria-pressed', String(on));
+    $('mistake').textContent = on ? 'Marked as my mistake (click to undo)' : "I've made a mistake";
     pending.set(last, lastWho);
     send();
   });
-  const forget = () => { last = null; lastWho = null; $('wrong').hidden = true; $('rec-state').textContent = ''; };
+  const forget = () => { last = null; lastWho = null; $('mistake').hidden = true; $('rec-state').textContent = ''; };
 
   // ---- structures ----
   const R = await initRDKitModule({ locateFile: (f) => 'rdkit/' + f });

@@ -73,9 +73,15 @@ stays); no new tester for now; a rule told to testers is not judged on entries d
   (or "tester <label>"), or "No tester signed in: nothing is recorded"; "Not you? Switch tester" sends the entries not
   stored yet, removes the code kept in the browser, gives a new structure and starts a new session; each entry keeps the
   tester it was recorded under; the writing rules are accepted per tester (`curlydraw:rules:<label>`).
+- Mark of the drawing page (page 0.17.0, decision 166): "I've made a mistake" sends the entry again with
+  `shouldRead: false` (every entry carries `shouldRead`); a drawing read as another structure without the mark counts as
+  an error of the reader. Entries up to 0.16.0 carry `flagged: "wrong"` ("Click if reading incorrect"); a miss without
+  it is undetermined. Drawings are made with a pen only (decision 167); 42 pen drawings of the export of 2026-12-21 hold
+  touch strokes of length near 0 (contacts of the hand).
 - Guide of the drawing page (page 0.15.0, decision 164): https://qdher.github.io/Daily_Curly_Chem/draw_guide/index.html,
   linked under the title of `draw.html` (new tab). Seven steps on screenshots: sign in and read the rules, draw, read,
-  compare, mark a misreading, draw again (the answer is already saved), another structure (up to 100). Built by
+  compare, mark one's own mistake (from page 0.17.0, decision 166; before: mark a misreading), draw again (the answer
+  is already saved), another structure (up to 100). Built by
   `tools/draw_guide.js`; rebuild it after a change of what the page shows (`npm run test:draw` fails otherwise).
 - Session code: read it from the environment variable `CURLY_TESTER_CODE` (to be set by the user in the settings
   of the cloud environment, so that no session has to ask; on 2026-11-13 it was not yet confirmed as set). If the variable is empty, ask the user once for the session

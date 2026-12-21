@@ -186,12 +186,12 @@ async function drawIn(page, id, strokes, left, top) {
     eq(Export.parseMolfile(s.result.molfile).atoms.length, (s.result.cdxml.match(/<n /g) || []).length, 'atoms of the CDXML');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#dl-cdxml')]);
     eq(dl.suggestedFilename(), 'structure.cdxml', 'file name');
-    eq(await page.locator('#wrong').isVisible(), false, 'no button when nothing is recorded');
+    eq(await page.locator('#mistake').isVisible(), false, 'no button when nothing is recorded');
     await page.waitForTimeout(200);
     eq(posts.length, 0, 'entries sent without a tester code');
   });
 
-  await test('with a tester code each reading is recorded: structure asked, strokes, reading; the button marks a reading as incorrect', async () => {
+  await test('with a tester code each reading is recorded: structure asked, strokes, reading; the button marks the drawing as a mistake of the person', async () => {
     await page.fill('#code', 'wrong-code');
     await page.click('#code-go');
     eq((await state()).tester, null, 'a wrong code is refused');
@@ -206,7 +206,7 @@ async function drawIn(page, id, strokes, left, top) {
     await page.click('#rules-box summary');
     await page.click('#rules-ok');
     eq(await page.locator('#draw').isVisible(), true, 'drawing section once this tester accepted the rules');
-    eq(await page.locator('#wrong').isVisible(), false, 'no button before a reading');
+    eq(await page.locator('#mistake').isVisible(), false, 'no button before a reading');
     await page.click('#clear');
     await drawIn(page, 'pad', drawing.strokes, 60, 60);
     failPosts = true; expect500 = true;
@@ -227,24 +227,27 @@ async function drawIn(page, id, strokes, left, top) {
     eq(typeof b.payload.read.smiles, 'string', 'reading');
     eq(b.payload.read.match, null, 'free drawing: no comparison');
     eq(b.payload.target, undefined, 'no field of the test page');
-    eq(await page.locator('#wrong').isVisible(), true, 'button after a reading');
+    eq(b.payload.shouldRead, true, 'a drawing counts as one to be read unless marked (page 0.17.0)');
+    eq(b.payload.flagged, undefined, 'no mark "reading incorrect" any more');
+    eq((await page.locator('#mistake').textContent()).trim(), "I've made a mistake", 'label of the button');
+    eq(await page.locator('#mistake').isVisible(), true, 'button after a reading');
     // a stroke added after the reading is not part of the entry marked: the mark concerns the drawing that was read
     await drawIn(page, 'pad', [[[0, 0], [1, 0.2]]], 500, 300);
-    await page.click('#wrong');
-    await page.waitForFunction(() => document.getElementById('wrong').getAttribute('aria-pressed') === 'true');
+    await page.click('#mistake');
+    await page.waitForFunction(() => document.getElementById('mistake').getAttribute('aria-pressed') === 'true');
     await page.waitForTimeout(200);
     eq(posts.length, 3, 'the entry is stored again');
-    eq(posts[2].seq + ' ' + posts[2].payload.flagged, '1 wrong', 'same entry, flagged');
+    eq(posts[2].seq + ' ' + posts[2].payload.shouldRead, '1 false', 'same entry, marked as a mistake');
     eq(JSON.stringify(posts[2].payload.strokes), JSON.stringify(posts[1].payload.strokes), 'the entry marked holds the drawing that was read');
     eq(JSON.stringify(posts[2].payload.read), JSON.stringify(posts[1].payload.read), 'and its reading');
-    await page.click('#wrong');
+    await page.click('#mistake');
     await page.waitForTimeout(200);
-    eq(posts[3].seq + ' ' + posts[3].payload.flagged, '1 undefined', 'the mark is taken back');
+    eq(posts[3].seq + ' ' + posts[3].payload.shouldRead, '1 true', 'the mark is taken back');
     eq(await page.locator('#again').isVisible(), true, 'button to draw again after a reading');
     await page.click('#again');
     const after = await page.evaluate(() => ({ n: window.__draw.pad.strokes.length, out: document.getElementById('out').hidden, read: document.getElementById('read').textContent }));
     eq(after.n + ' ' + after.out + ' ' + JSON.stringify(after.read), '0 true ""', 'blank drawing area, reading removed');
-    eq(await page.locator('#wrong').isVisible(), false, 'no button once the drawing is started again');
+    eq(await page.locator('#mistake').isVisible(), false, 'no button once the drawing is started again');
     eq(await page.locator('#again').isVisible(), false, 'no button to draw again on a blank area');
     await page.waitForTimeout(200);
     eq(posts.length, 4, 'drawing again sends nothing and leaves the entries as stored');

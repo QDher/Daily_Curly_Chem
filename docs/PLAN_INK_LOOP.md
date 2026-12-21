@@ -86,8 +86,9 @@ read on a held-out writer still rises when a writer is added.
 | Claim for people in general; large reader | 20 to 30 | bound below |
 
 Bound: when a reader works for all of n held-out writers, the share of new writers for whom it could still fail is at
-most about 3/n (95 % confidence): 75 % for 4, 30 % for 10, 10 % for 30. Each pointer type to be supported (pen on a
-tablet, finger, mouse) needs at least 2 to 3 people, since the ink profile is kept per pointer type.
+most about 3/n (95 % confidence): 75 % for 4, 30 % for 10, 10 % for 30. Each pointer type to be supported needs at
+least 2 to 3 people, since the ink profile is kept per pointer type. Only the pen on a tablet is supported (decision 167,
+2026-12-21); finger and mouse are not.
 
 Drawings per person: 150 to 200 structure drawings.
 
@@ -130,8 +131,7 @@ What round 1 gives:
 - Habits shared by several people, not rare ones. A way of drawing used by a share p of people appears in at least one
   of 6 writers with probability 1 − (1 − p)^6: 88 % for p = 30 %, 47 % for p = 10 %; in at least two of 6, 58 % for
   p = 30 %. Round 2 will still show new ways.
-- The pointer types to support (2 to 3 people per type), the time per drawing, and how many people finish the number
-  of drawings asked.
+- The time per drawing and how many people finish the number of drawings asked (pointer: pen only, decision 167).
 - The minimum of decision 157 (4 people) to start the loop.
 
 Conditions:
@@ -144,8 +144,8 @@ Conditions:
 3. Round 1: 60 to 100 structure drawings per person (enough to find causes of failure and measure a rate). Round 2:
    150 to 200 (60 to 80 for a held-out writer), set by the rare letters.
 4. Outputs of round 1, fixed before it starts: causes of failure with the number of writers who show each; the rule and
-   reader changes; the curve of the rate on a writer left out against the number of writers; the pointer types to
-   support; time and drop-out per person.
+   reader changes; the curve of the rate on a writer left out against the number of writers; time and drop-out per
+   person.
 
 Size of round 2: about 12 (8 calibrating, 3 to 4 held out). Set from the curve of round 1: if the rate on a writer left
 out no longer rises from the fifth to the sixth writer, fewer may do for the light reader; if it still rises, 12 is a
@@ -154,7 +154,8 @@ about 25 % (95 % confidence): a usable test, not a claim about people in general
 
 Role of people's drawings: they calibrate the agent ink and test the readers. The small models on strokes are trained on
 generated drawings (50,000 to 200,000); the 1,500 to 1,900 drawings of 12 people are not a training set by themselves,
-so round 2 aims at a spread of writers and pointer types and at clean held-out writers more than at a count.
+so round 2 aims at a spread of writers (all with a pen, decision 167) and at clean held-out writers more than at a
+count.
 
 ## Aim 1: the reader
 

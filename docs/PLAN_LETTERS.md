@@ -438,10 +438,11 @@ submitted; the corrections calibrate a letter profile of that person, which foll
 
 Steps, each with the decision it needs:
 
-1. Record (done, decision 147). Each reading: structure asked, strokes, reading, mark "incorrect".
+1. Record (done, decision 147). Each reading: structure asked, strokes, reading, mark "incorrect" (up to page 0.16.0)
+   or mark "I've made a mistake" (`shouldRead: false`, from page 0.17.0, decision 166).
 2. Calibration started by hand (next; decision of the user when). From the export of the entries: for a drawing whose
-   structure is known (the structure asked, when the person did not mark the reading as incorrect or the reading
-   matches), find which strokes are which atom label (search of `tools/letter_split.js`, extended to several atoms other
+   structure is known (from page 0.17.0 the structure asked unless the person marked the drawing as their own mistake;
+   up to page 0.16.0 the structure asked when the reading matches or the person marked it as incorrect), find which strokes are which atom label (search of `tools/letter_split.js`, extended to several atoms other
    than carbon) and keep each letter as a template of its symbol. Measure as in decision 142: first letters to fit,
    later drawings held out; report read, gained, lost against the recognizer alone. Decision: threshold of drawings
    per person before a profile is used.
