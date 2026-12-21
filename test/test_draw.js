@@ -388,6 +388,32 @@ async function drawIn(page, id, strokes, left, top) {
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
 
+  await test('pen drawings (page 0.18.0, decision 168): a touch draws nothing once a pen has drawn, touch strokes made before are removed, a second pointer does not take over a stroke', async () => {
+    await page.click('#clear');
+    // a stroke of one pointer: down, moves, up (synthetic pointer events with their type and id)
+    const stroke = (type, id, pts, opts = {}) => page.evaluate(([type, id, pts, opts]) => {
+      const c = document.getElementById('pad'), r = c.getBoundingClientRect();
+      const ev = (name, p) => c.dispatchEvent(new PointerEvent(name, { pointerId: id, pointerType: type, isPrimary: true, button: 0, buttons: name === 'pointerup' ? 0 : 1, clientX: r.left + p[0], clientY: r.top + p[1], bubbles: true, cancelable: true }));
+      if (!opts.noDown) ev('pointerdown', pts[0]);
+      for (const p of pts.slice(1)) ev('pointermove', p);
+      if (!opts.noUp) ev('pointerup', pts[pts.length - 1]);
+    }, [type, id, pts, opts]);
+    const types = () => page.evaluate(() => window.__draw.pad.strokes.map((s) => s.pointerType + ':' + s.length));
+    await stroke('touch', 21, [[100, 100], [101, 100]]);
+    eq((await types()).join(' '), 'touch:1', 'before any pen, a touch draws (a drawing made with a finger)');
+    // the pen comes down: the touch stroke made before is removed; a touch during the pen stroke is ignored
+    await stroke('pen', 22, [[200, 100], [260, 100]], { noUp: true });
+    await stroke('touch', 23, [[300, 300], [320, 330]]);
+    await stroke('pen', 22, [[260, 100], [300, 120]], { noDown: true });
+    eq((await types()).join(' '), 'pen:3', 'one pen stroke with its own points only');
+    await stroke('touch', 24, [[100, 300], [140, 300]]);
+    eq((await types()).join(' '), 'pen:3', 'after the pen, a touch draws nothing');
+    await stroke('mouse', 25, [[100, 200], [160, 200]]);
+    eq((await types()).join(' '), 'pen:3 mouse:2', 'a mouse still draws');
+    await page.click('#clear');
+    eq(errors.length, 0, 'page errors ' + errors.join('; '));
+  });
+
   await browser.close();
   server.close();
   console.log(passed + '/' + total + ' passed');

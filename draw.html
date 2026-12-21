@@ -127,7 +127,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.17.0';
+  const PAGE = '0.18.0';
   const RULES = 1;            // version of the writing rules shown (docs/WRITING_RULES.md); recorded with each entry
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
   const $ = (id) => document.getElementById(id);
@@ -161,13 +161,29 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
       });
     };
     const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / UNIT, y: (e.clientY - r.top) / UNIT }; };
-    canvas.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); canvas.setPointerCapture(e.pointerId); marks = new Set(); cur = [at(e)]; cur.pointerType = e.pointerType || 'unknown'; paint(); });
+    // Pen drawings (page 0.18.0, decision 168): once a pen has drawn on this page, a touch (the hand resting on the
+    // screen) draws nothing, and touch strokes made before the first pen stroke are removed from the drawing. One
+    // stroke at a time: a second pointer that comes down during a stroke is ignored and does not take over its points.
+    let penSeen = false;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      e.preventDefault();
+      if (cur) return;
+      if (e.pointerType === 'touch' && penSeen) return;
+      if (e.pointerType === 'pen') {
+        penSeen = true;
+        for (let i = strokes.length - 1; i >= 0; i--) if (strokes[i].pointerType === 'touch') strokes.splice(i, 1);
+      }
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
+      marks = new Set(); cur = [at(e)]; cur.pointerType = e.pointerType || 'unknown'; cur.pointerId = e.pointerId; paint();
+    });
     canvas.addEventListener('pointermove', (e) => {
-      if (!cur) return;
-      for (const c of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) { const p = at(c), q = cur[cur.length - 1]; if (Math.hypot(p.x - q.x, p.y - q.y) * UNIT >= 1) cur.push(p); }
+      if (!cur || e.pointerId !== cur.pointerId) return;
+      const co = e.getCoalescedEvents ? e.getCoalescedEvents() : [];   // empty in some browsers: the event itself then
+      for (const c of (co.length ? co : [e])) { const p = at(c), q = cur[cur.length - 1]; if (Math.hypot(p.x - q.x, p.y - q.y) * UNIT >= 1) cur.push(p); }
       paint();
     });
-    const end = () => { if (!cur) return; strokes.push(cur); cur = null; paint(); };
+    const end = (e) => { if (!cur || e.pointerId !== cur.pointerId) return; strokes.push(cur); cur = null; paint(); };
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
     window.addEventListener('resize', paint);

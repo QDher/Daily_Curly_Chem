@@ -77,7 +77,9 @@ stays); no new tester for now; a rule told to testers is not judged on entries d
   `shouldRead: false` (every entry carries `shouldRead`); a drawing read as another structure without the mark counts as
   an error of the reader. Entries up to 0.16.0 carry `flagged: "wrong"` ("Click if reading incorrect"); a miss without
   it is undetermined. Drawings are made with a pen only (decision 167); 42 pen drawings of the export of 2026-12-21 hold
-  touch strokes of length near 0 (contacts of the hand).
+  touch strokes of length near 0 (contacts of the hand). From page 0.18.0 (decision 168) a touch draws nothing once a
+  pen has drawn on the page, touch strokes made before the first pen stroke are removed, and a second pointer does not
+  take over a stroke in progress.
 - Guide of the drawing page (page 0.15.0, decision 164): https://qdher.github.io/Daily_Curly_Chem/draw_guide/index.html,
   linked under the title of `draw.html` (new tab). Seven steps on screenshots: sign in and read the rules, draw, read,
   compare, mark one's own mistake (from page 0.17.0, decision 166; before: mark a misreading), draw again (the answer

@@ -78,7 +78,7 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   to fit, the others held out). It is not part of the page. A variant (`P`) is chosen on the letters to fit only
   (`--choose`), never on the held-out letters; a change raises its `VERSION` and the figures of
   `docs/PLAN_LETTERS.md` and of the test in `test/test_tasks.js` are updated from `node tools/letter_reader.js`.
-- Drawing page (decisions 143, 147, 148, 150, 152, 153, 154, 155, 164, 166, 167): `draw.html`, option 1 of the user's five options (structure drawn by hand to SMILES,
+- Drawing page (decisions 143, 147, 148, 150, 152, 153, 154, 155, 164, 166, 167, 168): `draw.html`, option 1 of the user's five options (structure drawn by hand to SMILES,
   molfile, CDXML; then arrows, the sites, schemes, 3D). Independent of `index.html`, of the daily sets and of the test
   run; do not link it from the test page. From page 0.5.0 (decision 147) each press of "Read drawing" is stored in the
   Worker `curly-entries` (kind `drawing`, task `draw`, payload `page: "draw"`, `asked`, `strokes` with points and pointer
@@ -86,7 +86,8 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   page 0.17.0 (decision 166) `shouldRead: true`, and `false` when the person presses "I've made a mistake" (the drawing
   is not the structure asked or breaks a writing rule; a miss without the mark is an error of the reader): the same
   entry sent again, its row replaced, decision 149; "Draw again" starts from a blank area and sends nothing; drawings
-  are made with a pen only, decision 167), under the tester label
+  are made with a pen only, decision 167; from page 0.18.0 a touch draws nothing once a pen has drawn, decision 168),
+  under the tester label
   (code of the test page kept in the browser, a link `#t=CODE`, or the field of the page); without a valid code nothing
   is sent. From page 0.12.0 (decision 160) a bar kept in view shows the person signed in (the code itself for the labels
   of `names` in `data/testers.json`, codes that are first names), "Switch tester" hands a shared device to the next
