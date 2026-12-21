@@ -18,6 +18,8 @@ const LABEL = crypto.createHash('sha256').update(CODE).digest('hex').slice(0, 8)
 // a code that is a first name (decision 160): listed in `names`, the page shows it as the name of the person
 const NAME = 'testname';
 const NAME_LABEL = crypto.createHash('sha256').update(NAME).digest('hex').slice(0, 8);
+// a first name given as an alias of the code CODE, which is not a name (decision 165): same label as CODE
+const ALIAS = 'aliasname';
 const posts = []; // bodies received by the stand-in for the Worker
 let failPosts = false, withWorker = true, expect500 = false;
 
@@ -29,7 +31,7 @@ const server = http.createServer((req, res) => {
   }
   if (url === '/data/testers.json') {
     res.writeHead(200, { 'content-type': 'application/json' });
-    return res.end(JSON.stringify({ sha256: [CODE, NAME].map((c) => crypto.createHash('sha256').update(c).digest('hex')), short: [], names: [NAME_LABEL] }));
+    return res.end(JSON.stringify({ sha256: [CODE, NAME].map((c) => crypto.createHash('sha256').update(c).digest('hex')), short: [], names: [NAME_LABEL], aliases: { [crypto.createHash('sha256').update(ALIAS).digest('hex')]: LABEL } }));
   }
   if (url === '/mech_entries' && req.method === 'POST') {
     let body = '';
@@ -354,6 +356,32 @@ async function drawIn(page, id, strokes, left, top) {
     eq(now.visitor + ' ' + now.seq, LABEL + ' 0', 'next entry under the next tester, numbers from 0');
     if (now.session === late.session) throw new Error('same session for two testers');
     eq(late.session, mine.session, 'the entry held back keeps its session');
+    eq(errors.length, 0, 'page errors ' + errors.join('; '));
+  });
+
+  await test('a tester whose code is a number may sign in with the first name given as an alias (page 0.16.0, decision 165): the name is shown, the entries keep the label of the code', async () => {
+    await page.click('#switch');
+    await page.fill('#code', 'Aliasname');
+    await page.click('#code-go');
+    eq((await state()).tester, LABEL, 'label of the code');
+    eq(await page.locator('#who-name').textContent(), 'Aliasname', 'name shown in the bar');
+    eq((await state()).accepted, true, 'rules accepted under the same label');
+    await page.click('#clear');
+    await drawIn(page, 'pad', drawing.strokes, 60, 60);
+    await page.click('#go');
+    await page.waitForFunction(() => document.getElementById('rec-state').textContent === 'Recorded for Aliasname.');
+    const b = posts[posts.length - 1];
+    eq(b.visitor + ' ' + b.payload.tester, LABEL + ' ' + LABEL, 'entry under the label of the code');
+    eq(await page.evaluate(() => localStorage.getItem('curly:code')), ALIAS, 'the name is kept as the code of this browser');
+    await page.reload();
+    await ready();
+    eq(await page.locator('#who-name').textContent(), 'Aliasname', 'name shown after a reload');
+    await page.selectOption('#size', 'free');   // the list served by an earlier test holds one structure only
+    // the code itself still works and shows the label
+    await page.click('#switch');
+    await page.fill('#code', CODE);
+    await page.click('#code-go');
+    eq((await page.locator('#who-name').textContent()) + ' ' + (await state()).tester, 'tester ' + LABEL + ' ' + LABEL, 'the code shows the label');
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
 

@@ -87,7 +87,9 @@ once it is in `docs/DECISIONS.md`; chat transcripts are not read by the other si
   (code of the test page kept in the browser, a link `#t=CODE`, or the field of the page); without a valid code nothing
   is sent. From page 0.12.0 (decision 160) a bar kept in view shows the person signed in (the code itself for the labels
   of `names` in `data/testers.json`, codes that are first names), "Switch tester" hands a shared device to the next
-  person, each entry stays under the tester who drew it, and the writing rules are accepted per tester. These entries
+  person, each entry stays under the tester who drew it, and the writing rules are accepted per tester. From page 0.16.0
+  (decision 165) `aliases` of `data/testers.json` (SHA-256 of a first name -> label) let `4f7c82a3` and `3005a301` sign
+  in with a name on both pages; the entries keep the label of the code. These entries
   are not entries of the test run: `tools/replay.js` leaves them aside; do not count them with
   the entries of the test page. From page 0.6.0 (decision 148) the page has no letters step; the calibration is done
   from the recorded entries, periodically and only when the user starts it (do not change it otherwise). First

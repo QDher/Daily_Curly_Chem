@@ -270,7 +270,10 @@ window.addEventListener('unhandledrejection', (e) => showFailure(e.reason && e.r
     }
     const h = await sha256(id);
     retiredUsed = (testers.retired || []).includes(h);
-    return allowed.includes(h) ? h.slice(0, 8) : null;
+    if (allowed.includes(h)) return h.slice(0, 8);
+    // decision 165: a first name given as an alias of a tester whose code is a number opens the page under that label
+    const alias = (testers.aliases || {})[h];
+    return alias && allowed.some((x) => x.startsWith(alias)) ? alias : null;
   }
   const whyNot = () => (retiredUsed
     ? 'This code was replaced on 13 November 2026 and no longer works. Use the personal link you received since then.'

@@ -56,8 +56,8 @@ stays); no new tester for now; a rule told to testers is not judged on entries d
 
   | Who | Label in entries and file names | Note |
   |---|---|---|
-  | Creator (the user) | `4f7c82a3` | private code since 2026-11-13; earlier entries carry `bad7de23` (below); also reviewer `4f7c82a3` of the review page and the drawing checks ("reviewer B" in texts before 2026-12-05) |
-  | Tester 1 | `3005a301` | also reviewer `3005a301` of the review page ("reviewer A" in texts before 2026-12-05) |
+  | Creator (the user) | `4f7c82a3` | may also sign in with a first name (`aliases` of `data/testers.json`, decision 165); private code since 2026-11-13; earlier entries carry `bad7de23` (below); also reviewer `4f7c82a3` of the review page and the drawing checks ("reviewer B" in texts before 2026-12-05) |
+  | Tester 1 | `3005a301` | may also sign in with a first name (`aliases`, decision 165); also reviewer `3005a301` of the review page ("reviewer A" in texts before 2026-12-05) |
   | Tester 2 | `c7eda040` | |
   | Tester 3 | `1d947771` | |
   | Tester 4 | `cb9ecc7f` | |

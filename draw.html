@@ -124,7 +124,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.15.0';
+  const PAGE = '0.16.0';
   const RULES = 1;            // version of the writing rules shown (docs/WRITING_RULES.md); recorded with each entry
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
   const $ = (id) => document.getElementById(id);
@@ -185,22 +185,28 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   const testers = await (await fetch('data/testers.json', { cache: 'no-store' })).json().catch(() => ({ sha256: [] }));
   const CODE_KEY = 'curly:code';
   const clean = (code) => String(code || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
-  async function testerOf(code) {
+  // the label of a code, and whether the code is a name to show: a code of `names` (decision 160), or a first name given
+  // as an alias of a tester whose code is a number (`aliases`: SHA-256 of the name -> label, page 0.16.0, decision 165)
+  async function signIn(code) {
     const id = clean(code);
     if (!id) return null;
-    if ((testers.short || []).includes(id)) { const full = (testers.sha256 || []).find((x) => x.startsWith(id)); if (full) return full.slice(0, 8); }
+    if ((testers.short || []).includes(id)) { const full = (testers.sha256 || []).find((x) => x.startsWith(id)); if (full) return { label: full.slice(0, 8), byName: false }; }
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id));
     const h = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-    return (testers.sha256 || []).includes(h) ? h.slice(0, 8) : null;
+    if ((testers.sha256 || []).includes(h)) return { label: h.slice(0, 8), byName: (testers.names || []).includes(h.slice(0, 8)) };
+    const alias = (testers.aliases || {})[h];
+    return alias && (testers.sha256 || []).some((x) => x.startsWith(alias)) ? { label: alias, byName: true } : null;
   }
   const fromLink = new URLSearchParams(location.hash.replace(/^#/, '')).get('t');
-  // code: the code as kept in this browser; for the labels of `names` in data/testers.json (codes that are first names,
-  // decision 160) the page shows it as the name of the person signed in, for the others the label
-  let code = null;
-  let tester = await testerOf(fromLink);
-  if (tester) { code = clean(fromLink); try { localStorage.setItem(CODE_KEY, code); history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } }
-  else { let stored = null; try { stored = localStorage.getItem(CODE_KEY); } catch (e) { /* ignore */ } tester = await testerOf(stored); if (tester) code = clean(stored); }
-  const nameOf = () => (!tester ? '' : (testers.names || []).includes(tester) && code ? code.charAt(0).toUpperCase() + code.slice(1) : 'tester ' + tester);
+  // code: the code as kept in this browser; when it is a name (signIn: byName) the page shows it as the name of the
+  // person signed in, otherwise the label
+  let code = null, byName = false;
+  let tester = null;
+  const take = (s, c) => { tester = s ? s.label : null; byName = !!(s && s.byName); code = s ? clean(c) : null; };
+  const fromLinkIn = await signIn(fromLink);
+  if (fromLinkIn) { take(fromLinkIn, fromLink); try { localStorage.setItem(CODE_KEY, code); history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } }
+  else { let stored = null; try { stored = localStorage.getItem(CODE_KEY); } catch (e) { /* ignore */ } take(await signIn(stored), stored); }
+  const nameOf = () => (!tester ? '' : byName && code ? code.charAt(0).toUpperCase() + code.slice(1) : 'tester ' + tester);
   const newSession = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
   let session = newSession();
   let seq = 0, last = null, lastWho = null;
@@ -221,9 +227,9 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     $('gate').hidden = on || !cfg.worker;
   }
   $('code-go').addEventListener('click', async () => {
-    const t = await testerOf($('code').value);
+    const t = await signIn($('code').value);
     if (!t) { $('code-say').textContent = 'This code is not valid.'; return; }
-    tester = t; code = clean($('code').value);
+    take(t, $('code').value);
     $('code').value = ''; $('code-say').textContent = '';
     try { localStorage.setItem(CODE_KEY, code); } catch (e) { /* ignore */ }
     showRecording();
@@ -235,12 +241,15 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   $('switch').addEventListener('click', async () => {
     await send();
     try { localStorage.removeItem(CODE_KEY); } catch (e) { /* ignore */ }
-    tester = null; code = null; session = newSession(); seq = 0;
-    if (window.__draw) nextStructure(); else forget();   // the structures may not be loaded yet
-    showRecording();
-    showRules();
-    $('rec-state').textContent = pending.size ? 'Not recorded yet (' + pending.size + '); sent again at the next reading.' : '';
-    $('code').focus();
+    take(null); session = newSession(); seq = 0;
+    // the person is signed out even if no new structure can be chosen
+    try { if (window.__draw) nextStructure(); else forget(); }   // the structures may not be loaded yet
+    finally {
+      showRecording();
+      showRules();
+      $('rec-state').textContent = pending.size ? 'Not recorded yet (' + pending.size + '); sent again at the next reading.' : '';
+      $('code').focus();
+    }
   });
   showRecording();
   async function send() {

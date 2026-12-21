@@ -1,5 +1,5 @@
 {
- "note": "SHA-256 of the codes, in this order: the creator's code, the five personal codes of testers, the code used by Claude Code sessions to open the page (these seven have 20 characters and none is written in the repository); then the four codes of round 1 of the drawing page (2026-12-16, decision 160), which are first names chosen by the user: they are not secret, since a name can be found from its hash by trying names. The check runs in the page and only keeps the page unlisted; it is not access control. retired: SHA-256 of the codes that were public until 2026-11-13 and no longer open the page; the page says so when one is used. short (2026-12-03, decision 107): tester identifiers of 7 characters, the first 7 hex digits of the label of the creator and of the five testers, in this order; typed in the form or given as #t=<identifier>, they open the page under the same label as the 20-character code. They are not secret: the identifiers keep the testers' entries apart, they do not protect the page. names (decision 160): labels whose code is a first name; the drawing page shows that code as the name of the person signed in, so that a shared device is not used under another name.",
+ "note": "SHA-256 of the codes, in this order: the creator's code, the five personal codes of testers, the code used by Claude Code sessions to open the page (these seven have 20 characters and none is written in the repository); then the four codes of round 1 of the drawing page (2026-12-16, decision 160), which are first names chosen by the user: they are not secret, since a name can be found from its hash by trying names. The check runs in the page and only keeps the page unlisted; it is not access control. retired: SHA-256 of the codes that were public until 2026-11-13 and no longer open the page; the page says so when one is used. short (2026-12-03, decision 107): tester identifiers of 7 characters, the first 7 hex digits of the label of the creator and of the five testers, in this order; typed in the form or given as #t=<identifier>, they open the page under the same label as the 20-character code. They are not secret: the identifiers keep the testers' entries apart, they do not protect the page. names (decision 160): labels whose code is a first name; the drawing page shows that code as the name of the person signed in, so that a shared device is not used under another name. aliases (2026-12-21, decision 165): SHA-256 of a first name -> label of a tester whose code is a number; the name opens the pages under that label, in addition to the code and the 7-character identifier, and the drawing page shows it as the name of the person signed in. Not secret, as the names of round 1.",
  "sha256": [
   "4f7c82a35f287bf28edc6c88a075f3f0b6b9ae7488550747cbc2cf50fce21860",
   "3005a301127b9aaa522bad0fb628f9302c0edd671b0637895f59dff7f72c1bde",
@@ -34,5 +34,9 @@
   "f5b1f644",
   "31611159",
   "5fb9e9ce"
- ]
+ ],
+ "aliases": {
+  "42918bcc531588a6ba0387bc1ddc30176c08c390532074a8685f118bdea05a48": "4f7c82a3",
+  "96d9632f363564cc3032521409cf22a852f2032eec099ed5967c0d000cec607a": "3005a301"
+ }
 }

@@ -11,7 +11,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 const crypto = require('crypto');
 const CODE = 'local-test-code';
 const OLD_CODE = 'old-public-code';
-const TESTERS = JSON.stringify({ short: [crypto.createHash('sha256').update(CODE).digest('hex').slice(0, 7)], sha256: [crypto.createHash('sha256').update(CODE).digest('hex')], retired: [crypto.createHash('sha256').update(OLD_CODE).digest('hex')] });
+// ALIAS: a first name given as an alias of CODE (decision 165)
+const ALIAS = 'aliasname';
+const TESTERS = JSON.stringify({ short: [crypto.createHash('sha256').update(CODE).digest('hex').slice(0, 7)], sha256: [crypto.createHash('sha256').update(CODE).digest('hex')], retired: [crypto.createHash('sha256').update(OLD_CODE).digest('hex')], aliases: { [crypto.createHash('sha256').update(ALIAS).digest('hex')]: crypto.createHash('sha256').update(CODE).digest('hex').slice(0, 8) } });
 const LABEL = crypto.createHash('sha256').update(CODE).digest('hex').slice(0, 8);
 let remarkLabels = [LABEL]; // labels served as "remarks" in data/config.json
 
@@ -1205,6 +1207,22 @@ const eq = (got, want, what) => { if (got !== want) throw new Error((what || 'va
     await p2.goto(url + '#t=' + LABEL.slice(0, 7));
     await p2.waitForSelector('body[data-ready="1"]', { timeout: 30000 });
     eq(await p2.textContent('#who-label'), LABEL, 'identifier in the link');
+  });
+
+  await test('a first name given as an alias opens the page under the label of the code (decision 165)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+    const page = await ctx.newPage();
+    pages.push(page);
+    await page.goto(url);
+    await page.waitForSelector('body[data-ready="gate"]', { timeout: 30000 });
+    await page.fill('#code', 'Aliasname');
+    await page.click('#gate-form button');
+    await page.waitForSelector('body[data-ready="1"]', { timeout: 30000 });
+    eq(await page.textContent('#who-label'), LABEL, 'label of the code');
+    await page.reload();
+    await page.waitForSelector('body[data-ready="1"]', { timeout: 30000 });
+    eq(await page.textContent('#who-label'), LABEL, 'remembered');
+    await ctx.close();
   });
 
   await test('a level declared on a daily site (same browser) is recorded without asking', async () => {
