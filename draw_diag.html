@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Pen check</title>
+<!-- Diagnostic page of the drawing page (decision 169): how this device and browser deliver the points of a pen.
+     Nothing is sent and nothing is kept; the result is shown on the page and can be copied. Not linked from any page. -->
+<style>
+:root { --bg: #fbfaf7; --panel: #ffffff; --ink: #1d2126; --muted: #5d6670; --line: #d9d5cc; --accent: #0b6e6e; --accent-ink: #ffffff; --ok: #1e7a3c; --bad: #b3261e; --stroke: #1d2126; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14171a; --panel: #1c2024; --ink: #e8e6e1; --muted: #a0a8b0; --line: #343a40; --accent: #4fc3c3; --accent-ink: #0c1214; --ok: #7bd69a; --bad: #ff8a80; --stroke: #e8e6e1; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
+h1 { font-size: 1.35rem; margin: 0 0 6px; }
+p, ol { margin: 6px 0; }
+ol { padding-left: 22px; }
+.muted { color: var(--muted); font-size: 0.92rem; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 40px; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+canvas { display: block; width: 100%; height: 360px; border: 1px dashed var(--line); border-radius: 8px; touch-action: none; cursor: crosshair; background: var(--panel); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#verdict { font-weight: 700; padding: 8px 12px; border-radius: 8px; border: 2px solid currentColor; margin: 10px 0; }
+#verdict:empty { display: none; }
+#verdict.bad { color: var(--bad); } #verdict.ok { color: var(--ok); }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 0.8rem/1.4 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+<h1>Pen check</h1>
+<p class="muted">For the drawing page: checks how this device and browser deliver the points of a pen. Nothing is sent and nothing is kept.</p>
+<ol>
+  <li>Draw three straight lines with the pen, each about the length of a finger, at your usual speed.</li>
+  <li>Draw one line with a finger.</li>
+  <li>Take a screenshot of the result under the drawing area, or press “Copy result” and paste it in a message.</li>
+</ol>
+<canvas id="pad" aria-label="Drawing area"></canvas>
+<div class="row">
+  <button class="primary" id="copy">Copy result</button>
+  <button id="clear">Clear</button>
+  <span class="muted" id="say" aria-live="polite"></span>
+</div>
+<p id="verdict" aria-live="polite"></p>
+<pre id="out"></pre>
+</main>
+<script>
+(function () {
+  'use strict';
+  const VERSION = '0.1.0';
+  const UNIT = 34;   // pixels per scene unit, as on the drawing page
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('pad'), ctx = canvas.getContext('2d');
+
+  // ---- the device ----
+  const proto = window.PointerEvent ? PointerEvent.prototype : {};
+  const info = {
+    browser: navigator.userAgent,
+    platform: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '',
+    touchPoints: navigator.maxTouchPoints || 0,
+    ratio: window.devicePixelRatio || 1,
+    screen: screen.width + ' x ' + screen.height,
+    coalesced: typeof proto.getCoalescedEvents === 'function',
+    predicted: typeof proto.getPredictedEvents === 'function',
+    rawUpdate: 'onpointerrawupdate' in window,
+    fps: null,
+  };
+  // frames per second over one second
+  (function () { let n = 0; const t0 = performance.now(); const step = (t) => { n++; if (t - t0 < 1000) requestAnimationFrame(step); else { info.fps = Math.round(n * 1000 / (t - t0)); show(); } }; requestAnimationFrame(step); })();
+
+  // ---- the strokes ----
+  // Each pointer gets its own log. Four ways of taking the points of a move are run on the same events:
+  // v016: as pages 0.16.0 and 0.17.0 (all the points the browser hands over with a move, 1 px apart);
+  // v018: as page 0.18.0 (the same; the move itself when the browser hands over none);
+  // time: candidate fix, a point is kept only when its time stamp is newer than the last point kept;
+  // position: cleaning C of the offline test (exact repeats removed, then short jumps back, only in a stroke with
+  // 10 % or more exact repeats), applied to v018 at the end of the stroke.
+  const strokes = [], live = new Map();
+  const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / UNIT, y: (e.clientY - r.top) / UNIT }; };
+  const push = (arr, p) => { const q = arr[arr.length - 1]; if (!q || Math.hypot(p.x - q.x, p.y - q.y) * UNIT >= 1) arr.push(p); };
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
+    const p = at(e);
+    const s = { type: e.pointerType || 'unknown', id: e.pointerId, moves: 0, lists: {}, received: 0, twiceTime: 0, twicePos: 0, predicted: 0, others: live.size,
+      seenT: -Infinity, seen: [], v016: [p], v018: [p], time: [p], lastT: e.timeStamp, done: false };
+    live.set(e.pointerId, s); strokes.push(s); paint();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const s = live.get(e.pointerId);
+    if (!s) return;
+    s.moves++;
+    const co = info.coalesced ? e.getCoalescedEvents() : [];
+    s.lists[co.length] = (s.lists[co.length] || 0) + 1;
+    if (info.predicted) s.predicted += e.getPredictedEvents().length;
+    for (const c of (info.coalesced ? co : [e])) push(s.v016, at(c));
+    const list = co.length ? co : [e];
+    for (const c of list) {
+      const p = at(c);
+      s.received++;
+      if (c.timeStamp <= s.seenT) s.twiceTime++;
+      s.seenT = Math.max(s.seenT, c.timeStamp);
+      if (s.seen.slice(-10).some((o) => o.x === p.x && o.y === p.y)) s.twicePos++;
+      s.seen.push(p);
+      push(s.v018, p);
+      if (c.timeStamp > s.lastT) { s.lastT = c.timeStamp; push(s.time, p); }
+    }
+    paint();
+  });
+  const end = (e) => { const s = live.get(e.pointerId); if (!s) return; live.delete(e.pointerId); s.done = true; s.position = cleanC(s.v018); paint(); show(); };
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+
+  // ---- measures ----
+  const repeats = (pts) => { let n = 0; pts.forEach((p, j) => { if (pts.slice(Math.max(0, j - 10), Math.max(0, j - 1)).some((o) => o.x === p.x && o.y === p.y)) n++; }); return n; };
+  const pathLen = (pts) => pts.reduce((t, q, i) => t + (i ? Math.hypot(q.x - pts[i - 1].x, q.y - pts[i - 1].y) : 0), 0);
+  const chord = (pts) => Math.hypot(pts[pts.length - 1].x - pts[0].x, pts[pts.length - 1].y - pts[0].y);
+  function cleanA(pts) { const out = []; for (const q of pts) { if (out.slice(-10).some((o) => o.x === q.x && o.y === q.y)) continue; out.push(q); } return out; }
+  function cleanC(pts) {
+    const a = cleanA(pts);
+    if (pts.length - a.length < 0.1 * pts.length) return pts.slice();
+    const out = [];
+    for (const q of a) {
+      if (out.length >= 2) {
+        const p1 = out[out.length - 1], p0 = out[Math.max(0, out.length - 4)], dx = p1.x - p0.x, dy = p1.y - p0.y, L = Math.hypot(dx, dy);
+        if (L > 1e-6 && ((q.x - p1.x) * dx + (q.y - p1.y) * dy) / L < 0 && Math.hypot(q.x - p1.x, q.y - p1.y) < 0.3) continue;
+      }
+      out.push(q);
+    }
+    return out;
+  }
+  const describe = (pts) => {
+    const c = chord(pts), r = repeats(pts);
+    return pts.length + ' points, ' + Math.round(100 * r / pts.length) + ' % repeated, path/length ' + (c >= 0.5 ? (pathLen(pts) / c).toFixed(2) : '-');
+  };
+  const pct = (a, b) => (b ? Math.round(100 * a / b) : 0) + ' %';
+  const twice = (s) => s.v018.length > 2 && repeats(s.v018) >= 0.1 * s.v018.length;
+
+  function report() {
+    const lines = [
+      'Pen check ' + VERSION + ' (drawing page), ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC',
+      'Browser: ' + info.browser,
+      'Platform: ' + info.platform + '; touch points ' + info.touchPoints + '; pixel ratio ' + info.ratio + '; screen ' + info.screen + '; frames per second ' + (info.fps || 'measuring'),
+      'Pointer events: points handed over with a move ' + (info.coalesced ? 'yes' : 'no') + '; predicted points ' + (info.predicted ? 'yes' : 'no') + '; raw updates ' + (info.rawUpdate ? 'yes' : 'no'),
+    ];
+    strokes.filter((s) => s.done).forEach((s, i) => {
+      const per = Object.keys(s.lists).sort((a, b) => a - b).map((k) => k + ':' + s.lists[k]).join(' ');
+      lines.push('Stroke ' + (i + 1) + ' (' + s.type + (s.others ? ', another pointer down at the start' : '') + '): ' + s.moves + ' moves; points per move (count:moves) ' + (per || '-') +
+        '; points received ' + s.received + ', received again: by time stamp ' + s.twiceTime + ' (' + pct(s.twiceTime, s.received) + '), by position ' + s.twicePos + ' (' + pct(s.twicePos, s.received) + '); predicted points ' + s.predicted);
+      lines.push('  as pages 0.16.0 and 0.17.0 record it: ' + describe(s.v016));
+      lines.push('  as page 0.18.0 records it: ' + describe(s.v018));
+      lines.push('  time stamp filter (candidate fix): ' + describe(s.time));
+      lines.push('  position cleaning C: ' + describe(s.position));
+    });
+    const pens = strokes.filter((s) => s.done && s.type === 'pen');
+    const bad = pens.filter(twice);
+    return { text: lines.join('\n'), pens: pens.length, bad: bad.length, old: pens.filter((s) => repeats(s.v016) >= 0.1 * s.v016.length).length,
+      fixedTime: bad.filter((s) => repeats(s.time) < 0.1 * s.time.length).length, fixedPos: bad.filter((s) => repeats(s.position) < 0.1 * s.position.length).length };
+  }
+  function show() {
+    const r = report();
+    let v = '';
+    if (r.pens) {
+      v = r.bad ? 'Pen points arrive twice on this device: ' + r.bad + ' of ' + r.pens + ' pen strokes (pages 0.16.0 and 0.17.0 would record ' + r.old + ' such strokes). Time stamp filter corrects ' + r.fixedTime + ', position cleaning ' + r.fixedPos + '.'
+        : 'No repeated pen points on this device (' + r.pens + ' pen strokes).';
+      $('verdict').className = r.bad ? 'bad' : 'ok';
+    } else $('verdict').className = '';
+    $('verdict').textContent = v;
+    $('out').textContent = (v ? 'Result: ' + v + '\n' : '') + r.text;
+  }
+
+  // ---- drawing: each stroke as page 0.18.0 records it; red dots on points that repeat a point just before ----
+  function paint() {
+    const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(r.width * d) || canvas.height !== Math.round(r.height * d)) { canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d); }
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.clearRect(0, 0, r.width, r.height);
+    const css = getComputedStyle(document.documentElement);
+    for (const s of strokes) {
+      const pts = s.v018;
+      ctx.strokeStyle = css.getPropertyValue('--stroke'); ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); pts.forEach((p, k) => (k ? ctx.lineTo(p.x * UNIT, p.y * UNIT) : ctx.moveTo(p.x * UNIT, p.y * UNIT))); ctx.stroke();
+      ctx.fillStyle = css.getPropertyValue('--bad');
+      pts.forEach((p, j) => { if (pts.slice(Math.max(0, j - 10), Math.max(0, j - 1)).some((o) => o.x === p.x && o.y === p.y)) { ctx.beginPath(); ctx.arc(p.x * UNIT, p.y * UNIT, 2.5, 0, 7); ctx.fill(); } });
+    }
+  }
+  window.addEventListener('resize', paint);
+  $('clear').addEventListener('click', () => { strokes.length = 0; live.clear(); paint(); show(); $('say').textContent = ''; });
+  $('copy').addEventListener('click', async () => {
+    const text = $('out').textContent;
+    try { await navigator.clipboard.writeText(text); $('say').textContent = 'Copied.'; }
+    catch (err) { const sel = getSelection(), range = document.createRange(); range.selectNodeContents($('out')); sel.removeAllRanges(); sel.addRange(range); $('say').textContent = 'Selected: copy it with the menu of the browser.'; }
+  });
+  window.__diag = { report, strokes };
+  paint(); show();
+})();
+</script>
+</body>
+</html>

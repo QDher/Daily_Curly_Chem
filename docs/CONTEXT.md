@@ -80,6 +80,12 @@ stays); no new tester for now; a rule told to testers is not judged on entries d
   touch strokes of length near 0 (contacts of the hand). From page 0.18.0 (decision 168) a touch draws nothing once a
   pen has drawn on the page, touch strokes made before the first pen stroke are removed, and a second pointer does not
   take over a stroke in progress.
+- Repeated pen points (decision 169): on an iPad with Chrome and an Apple Pencil, every pen stroke of `d7ae9de7` holds
+  about 43 % repeated points (each move hands over the points of the move before again); none on Android or on the
+  other devices. Pen check page: https://qdher.github.io/Daily_Curly_Chem/draw_diag.html (not linked, sends nothing;
+  shows the browser, the points per move, the points received again, and four ways of taking them). The fix of
+  `draw.html` waits for its result on the iPad. Offline, cleaning C (exact repeats, then short jumps back, only in a
+  stroke with 10 % or more exact repeats) reads 6 of 24 of those drawings as asked against 0, and changes no other.
 - Guide of the drawing page (page 0.15.0, decision 164): https://qdher.github.io/Daily_Curly_Chem/draw_guide/index.html,
   linked under the title of `draw.html` (new tab). Seven steps on screenshots: sign in and read the rules, draw, read,
   compare, mark one's own mistake (from page 0.17.0, decision 166; before: mark a misreading), draw again (the answer
