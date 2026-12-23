@@ -399,6 +399,16 @@
   "CP1CCCC1",
   "CCCCI",
   "[SiH3]C1CCCC1",
-  "Bc1ccccc1"
+  "Bc1ccccc1",
+  "C=CCO",
+  "CCC(C)Br",
+  "CCNCC",
+  "CCC(C)Cl",
+  "CCCSC",
+  "CCC(C)F",
+  "CCP(CC)CC",
+  "CCC(C)I",
+  "CCCC[SiH3]",
+  "CCB(CC)CC"
  ]
 }
