@@ -409,6 +409,16 @@
   "CCP(CC)CC",
   "CCC(C)I",
   "CCCC[SiH3]",
-  "CCB(CC)CC"
+  "CCB(CC)CC",
+  "CC(C)=O",
+  "BrCCCBr",
+  "CCC[N+](C)(C)C",
+  "ClCCCCl",
+  "CCC[S-]",
+  "FCCCF",
+  "CCCP(C)C",
+  "ICCCI",
+  "[SiH3]c1ccccc1",
+  "CCCB(C)C"
  ]
 }
