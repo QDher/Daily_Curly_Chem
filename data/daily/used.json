@@ -479,6 +479,16 @@
   "CP1CCCC1",
   "IC1CCCCC1",
   "CCC[Si](C)(C)C",
-  "Bc1ccccc1"
+  "Bc1ccccc1",
+  "O=C1CCCCC1",
+  "CC(C)(C)Br",
+  "CCN(CC)CC",
+  "CC(C)(C)Cl",
+  "CCSCC",
+  "CC(C)(C)F",
+  "CCP(CC)CC",
+  "CC(C)(C)I",
+  "CC(C)[Si](C)(C)C",
+  "CCB(CC)CC"
  ]
 }
