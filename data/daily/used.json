@@ -489,6 +489,16 @@
   "CCP(CC)CC",
   "CC(C)(C)I",
   "CC(C)[Si](C)(C)C",
-  "CCB(CC)CC"
+  "CCB(CC)CC",
+  "CCC[O-]",
+  "CCCCBr",
+  "CCCN",
+  "CCCCCl",
+  "CCCS",
+  "CCCCF",
+  "CCCP(C)C",
+  "CCCCI",
+  "C=CC[Si](C)(C)C",
+  "CCCB(C)C"
  ]
 }
