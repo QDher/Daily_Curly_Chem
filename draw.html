@@ -127,7 +127,9 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
 <script>
 (async function () {
   'use strict';
-  const PAGE = '0.18.0';
+  const PAGE = '0.19.0';
+  // test of a fix for pen points handed over twice (page 0.19.0, decision 170): only with the link option #pen=fix
+  const PENFIX = new URLSearchParams(location.hash.replace(/^#/, '')).get('pen') === 'fix';
   const RULES = 1;            // version of the writing rules shown (docs/WRITING_RULES.md); recorded with each entry
   const UNIT = 34;            // pixels per scene unit, as on the test page: a bond of 1.5 units is 51 px
   const $ = (id) => document.getElementById(id);
@@ -135,7 +137,7 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   // from every template, and a letter the built-in shapes read as H, stay with the built-in shapes
   const tpl = await fetch('data/letter_templates.json').then((r) => r.json()).catch(() => ({ templates: [] }));
   const symbol = Letters.own(tpl.templates, Recognize);
-  $('v').textContent = PAGE + ' (recognizer ' + Recognize.VERSION + ', letters ' + Letters.VERSION + ', ' + tpl.templates.length + ' letter templates)';
+  $('v').textContent = PAGE + (PENFIX ? ', pen fix test' : '') + ' (recognizer ' + Recognize.VERSION + ', letters ' + Letters.VERSION + ', ' + tpl.templates.length + ' letter templates)';
 
   // ---- a drawing surface: strokes as [{x, y}] in scene units ----
   function surface(canvas) {
@@ -165,6 +167,25 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
     // screen) draws nothing, and touch strokes made before the first pen stroke are removed from the drawing. One
     // stroke at a time: a second pointer that comes down during a stroke is ignored and does not take over its points.
     let penSeen = false;
+    // Fix under test (page 0.19.0, decision 170), only with #pen=fix: on some iPads the browser hands over the points of
+    // a move again with the next move. A point whose time stamp is older than the newest point taken in the stroke is
+    // not taken (points with the same time stamp are kept: some browsers count whole milliseconds). At the end of the
+    // stroke, when 10 % or more of its points still repeat one of the 10 points before them, cleaning C removes them
+    // (exact repeats, then short jumps back). Counts per stroke: points received, older points left out, points cleaned.
+    const cleanC = (pts) => {
+      const a = [];
+      for (const q of pts) if (!a.slice(-10).some((o) => o.x === q.x && o.y === q.y)) a.push(q);
+      if (pts.length - a.length < 0.1 * pts.length) return pts;
+      const out = [];
+      for (const q of a) {
+        if (out.length >= 2) {
+          const p1 = out[out.length - 1], p0 = out[Math.max(0, out.length - 4)], dx = p1.x - p0.x, dy = p1.y - p0.y, L = Math.hypot(dx, dy);
+          if (L > 1e-6 && ((q.x - p1.x) * dx + (q.y - p1.y) * dy) / L < 0 && Math.hypot(q.x - p1.x, q.y - p1.y) < 0.3) continue;
+        }
+        out.push(q);
+      }
+      return out;
+    };
     canvas.addEventListener('pointerdown', (e) => {
       if (e.button) return;
       e.preventDefault();
@@ -175,15 +196,25 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
         for (let i = strokes.length - 1; i >= 0; i--) if (strokes[i].pointerType === 'touch') strokes.splice(i, 1);
       }
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
-      marks = new Set(); cur = [at(e)]; cur.pointerType = e.pointerType || 'unknown'; cur.pointerId = e.pointerId; paint();
+      marks = new Set(); cur = [at(e)]; cur.pointerType = e.pointerType || 'unknown'; cur.pointerId = e.pointerId;
+      if (PENFIX) Object.assign(cur, { t: e.timeStamp, received: 0, older: 0, cleaned: 0 });
+      paint();
     });
     canvas.addEventListener('pointermove', (e) => {
       if (!cur || e.pointerId !== cur.pointerId) return;
       const co = e.getCoalescedEvents ? e.getCoalescedEvents() : [];   // empty in some browsers: the event itself then
-      for (const c of (co.length ? co : [e])) { const p = at(c), q = cur[cur.length - 1]; if (Math.hypot(p.x - q.x, p.y - q.y) * UNIT >= 1) cur.push(p); }
+      for (const c of (co.length ? co : [e])) {
+        if (PENFIX) { cur.received++; if (c.timeStamp < cur.t) { cur.older++; continue; } cur.t = c.timeStamp; }
+        const p = at(c), q = cur[cur.length - 1];
+        if (Math.hypot(p.x - q.x, p.y - q.y) * UNIT >= 1) cur.push(p);
+      }
       paint();
     });
-    const end = (e) => { if (!cur || e.pointerId !== cur.pointerId) return; strokes.push(cur); cur = null; paint(); };
+    const end = (e) => {
+      if (!cur || e.pointerId !== cur.pointerId) return;
+      if (PENFIX) { const kept = cleanC(cur); cur.cleaned = cur.length - kept.length; if (cur.cleaned) cur.splice(0, cur.length, ...kept); }
+      strokes.push(cur); cur = null; paint();
+    };
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
     window.addEventListener('resize', paint);
@@ -223,7 +254,12 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
   let tester = null;
   const take = (s, c) => { tester = s ? s.label : null; byName = !!(s && s.byName); code = s ? clean(c) : null; };
   const fromLinkIn = await signIn(fromLink);
-  if (fromLinkIn) { take(fromLinkIn, fromLink); try { localStorage.setItem(CODE_KEY, code); history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } }
+  if (fromLinkIn) {
+    take(fromLinkIn, fromLink);
+    // the code leaves the address; another option of the link (#pen=fix) stays
+    const rest = new URLSearchParams(location.hash.replace(/^#/, '')); rest.delete('t');
+    try { localStorage.setItem(CODE_KEY, code); history.replaceState(null, '', location.pathname + (String(rest) ? '#' + rest : '')); } catch (e) { /* ignore */ }
+  }
   else { let stored = null; try { stored = localStorage.getItem(CODE_KEY); } catch (e) { /* ignore */ } take(await signIn(stored), stored); }
   const nameOf = () => (!tester ? '' : byName && code ? code.charAt(0).toUpperCase() + code.slice(1) : 'tester ' + tester);
   const newSession = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
@@ -294,6 +330,8 @@ code { font: 0.92rem ui-monospace, monospace; overflow-wrap: anywhere; }
       asked: target ? { smiles: target.smiles } : null,
       strokes: pad.strokes.map((st) => ({ pointerType: st.pointerType || 'unknown', points: st.map((p) => ({ x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000 })) })),
       read, shouldRead: true };
+    // with the fix under test (decision 170): points received, older points left out and points cleaned, over the strokes
+    if (PENFIX) last.penFix = ['received', 'older', 'cleaned'].reduce((o, k) => Object.assign(o, { [k]: pad.strokes.reduce((t, st) => t + (st[k] || 0), 0) }), {});
     lastWho = { tester, session };
     pending.set(last, lastWho);
     $('mistake').hidden = false; $('mistake').setAttribute('aria-pressed', 'false'); $('mistake').textContent = "I've made a mistake";

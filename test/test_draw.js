@@ -414,6 +414,47 @@ async function drawIn(page, id, strokes, left, top) {
     eq(errors.length, 0, 'page errors ' + errors.join('; '));
   });
 
+  await test('pen fix test (page 0.19.0, decision 170): with #pen=fix, points handed over again are left out and counted in the entry; without the option nothing changes', async () => {
+    // a pen stroke whose moves hand over the points of the move before again (groups of 4), as on the iPad of decision 169;
+    // points made one by one so that their time stamps increase; returns the stroke as the page keeps it
+    const overlapStroke = (pg) => pg.evaluate(async () => {
+      const c = document.getElementById('pad'), box = c.getBoundingClientRect();
+      const wait = () => new Promise((res) => setTimeout(res, 2));
+      const mk = (name, x, y, co) => new PointerEvent(name, { pointerId: 41, pointerType: 'pen', isPrimary: true, button: 0, buttons: name === 'pointerup' ? 0 : 1, clientX: box.left + x, clientY: box.top + y, bubbles: true, cancelable: true, coalescedEvents: co || [] });
+      c.dispatchEvent(mk('pointerdown', 60, 80));
+      let prev = [];
+      for (let g = 0; g < 6; g++) {
+        const fresh = [];
+        for (let k = 1; k <= 4; k++) { await wait(); fresh.push(mk('pointermove', 60 + (g * 4 + k) * 8, 80)); }
+        c.dispatchEvent(mk('pointermove', fresh[3].clientX - box.left, 80, prev.concat(fresh)));
+        prev = fresh;
+      }
+      c.dispatchEvent(mk('pointerup', 60 + 24 * 8, 80));
+      const st = window.__draw.pad.strokes[window.__draw.pad.strokes.length - 1];
+      return { n: st.length, back: st.filter((p, j) => j && p.x < st[j - 1].x).length, received: st.received, older: st.older, cleaned: st.cleaned };
+    });
+    await page.click('#clear');
+    const off = await overlapStroke(page);
+    eq(off.back > 0 && off.received === undefined, true, 'without the option the points handed over again are kept: ' + JSON.stringify(off));
+    await page.click('#clear');
+    const fix = await browser.newPage({ viewport: { width: 1000, height: 1400 } });
+    const fErrors = [];
+    fix.on('pageerror', (e) => fErrors.push(String(e)));
+    await fix.goto(url + '#t=' + CODE + '&pen=fix');
+    await fix.waitForFunction(() => window.__draw && document.querySelector('#target svg, #target:not(:empty)'));
+    eq((await fix.locator('#v').textContent()).includes('pen fix test'), true, 'the page line says the fix is on');
+    eq(await fix.evaluate(() => location.hash), '#pen=fix', 'the code leaves the address, the option stays');
+    await fix.click('#rules-box summary');
+    await fix.click('#rules-ok');
+    const on = await overlapStroke(fix);
+    eq([on.n, on.back, on.received, on.older, on.cleaned].join(' '), '25 0 44 15 0', 'points, jumps back, received, older left out (the repeat of the last point has its time stamp and is left out by the 1 px rule), cleaned');
+    await fix.click('#go');
+    await fix.waitForFunction(() => window.__draw.state().last);
+    eq(JSON.stringify(await fix.evaluate(() => window.__draw.state().last.penFix)), '{"received":44,"older":15,"cleaned":0}', 'counts recorded with the entry');
+    eq(fErrors.length, 0, 'page errors ' + fErrors.join('; '));
+    await fix.close();
+  });
+
   await test('pen check page (draw_diag.html, decision 169): finds pen points handed over twice, compares the ways of taking them, sends nothing', async () => {
     const diag = await browser.newPage({ viewport: { width: 900, height: 1200 } });
     const dErrors = [], requests = [];
@@ -448,7 +489,7 @@ async function drawIn(page, id, strokes, left, top) {
     });
     eq([r.pens, r.bad, r.old, r.fixedTime, r.fixedPos].join(' '), '2 1 1 1 1', 'pen strokes, with points twice, as pages 0.16.0 and 0.17.0, corrected by time stamp and by position');
     eq(/Pen points arrive twice on this device: 1 of 2 pen strokes/.test(r.verdict), true, 'verdict shown: ' + r.verdict);
-    eq(/Stroke 1 \(pen\).*received again: by time stamp 28 \(47 %\), by position 28 \(47 %\)/.test(r.text), true, 'points received again counted by time stamp: ' + r.text.split('\n')[4]);
+    eq(/Stroke 1 \(pen\).*received again: by time stamp 21 \(35 %\), by position 28 \(47 %\)/.test(r.text), true, 'points received again counted by time stamp: ' + r.text.split('\n')[4]);
     eq(/Stroke 3 \(touch\)/.test(r.text), true, 'touch stroke listed');
     eq(/Browser: /.test(r.text), true, 'browser named in the result');
     eq(requests.length, 0, 'nothing sent');

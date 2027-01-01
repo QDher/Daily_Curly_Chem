@@ -50,7 +50,7 @@ pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8p
 <script>
 (function () {
   'use strict';
-  const VERSION = '0.1.0';
+  const VERSION = '0.2.0';
   const UNIT = 34;   // pixels per scene unit, as on the drawing page
   const $ = (id) => document.getElementById(id);
   const canvas = $('pad'), ctx = canvas.getContext('2d');
@@ -75,7 +75,8 @@ pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8p
   // Each pointer gets its own log. Four ways of taking the points of a move are run on the same events:
   // v016: as pages 0.16.0 and 0.17.0 (all the points the browser hands over with a move, 1 px apart);
   // v018: as page 0.18.0 (the same; the move itself when the browser hands over none);
-  // time: candidate fix, a point is kept only when its time stamp is newer than the last point kept;
+  // time: the fix of decision 170, a point is left out when its time stamp is older than the last point kept (the same
+  // time stamp is kept: some browsers count whole milliseconds);
   // position: cleaning C of the offline test (exact repeats removed, then short jumps back, only in a stroke with
   // 10 % or more exact repeats), applied to v018 at the end of the stroke.
   const strokes = [], live = new Map();
@@ -101,12 +102,12 @@ pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8p
     for (const c of list) {
       const p = at(c);
       s.received++;
-      if (c.timeStamp <= s.seenT) s.twiceTime++;
+      if (c.timeStamp < s.seenT) s.twiceTime++;
       s.seenT = Math.max(s.seenT, c.timeStamp);
       if (s.seen.slice(-10).some((o) => o.x === p.x && o.y === p.y)) s.twicePos++;
       s.seen.push(p);
       push(s.v018, p);
-      if (c.timeStamp > s.lastT) { s.lastT = c.timeStamp; push(s.time, p); }
+      if (c.timeStamp >= s.lastT) { s.lastT = c.timeStamp; push(s.time, p); }
     }
     paint();
   });
